@@ -42,67 +42,69 @@
       </button>
     </div>
 
-    <!-- ============ LỊCH TUẦN ============ -->
-    <div class="lr-week-grid">
-      <div v-for="day in days" :key="day.date" class="lr-day" :class="{ today: day.date === today, past: day.date < today }">
-        <div class="lr-day__head">
+    <!-- ============ LỊCH TUẦN: khung giờ × thứ ============ -->
+    <div class="lr-card lr-board">
+      <div class="lr-tt">
+        <div class="lr-tt__corner">Khung giờ</div>
+        <div v-for="day in days" :key="'h' + day.date" class="lr-tt__dayhead" :class="{ today: day.date === today }">
           <span class="lr-day__dow">{{ day.dow }}</span>
           <span class="lr-day__date">{{ day.label }}</span>
           <span v-if="day.date === today" class="lr-day__tag">Hôm nay</span>
         </div>
-        <div class="lr-day__body">
-          <div
-            v-for="s in sessionsByDay[day.date]" :key="s.schedule_id"
-            class="lr-session" :class="isFuture(s) ? 'future' : (s.is_report_session ? 'st-' + s.ui_status : 'st-merged')"
-            :title="isFuture(s) ? 'Buổi học chưa diễn ra – chưa thể điểm danh / nhận xét' : ''"
-            @click="open(s)"
-          >
-            <div class="lr-session__top">
-              <span v-if="isFuture(s)" class="lr-badge future"><i class="fa-solid fa-lock mr-1"></i>Chưa học</span>
-              <span v-else-if="s.is_report_session" class="lr-badge" :class="s.ui_status">{{ statusLabel[s.ui_status] }}</span>
-              <span v-else class="lr-badge merged">Chỉ điểm danh</span>
-              <span v-if="s.start_time" class="lr-session__time"><i class="fa-regular fa-clock"></i>{{ s.start_time }}<template v-if="s.end_time">–{{ s.end_time }}</template></span>
-            </div>
-            <div class="lr-session__cls" :title="s.cls_name">{{ s.cls_name }}</div>
-            <div class="lr-session__meta">
-              <span><i class="fa-solid fa-book-open"></i>Buổi {{ s.subject_stt || '?' }}<template v-if="s.lesson_title"> · {{ s.lesson_title }}</template></span>
-            </div>
-            <div class="lr-session__meta" v-if="s.week_session_count > 1">
-              <span v-if="s.is_report_session"><i class="fa-solid fa-layer-group"></i>Phiếu tuần · gộp {{ s.week_session_count }} buổi</span>
-              <span v-else><i class="fa-solid fa-share"></i>Nhận xét gộp vào buổi {{ fmtShort(s.report_date) }}</span>
-            </div>
-            <div class="lr-session__meta" v-if="!teacherOnly">
-              <span><i class="fa-solid fa-chalkboard-user"></i>{{ s.teacher_name || '—' }}</span>
-            </div>
-            <!-- Buổi chưa tới ngày: chỉ hiển thị, không mở được -->
-            <div v-if="isFuture(s)" class="lr-session__foot">
-              <span><i class="fa-solid fa-users mr-1"></i>{{ s.total_students }} HS</span>
-              <span class="lr-session__lock">Chưa đến ngày học</span>
-            </div>
+
+        <template v-for="slot in slots">
+          <div :key="'t' + slot.key" class="lr-tt__time" :class="{ none: slot.key === 'none' }">
+            <template v-if="slot.key !== 'none'">
+              <div class="lr-tt__range">{{ slot.start }}<template v-if="slot.end"> – {{ slot.end }}</template></div>
+              <div class="lr-tt__period">{{ slot.period }}</div>
+            </template>
             <template v-else>
-              <div class="lr-session__att" :class="{ warn: s.pending_attendance > 0 }">
-                <i class="fa-solid fa-clipboard-user"></i>
-                <template v-if="s.pending_attendance > 0">Chưa điểm danh {{ s.pending_attendance }} HS</template>
-                <template v-else>Điểm danh {{ s.present }}/{{ s.total_students }}</template>
-              </div>
-              <template v-if="s.is_report_session">
-                <div class="lr-progress" :title="'Đã nhận xét ' + s.commented + '/' + s.total_students">
-                  <div class="lr-progress__bar" :style="{ width: pct(s) + '%' }"></div>
-                </div>
-                <div class="lr-session__foot">
-                  <span>Nhận xét {{ s.commented }}/{{ s.total_students }}</span>
-                  <span class="lr-session__go">{{ s.ui_status === 'none' ? 'Bắt đầu' : 'Mở' }} <i class="fa-solid fa-arrow-right"></i></span>
-                </div>
-              </template>
-              <div v-else class="lr-session__foot">
-                <span></span>
-                <span class="lr-session__go">Điểm danh <i class="fa-solid fa-arrow-right"></i></span>
-              </div>
+              <div class="lr-tt__range">Chưa có giờ</div>
+              <div class="lr-tt__period">Lớp chưa khai báo ca</div>
             </template>
           </div>
-          <div v-if="!sessionsByDay[day.date] || !sessionsByDay[day.date].length" class="lr-day__empty">Không có buổi</div>
-        </div>
+          <div v-for="day in days" :key="slot.key + day.date" class="lr-tt__cell" :class="{ today: day.date === today }">
+            <div
+              v-for="s in cellSessions(slot.key, day.date)" :key="s.schedule_id"
+              class="lr-session" :class="isFuture(s) ? 'future' : (s.is_report_session ? 'st-' + s.ui_status : 'st-merged')"
+              :title="sessionTitle(s)" @click="open(s)"
+            >
+              <div class="lr-session__top">
+                <span v-if="isFuture(s)" class="lr-badge future"><i class="fa-solid fa-lock"></i>Chưa học</span>
+                <span v-else-if="s.is_report_session" class="lr-badge" :class="s.ui_status">{{ statusLabel[s.ui_status] }}</span>
+                <span v-else class="lr-badge merged">Chỉ điểm danh</span>
+                <span class="lr-session__stt">Buổi {{ s.subject_stt || '?' }}</span>
+              </div>
+              <div class="lr-session__cls">{{ s.cls_name }}</div>
+              <div class="lr-session__teacher" v-if="showTeacher"><i class="fa-solid fa-chalkboard-user"></i>{{ s.teacher_name || '—' }}</div>
+
+              <div class="lr-session__foot">
+                <template v-if="isFuture(s)">
+                  <span class="lr-stat muted"><i class="fa-solid fa-users"></i>{{ s.total_students }} HS</span>
+                </template>
+                <template v-else>
+                  <span class="lr-stat" :class="s.pending_attendance > 0 ? 'warn' : 'ok'" title="Điểm danh">
+                    <i class="fa-solid fa-clipboard-user"></i>
+                    <template v-if="s.pending_attendance > 0">Chưa ĐD {{ s.pending_attendance }}</template>
+                    <template v-else>{{ s.present }}/{{ s.total_students }}</template>
+                  </span>
+                  <span v-if="s.is_report_session" class="lr-stat" :class="s.commented >= s.total_students && s.total_students ? 'ok' : 'muted'" title="Đã nhận xét">
+                    <i class="fa-solid fa-pen"></i>{{ s.commented }}/{{ s.total_students }}
+                  </span>
+                  <i class="fa-solid fa-arrow-right lr-session__go"></i>
+                </template>
+              </div>
+              <div v-if="s.is_report_session && !isFuture(s)" class="lr-progress">
+                <div class="lr-progress__bar" :style="{ width: pct(s) + '%' }"></div>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div v-if="!slots.length" class="lr-tt__empty">Không có buổi học nào trong tuần</div>
       </div>
+    </div>
+    <div class="lr-hint">
+      <i class="fa-solid fa-circle-info"></i>Mỗi lớp 1 phiếu nhận xét/tuần, gắn vào buổi cuối tuần. Các buổi “Chỉ điểm danh” mở cùng phiếu tuần đó. Buổi chưa diễn ra chỉ xem.
     </div>
   </div>
 </template>
@@ -114,6 +116,7 @@ import axios from '../../../http/axios.js'
 
 const LS_KEY = 'lesson_reports_filter'
 const DOW = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
+const slotKey = s => s.start_time ? `${s.start_time}-${s.end_time || ''}` : 'none'
 
 export default {
   components: { 'vue-select': select },
@@ -170,12 +173,26 @@ export default {
       if (st === 'todo') return this.reportSessions.filter(s => ['none', 'draft'].includes(s.ui_status) && s.class_date <= this.today)
       return this.reportSessions.filter(s => s.ui_status === st)
     },
-    sessionsByDay() {
+    // Ô lịch: { 'slotKey|date': [sessions] }
+    cells() {
       const map = {}
-      this.filteredSessions.forEach(s => { (map[s.class_date] = map[s.class_date] || []).push(s) })
-      Object.keys(map).forEach(k => map[k].sort((a, b) => (a.start_time || '99').localeCompare(b.start_time || '99') || a.cls_name.localeCompare(b.cls_name)))
+      this.filteredSessions.forEach(s => { const k = slotKey(s) + '|' + s.class_date; (map[k] = map[k] || []).push(s) })
+      Object.keys(map).forEach(k => map[k].sort((a, b) => a.cls_name.localeCompare(b.cls_name)))
       return map
-    }
+    },
+    // Hàng khung giờ có trong tuần (theo bộ lọc), sắp theo giờ; "Chưa có giờ" cuối cùng
+    slots() {
+      const map = {}
+      this.filteredSessions.forEach(s => {
+        const key = slotKey(s)
+        if (map[key]) return
+        const h = s.start_time ? parseInt(s.start_time, 10) : 0
+        map[key] = { key, start: s.start_time, end: s.end_time, period: h < 12 ? 'Sáng' : (h < 17 ? 'Chiều' : 'Tối') }
+      })
+      return Object.values(map).sort((a, b) => (a.key === 'none') - (b.key === 'none') || a.key.localeCompare(b.key))
+    },
+    // Ẩn tên GV khi chỉ xem lịch của 1 GV (tài khoản GV hoặc đã lọc GV)
+    showTeacher() { return !this.teacherOnly && !this.filter.teacher }
   },
   created() {
     const saved = this.readSaved()
@@ -241,6 +258,12 @@ export default {
       }).catch(() => this.$vs.loading.close())
     },
     isFuture(s) { return s.class_date > this.today },
+    cellSessions(slot, date) { return this.cells[slot + '|' + date] || [] },
+    sessionTitle(s) {
+      if (this.isFuture(s)) return 'Buổi học chưa diễn ra – chưa thể điểm danh / nhận xét'
+      if (!s.is_report_session) return `Nhận xét gộp vào phiếu tuần – buổi ${this.fmtShort(s.report_date)}`
+      return s.week_session_count > 1 ? `Phiếu tuần · gộp ${s.week_session_count} buổi` : ''
+    },
     open(s) {
       if (this.isFuture(s)) return
       // Mọi buổi trong tuần đều mở phiếu tuần (gắn buổi cuối tuần) – điểm danh từng buổi nằm trong phiếu
@@ -282,50 +305,59 @@ export default {
 .lr-chip.active .lr-chip__n { background: rgba(255, 255, 255, 0.25); color: #fff; }
 .lr-chip.todo:not(.active) .lr-chip__n { background: #fee2e2; color: #b91c1c; }
 
-/* Week grid */
-.lr-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 1400px) { .lr-week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 992px) { .lr-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .lr-week-grid { grid-template-columns: 1fr; } .lr-filter__fields { justify-content: stretch; } .lr-field, .lr-field.grow { width: 100%; max-width: none; } }
-.lr-day { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 12px; display: flex; flex-direction: column; min-height: 160px; }
-.lr-day.today { border-color: #7367f0; box-shadow: 0 0 0 2px rgba(115, 103, 240, 0.15); background: #faf9ff; }
-.lr-day__head { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef2f7; }
+/* Lưới khung giờ × thứ (cuộn ngang trong khung khi màn hẹp) */
+@media (max-width: 600px) { .lr-filter__fields { justify-content: stretch; } .lr-field, .lr-field.grow { width: 100%; max-width: none; } }
+.lr-board { padding: 0; overflow-x: auto; }
+.lr-tt { display: grid; grid-template-columns: 108px repeat(7, minmax(165px, 1fr)); min-width: 1263px; }
+.lr-tt__corner, .lr-tt__dayhead { background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 12px; }
+.lr-tt__corner { font-size: 13px; font-weight: 700; color: #64748b; position: sticky; left: 0; z-index: 2; border-right: 1px solid #e2e8f0; }
+.lr-tt__dayhead { display: flex; align-items: baseline; gap: 8px; border-left: 1px solid #eef2f7; }
+.lr-tt__dayhead.today { background: #f3f2fe; box-shadow: inset 0 3px 0 #7367f0; }
 .lr-day__dow { font-size: 15px; font-weight: 700; color: #1e293b; }
 .lr-day__date { font-size: 13px; color: #64748b; font-weight: 600; }
 .lr-day__tag { margin-left: auto; font-size: 13px; font-weight: 700; color: #fff; background: #7367f0; border-radius: 99px; padding: 0 8px; white-space: nowrap; }
-.lr-day__body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-.lr-day__empty { color: #cbd5e1; font-size: 13px; text-align: center; padding: 18px 0; }
+.lr-tt__time { position: sticky; left: 0; z-index: 1; background: #fff; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #eef2f7; padding: 10px 12px; }
+.lr-tt__range { font-size: 14px; font-weight: 700; color: #1e293b; white-space: nowrap; }
+.lr-tt__period { font-size: 13px; color: #64748b; }
+.lr-tt__time.none { background: #fff7ed; }
+.lr-tt__time.none .lr-tt__range { color: #c2410c; }
+.lr-tt__cell { border-left: 1px solid #eef2f7; border-bottom: 1px solid #eef2f7; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-height: 64px; }
+.lr-tt__cell.today { background: #faf9ff; }
+.lr-tt__empty { grid-column: 1 / -1; color: #94a3b8; font-size: 14px; text-align: center; padding: 28px 0; }
+.lr-hint { font-size: 13px; color: #64748b; }
+.lr-hint i { color: #7367f0; margin-right: 6px; }
 
-.lr-session { background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; }
+/* Thẻ buổi học */
+.lr-session { background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; }
 .lr-session:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); border-color: #7367f0; }
 .lr-session.st-none { border-left-color: #ef4444; }
 .lr-session.st-draft { border-left-color: #f59e0b; }
 .lr-session.st-done { border-left-color: #22c55e; }
 .lr-session.st-sent { border-left-color: #7367f0; }
-.lr-session.st-merged { border-left-color: #cbd5e1; border-left-style: dashed; background: #fcfcfd; }
+.lr-session.st-merged { border-left-color: #cbd5e1; background: #fcfcfd; }
 .lr-session.st-merged .lr-session__cls { color: #475569; }
 /* Buổi chưa tới ngày: nền xám, không bấm được */
 .lr-session.future { background: #f1f5f9; border: 1px dashed #cbd5e1; border-left: 4px solid #cbd5e1; cursor: not-allowed; }
 .lr-session.future:hover { transform: none; box-shadow: none; border-color: #cbd5e1; }
 .lr-session.future .lr-session__cls { color: #64748b; }
-.lr-session.future .lr-session__meta, .lr-session.future .lr-session__foot { color: #94a3b8; }
-.lr-session__lock { color: #94a3b8; font-weight: 600; white-space: nowrap; }
-.lr-session__top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 6px; }
-.lr-session__time { font-size: 13px; font-weight: 700; color: #475569; white-space: nowrap; }
-.lr-session__time i { color: #7367f0; margin-right: 4px; }
-/* Tên lớp hiển thị đầy đủ (xuống dòng), không cắt "S…" khi cột hẹp */
-.lr-session__cls { font-size: 15px; font-weight: 700; color: #1e293b; line-height: 1.35; margin-top: 6px; word-break: break-word; }
-.lr-session__meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: #64748b; margin-top: 4px; }
-.lr-session__meta i { color: #94a3b8; margin-right: 5px; }
-.lr-session__att { font-size: 13px; color: #16a34a; font-weight: 600; margin-top: 6px; }
-.lr-session__att.warn { color: #ea580c; }
-.lr-session__att i { margin-right: 5px; }
-.lr-progress { height: 6px; background: #f1f5f9; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.lr-session.future .lr-session__stt, .lr-session.future .lr-session__teacher { color: #94a3b8; }
+.lr-session__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.lr-session__stt { font-size: 13px; font-weight: 600; color: #64748b; white-space: nowrap; }
+/* Tên lớp hiển thị đầy đủ (xuống dòng), không cắt "S…" */
+.lr-session__cls { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.35; margin-top: 6px; word-break: break-word; }
+.lr-session__teacher { font-size: 13px; color: #64748b; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lr-session__teacher i { color: #94a3b8; margin-right: 5px; }
+.lr-session__foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.lr-stat { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.lr-stat i { margin-right: 4px; }
+.lr-stat.ok { color: #16a34a; }
+.lr-stat.warn { color: #ea580c; }
+.lr-stat.muted { color: #64748b; }
+.lr-session__go { margin-left: auto; color: #7367f0; font-size: 13px; }
+.lr-progress { height: 4px; background: #f1f5f9; border-radius: 99px; overflow: hidden; margin-top: 6px; }
 .lr-progress__bar { height: 100%; background: linear-gradient(90deg, #7367f0, #9e95f5); border-radius: 99px; transition: width .3s; }
-.lr-session__foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #64748b; margin-top: 6px; }
-.lr-session__go { color: #7367f0; font-weight: 700; white-space: nowrap; }
 
-.lr-badge { display: inline-flex !important; align-items: center; white-space: nowrap !important; font-size: 13px; font-weight: 600; border-radius: 99px; padding: 2px 8px; flex-shrink: 0; }
+.lr-badge { display: inline-flex !important; align-items: center; gap: 5px; white-space: nowrap !important; font-size: 13px; font-weight: 600; border-radius: 99px; padding: 2px 8px; flex-shrink: 0; }
 .lr-badge.none { background: #fee2e2; color: #b91c1c; }
 .lr-badge.draft { background: #fef3c7; color: #b45309; }
 .lr-badge.done { background: #dcfce7; color: #15803d; }
