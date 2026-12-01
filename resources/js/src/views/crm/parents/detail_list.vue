@@ -61,6 +61,39 @@
             ></date-picker>
           </div>
 
+
+          <!-- 2a. Ngày tạo -->
+          <div class="vx-col sm:w-1/2 md:w-1/3 lg:w-1/4 w-full mb-4">
+            <label class="custom-filter-label">
+              <i class="feather icon-calendar text-primary mr-1"></i> Ngày tạo
+            </label>
+            <date-picker 
+              v-model="searchData.createdRange" 
+              range 
+              format="YYYY-MM-DD" 
+              style="width: 100%;"
+              :clearable="true" 
+              :lang="datepickerOptions.lang" 
+              placeholder="Chọn khoảng ngày"
+            ></date-picker>
+          </div>
+
+          <!-- 2b. Ngày quản lý -->
+          <div class="vx-col sm:w-1/2 md:w-1/3 lg:w-1/4 w-full mb-4">
+            <label class="custom-filter-label">
+              <i class="feather icon-calendar text-primary mr-1"></i> Ngày quản lý
+            </label>
+            <date-picker 
+              v-model="searchData.assignRange" 
+              range 
+              format="YYYY-MM-DD" 
+              style="width: 100%;"
+              :clearable="true" 
+              :lang="datepickerOptions.lang" 
+              placeholder="Chọn khoảng ngày"
+            ></date-picker>
+          </div>
+
           <!-- 3. Trạng thái khách hàng -->
           <div class="vx-col sm:w-1/2 md:w-1/3 lg:w-1/4 w-full mb-4">
             <label class="custom-filter-label">
@@ -307,6 +340,8 @@
                 <th class="th-center" style="width: 130px;">
                   Ngày quản lý <i class="fa fa-caret-down ml-1 text-primary"></i>
                 </th>
+                <!-- Cột 2b: Ngày tạo -->
+                <th class="th-center" style="width: 130px;">Ngày tạo</th>
                 <!-- Cột 3: Điện thoại -->
                 <th class="th-center" style="width: 130px;">Điện thoại</th>
                 <!-- Cột 4: Họ và tên -->
@@ -414,6 +449,12 @@
                 <td class="td-center">
                   <div class="font-medium text-dark">{{ formatDateOnly(item.last_assign_date || item.created_at) }}</div>
                   <div class="text-xs text-muted">{{ formatTimeOnly(item.last_assign_date || item.created_at) }}</div>
+                </td>
+
+                <!-- Cột 2b: Ngày tạo -->
+                <td class="td-center">
+                  <div class="font-medium text-dark">{{ formatDateOnly(item.created_at) }}</div>
+                  <div class="text-muted" style="font-size: 13px;">{{ formatTimeOnly(item.created_at) }}</div>
                 </td>
 
                 <!-- Cột 3: Điện thoại -->
@@ -585,7 +626,7 @@
 
               <!-- Trống dữ liệu -->
               <tr v-if="!parents || parents.length === 0">
-                <td colspan="21" class="text-center py-6 text-gray-500">
+                <td colspan="22" class="text-center py-6 text-gray-500">
                   <i class="feather icon-inbox text-2xl mb-1 block"></i>
                   Không có dữ liệu khách hàng phù hợp
                 </td>
@@ -1032,6 +1073,8 @@ export default {
         source_detail_id: '',
         pagination: this.pagination,
         dateRange: '',
+        createdRange: '',
+        assignRange: '',
         type_search: 0,
       },
       statusOptions: u.levelOptionsParent,
@@ -1161,6 +1204,8 @@ export default {
       if (this.searchData.arr_source_detail && this.searchData.arr_source_detail.length) count++
       if (this.searchData.arr_product && this.searchData.arr_product.length) count++
       if (this.searchData.arr_birth_year && this.searchData.arr_birth_year.length) count++
+      if (this.searchData.createdRange && this.searchData.createdRange.length && this.searchData.createdRange[0]) count++
+      if (this.searchData.assignRange && this.searchData.assignRange.length && this.searchData.assignRange[0]) count++
       return count
     },
     selectAll: {
@@ -1242,6 +1287,10 @@ export default {
         level: this.searchData.ids_level,
         start_date: startDate,
         end_date: endDate,
+        created_start: this.rangeDate(this.searchData.createdRange, 0),
+        created_end: this.rangeDate(this.searchData.createdRange, 1),
+        assign_start: this.rangeDate(this.searchData.assignRange, 0),
+        assign_end: this.rangeDate(this.searchData.assignRange, 1),
         birth_year: this.searchData.arr_birth_year || [],
         pagination: this.pagination,
         type_search: this.searchData.type_search
@@ -1291,6 +1340,8 @@ export default {
       this.searchData.source_detail_id = ''
       this.searchData.pagination = this.pagination
       this.searchData.dateRange = ''
+      this.searchData.createdRange = ''
+      this.searchData.assignRange = ''
       this.searchData.type_search = 0
       this.activeItem = 0
       this.getData()
@@ -1691,6 +1742,9 @@ export default {
       return moment(dateStr).format('DD/MM/YYYY')
     },
 
+    rangeDate(range, idx) {
+      return range && range[idx] ? moment(range[idx]).format('YYYY-MM-DD') : ''
+    },
     formatTimeOnly(dateStr) {
       if (!dateStr) return ''
       return moment(dateStr).format('HH:mm')

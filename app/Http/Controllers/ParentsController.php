@@ -307,6 +307,18 @@ class ParentsController extends Controller
             $sd = addslashes($start_date);
             $cond .= " AND p.next_care_date > '$sd 00:00:00'";
         }
+        // Lọc ngày tạo / ngày quản lý (YYYY-MM-DD)
+        $validDate = function ($v) {
+            return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : '';
+        };
+        $created_start = $validDate($request->created_start);
+        $created_end = $validDate($request->created_end);
+        $assign_start = $validDate($request->assign_start);
+        $assign_end = $validDate($request->assign_end);
+        if ($created_start !== '') $cond .= " AND p.created_at >= '$created_start 00:00:00'";
+        if ($created_end !== '') $cond .= " AND p.created_at <= '$created_end 23:59:59'";
+        if ($assign_start !== '') $cond .= " AND COALESCE(p.last_assign_date, p.created_at) >= '$assign_start 00:00:00'";
+        if ($assign_end !== '') $cond .= " AND COALESCE(p.last_assign_date, p.created_at) <= '$assign_end 23:59:59'";
         // type_search tabs
         $cond_1 = " AND p.care_date IS NULL ";
         $cond_2 = " AND DATE_FORMAT(next_care_date,'%Y-%m-%d') = '" . date('Y-m-d') . "'";
