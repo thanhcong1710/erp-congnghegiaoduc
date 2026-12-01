@@ -89,6 +89,7 @@
                 <span class="tt-code" :style="{ background: classColor(it.class_id) }">{{ classCode(it.class_id) }}</span>
                 <span class="tt-type">{{ typeLabel[it.type] }}</span>
               </div>
+              <div class="tt-item__cls">{{ it.cls_name }}</div>
               <template v-if="it.type === 'holiday'">
                 <div class="tt-item__meta"><i class="fa-solid fa-umbrella-beach"></i>{{ it.holiday_name }}</div>
               </template>
@@ -372,6 +373,8 @@ export default {
 .tt-item.future .tt-item__meta { color: #94a3b8; }
 .tt-item.future .tt-st.future { background: #e2e8f0; border: none; color: #64748b; }
 .tt-item__top { display: flex; align-items: center; gap: 8px; }
+.tt-item__cls { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.35; margin-top: 6px; word-break: break-word; }
+.tt-item.future .tt-item__cls { color: #64748b; }
 .tt-item.hl { box-shadow: 0 0 0 2px #7367f0; }
 .tt-item.dim { opacity: .45; }
 .tt-type { white-space: nowrap !important; font-size: 13px; font-weight: 700; color: var(--ty); }

@@ -193,7 +193,7 @@ class LessonReportsController extends Controller
             $cond .= " AND (s.teacher_id = $teacherId OR cl.teacher_id = $teacherId OR cl.ta_id = $teacherId) ";
         }
 
-        $rows = u::query("SELECT s.id AS schedule_id, s.class_id, s.class_date, s.subject_stt, cl.cls_name, cl.branch_id,
+        $rows = u::query("SELECT s.id AS schedule_id, s.class_id, s.class_date, s.subject_stt, cl.cls_name, cl.shift_name, cl.branch_id,
                 (SELECT name FROM branches WHERE id = cl.branch_id) AS branch_name,
                 (SELECT name FROM users WHERE id = COALESCE(s.teacher_id, cl.teacher_id)) AS teacher_name,
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date) AS total_students,
@@ -224,6 +224,7 @@ class LessonReportsController extends Controller
             foreach (u::query("SELECT id, class_date FROM schedules WHERE id IN (" . implode(',', $reportIds) . ")") as $x) $reportDates[(int)$x->id] = $x->class_date;
         }
 
+        $this->loadSessionShifts(array_map(function ($r) { return (int)$r->class_id; }, $rows));
         foreach ($rows as $r) {
             $r->total_students = (int)$r->total_students + (int)$r->makeup_count;
             $r->present = (int)$r->present;
@@ -235,8 +236,8 @@ class LessonReportsController extends Controller
             $r->report_id = $lr ? (int)$lr->report_id : null;
             $r->report_status = $lr ? (int)$lr->report_status : null;
             $r->lesson_title = $lr->lesson_title ?? null;
-            $r->start_time = $lr->start_time ?? null;
-            $r->end_time = $lr->end_time ?? null;
+            list($r->start_time, $r->end_time) = $this->resolveClassTime($lr, $r->class_id, $r->shift_name, $r->cls_name, null, $r->class_date);
+            unset($r->shift_name);
             $r->commented = $lr ? (int)$lr->commented : 0;
             // ui_status của PHIẾU TUẦN: none / draft / done / sent
             if (!$lr) $r->ui_status = 'none';
@@ -319,10 +320,10 @@ class LessonReportsController extends Controller
         $report = DB::selectOne("SELECT * FROM lesson_reports WHERE schedule_id = ?", [(int)$sch->schedule_id]);
         if (!$report) {
             // Mặc định giờ học lấy từ báo cáo gần nhất của lớp
-            $last = DB::selectOne("SELECT start_time, end_time FROM lesson_reports WHERE class_id = ? AND class_date < ? ORDER BY class_date DESC LIMIT 1", [$classId, $sch->class_date]);
+            $tm = $this->defaultClassTime($classId, $sch->class_date);
             $report = (object)[
                 'id' => null, 'lesson_title' => '', 'general_comment' => '', 'homework_deadline' => '',
-                'start_time' => $last->start_time ?? '', 'end_time' => $last->end_time ?? '',
+                'start_time' => $tm[0] ?? '', 'end_time' => $tm[1] ?? '',
                 'status' => null, 'share_token' => null, 'sent_at' => null,
             ];
         }
@@ -449,11 +450,11 @@ class LessonReportsController extends Controller
         if ($existing) return $existing;
         $now = date('Y-m-d H:i:s');
         list($weekStart) = $this->weekRange($sch->class_date);
-        $last = DB::selectOne("SELECT start_time, end_time FROM lesson_reports WHERE class_id = ? AND class_date < ? ORDER BY class_date DESC LIMIT 1", [(int)$sch->class_id, $sch->class_date]);
+        $tm = $this->defaultClassTime((int)$sch->class_id, $sch->class_date);
         DB::insert("INSERT INTO lesson_reports (schedule_id, class_id, branch_id, class_date, week_start, week_no, subject_stt, start_time, end_time, teacher_id, ta_id, cm_id, status, share_token, creator_id, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id", [
             (int)$sch->schedule_id, (int)$sch->class_id, (int)$sch->branch_id, $sch->class_date, $weekStart, $this->weekNo($sch->class_id, $sch->class_date), $sch->subject_stt,
-            $last->start_time ?? null, $last->end_time ?? null,
+            $tm[0], $tm[1],
             (int)($sch->schedule_teacher_id ?: $sch->class_teacher_id) ?: null, $sch->ta_id ?: null, $sch->cm_id ?: null,
             Str::random(32), Auth::user()->id, $now, $now,
         ]);
@@ -769,6 +770,7 @@ class LessonReportsController extends Controller
                       ON x.class_id = lr.class_id AND x.d = lr.class_date") as $t) $times[(int)$t->class_id] = $t;
         }
 
+        $this->loadSessionShifts(array_map(function ($r) { return (int)$r->class_id; }, $rows));
         $items = [];
         $scheduledDates = [];
         foreach ($rows as $r) {
@@ -781,7 +783,7 @@ class LessonReportsController extends Controller
             $scheduledDates[$r->class_id . '|' . $r->class_date] = true;
             $rs = (int)$r->report_schedule_id ?: (int)$r->schedule_id;
             $st = $reports[$rs] ?? null;
-            $tm = $this->resolveClassTime($weekTimes[$rs] ?? null, $r->shift_name, $r->cls_name, $times[(int)$r->class_id] ?? null, $r->class_date);
+            $tm = $this->resolveClassTime($weekTimes[$rs] ?? null, $r->class_id, $r->shift_name, $r->cls_name, $times[(int)$r->class_id] ?? null, $r->class_date);
             $items[] = [
                 'type' => $type,
                 'schedule_id' => (int)$r->schedule_id,
@@ -811,6 +813,7 @@ class LessonReportsController extends Controller
             FROM classes AS cl WHERE cl.status = 1 AND cl.branch_id IN ({$scope->branch_ids}) AND (cl.teacher_id = ? OR cl.ta_id = ?)
               AND (cl.cls_startdate IS NULL OR cl.cls_startdate <= ?) AND (cl.cls_enddate IS NULL OR cl.cls_enddate >= ?)", [$tid, $tid, $to, $from]);
         $holidays = DB::select("SELECT name, start_date, end_date, products, branch_id FROM public_holiday WHERE status > 0 AND start_date <= ? AND end_date >= ?", [$to, $from]);
+        $this->loadSessionShifts(array_map(function ($c) { return (int)$c->id; }, $classes));
         $inList = function ($csv, $id) {
             return in_array((string)$id, array_map('trim', explode(',', (string)$csv)), true);
         };
@@ -823,7 +826,7 @@ class LessonReportsController extends Controller
                     foreach ($holidays as $h) {
                         if ($date < $h->start_date || $date > $h->end_date || !$inList($h->branch_id, $c->branch_id)) continue;
                         if ($h->products && $c->product_id && !$inList($h->products, $c->product_id)) continue;
-                        $tm = $this->resolveClassTime(null, $c->shift_name, $c->cls_name, $times[(int)$c->id] ?? null, $date);
+                        $tm = $this->resolveClassTime(null, $c->id, $c->shift_name, $c->cls_name, $times[(int)$c->id] ?? null, $date);
                         $items[] = ['type' => 'holiday', 'class_id' => (int)$c->id, 'class_date' => $date, 'cls_name' => $c->cls_name,
                             'branch_name' => $c->branch_name, 'holiday_name' => $h->name, 'start_time' => $tm[0], 'end_time' => $tm[1]];
                         break;
@@ -854,17 +857,45 @@ class LessonReportsController extends Controller
      * Giờ học của 1 buổi cho TKB giáo viên. Ưu tiên: giờ trên phiếu nhận xét của tuần → ca ghi trong classes.shift_name
      * → giờ ghi trong tên lớp → giờ phiếu gần nhất của lớp. Trả [start, end] dạng HH:MM (null nếu không xác định được).
      */
-    private function resolveClassTime($weekReport, $shiftName, $clsName, $classLatest, $date)
+    private function resolveClassTime($weekReport, $classId, $shiftName, $clsName, $classLatest, $date)
     {
         $fmt = function ($t) { return $t ? substr((string)$t, 0, 5) : null; };
-        if ($weekReport && $weekReport->start_time) return [$fmt($weekReport->start_time), $fmt($weekReport->end_time)];
+        if ($weekReport && !empty($weekReport->start_time)) return [$fmt($weekReport->start_time), $fmt($weekReport->end_time)];
         $dow = (int)date('N', strtotime($date)) + 1; // 2 = T2 … 8 = CN (giống classes.class_day)
+        // Ca học khai báo khi tạo lớp (sessions.shift_id theo từng thứ → shifts)
+        $sh = $this->sessionShifts[(int)$classId][$dow] ?? (isset($this->sessionShifts[(int)$classId]) ? reset($this->sessionShifts[(int)$classId]) : null);
+        if ($sh) return [$fmt($sh->start_time), $fmt($sh->end_time)];
         foreach ([$shiftName, $clsName] as $text) {
             $t = $this->parseClassTime($text, $dow);
             if ($t) return $t;
         }
         if ($classLatest && $classLatest->start_time) return [$fmt($classLatest->start_time), $fmt($classLatest->end_time)];
         return [null, null];
+    }
+
+    /** Cache ca học theo lớp: [class_id][class_day] => {start_time, end_time} */
+    private $sessionShifts = [];
+
+    private function loadSessionShifts(array $classIds)
+    {
+        $ids = array_values(array_diff(array_unique(array_filter(array_map('intval', $classIds))), array_keys($this->sessionShifts)));
+        if (!$ids) return;
+        foreach ($ids as $id) $this->sessionShifts[$id] = [];
+        foreach (DB::select("SELECT se.class_id, se.class_day, sh.start_time, sh.end_time FROM sessions AS se
+                JOIN shifts AS sh ON sh.id = se.shift_id
+                WHERE se.status = 1 AND sh.start_time IS NOT NULL AND se.class_id IN (" . implode(',', $ids) . ")") as $x) {
+            $this->sessionShifts[(int)$x->class_id][(int)$x->class_day] = $x;
+        }
+        foreach ($ids as $id) if (!$this->sessionShifts[$id]) unset($this->sessionShifts[$id]);
+    }
+
+    /** Giờ mặc định cho phiếu nhận xét mới: ca học của lớp → giờ phiếu gần nhất */
+    private function defaultClassTime($classId, $date)
+    {
+        $cl = DB::selectOne("SELECT shift_name, cls_name FROM classes WHERE id = ?", [(int)$classId]);
+        $last = DB::selectOne("SELECT start_time, end_time FROM lesson_reports WHERE class_id = ? AND class_date < ? AND start_time IS NOT NULL ORDER BY class_date DESC LIMIT 1", [(int)$classId, $date]);
+        $this->loadSessionShifts([(int)$classId]);
+        return $this->resolveClassTime(null, $classId, $cl->shift_name ?? '', $cl->cls_name ?? '', $last, $date);
     }
 
     /**
