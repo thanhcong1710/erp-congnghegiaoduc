@@ -53,6 +53,8 @@
               name="item-date" 
               v-model="searchData.dateRange" 
               range 
+              append-to-body
+              :popup-style="{ zIndex: 30000 }"
               format="YYYY-MM-DD" 
               style="width: 100%;"
               :clearable="true" 
@@ -70,6 +72,8 @@
             <date-picker 
               v-model="searchData.createdRange" 
               range 
+              append-to-body
+              :popup-style="{ zIndex: 30000 }"
               format="YYYY-MM-DD" 
               style="width: 100%;"
               :clearable="true" 
@@ -86,6 +90,8 @@
             <date-picker 
               v-model="searchData.assignRange" 
               range 
+              append-to-body
+              :popup-style="{ zIndex: 30000 }"
               format="YYYY-MM-DD" 
               style="width: 100%;"
               :clearable="true" 
@@ -1101,7 +1107,9 @@ export default {
           months: [
             'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
             'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'
-          ]
+          ],
+          pickers: ['7 ngày tới', '30 ngày tới', '7 ngày qua', '30 ngày qua'],
+          placeholder: { date: 'Chọn ngày', dateRange: 'Chọn khoảng ngày' }
         }
       },
       parents: [],
