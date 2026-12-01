@@ -739,7 +739,7 @@ class LessonReportsController extends Controller
         $teacher = DB::selectOne("SELECT id, name, hrm_id FROM users WHERE id = ?", [$tid]);
 
         $rows = DB::select("SELECT s.id AS schedule_id, s.class_id, s.class_date, s.subject_stt, s.teacher_id AS schedule_teacher_id,
-                cl.cls_name, cl.branch_id, cl.teacher_id AS class_teacher_id, cl.ta_id,
+                cl.cls_name, cl.shift_name, cl.branch_id, cl.teacher_id AS class_teacher_id, cl.ta_id,
                 (SELECT name FROM branches WHERE id = cl.branch_id) AS branch_name,
                 (SELECT name FROM products WHERE id = cl.product_id) AS product_name,
                 (SELECT name FROM users WHERE id = COALESCE(NULLIF(s.teacher_id, 0), cl.teacher_id)) AS teacher_name,
@@ -756,10 +756,13 @@ class LessonReportsController extends Controller
             ORDER BY s.class_date, cl.cls_name", [$from, $to, $tid, $tid, $tid]);
 
         // Trạng thái phiếu nhận xét tuần + giờ học (lấy theo phiếu gần nhất của lớp)
-        $reports = []; $times = [];
+        $reports = []; $times = []; $weekTimes = [];
         if ($rows && $this->tableReady()) {
             $rids = implode(',', array_unique(array_map(function ($r) { return (int)$r->report_schedule_id; }, $rows)));
-            foreach (u::query("SELECT schedule_id, status FROM lesson_reports WHERE schedule_id IN ($rids)") as $lr) $reports[(int)$lr->schedule_id] = (int)$lr->status;
+            foreach (u::query("SELECT schedule_id, status, start_time, end_time FROM lesson_reports WHERE schedule_id IN ($rids)") as $lr) {
+                $reports[(int)$lr->schedule_id] = (int)$lr->status;
+                if ($lr->start_time) $weekTimes[(int)$lr->schedule_id] = $lr;
+            }
             $cids = implode(',', array_unique(array_map(function ($r) { return (int)$r->class_id; }, $rows)));
             foreach (u::query("SELECT lr.class_id, lr.start_time, lr.end_time FROM lesson_reports AS lr
                     JOIN (SELECT class_id, MAX(class_date) AS d FROM lesson_reports WHERE class_id IN ($cids) AND start_time IS NOT NULL GROUP BY class_id) AS x
@@ -778,6 +781,7 @@ class LessonReportsController extends Controller
             $scheduledDates[$r->class_id . '|' . $r->class_date] = true;
             $rs = (int)$r->report_schedule_id ?: (int)$r->schedule_id;
             $st = $reports[$rs] ?? null;
+            $tm = $this->resolveClassTime($weekTimes[$rs] ?? null, $r->shift_name, $r->cls_name, $times[(int)$r->class_id] ?? null, $r->class_date);
             $items[] = [
                 'type' => $type,
                 'schedule_id' => (int)$r->schedule_id,
@@ -790,8 +794,8 @@ class LessonReportsController extends Controller
                 'branch_name' => $r->branch_name,
                 'product_name' => $r->product_name,
                 'teacher_name' => $r->teacher_name,
-                'start_time' => $times[(int)$r->class_id]->start_time ?? null,
-                'end_time' => $times[(int)$r->class_id]->end_time ?? null,
+                'start_time' => $tm[0],
+                'end_time' => $tm[1],
                 'total_students' => (int)$r->total_students,
                 'present' => (int)$r->present,
                 'pending_attendance' => (int)$r->pending_attendance,
@@ -803,7 +807,7 @@ class LessonReportsController extends Controller
         }
 
         // Buổi nghỉ lễ/tết: ngày trùng lịch cố định của lớp (classes.class_day: 2 = T2 … 8 = CN) nhưng không có buổi học
-        $classes = DB::select("SELECT cl.id, cl.cls_name, cl.branch_id, cl.product_id, cl.class_day, (SELECT name FROM branches WHERE id = cl.branch_id) AS branch_name
+        $classes = DB::select("SELECT cl.id, cl.cls_name, cl.shift_name, cl.branch_id, cl.product_id, cl.class_day, (SELECT name FROM branches WHERE id = cl.branch_id) AS branch_name
             FROM classes AS cl WHERE cl.status = 1 AND cl.branch_id IN ({$scope->branch_ids}) AND (cl.teacher_id = ? OR cl.ta_id = ?)
               AND (cl.cls_startdate IS NULL OR cl.cls_startdate <= ?) AND (cl.cls_enddate IS NULL OR cl.cls_enddate >= ?)", [$tid, $tid, $to, $from]);
         $holidays = DB::select("SELECT name, start_date, end_date, products, branch_id FROM public_holiday WHERE status > 0 AND start_date <= ? AND end_date >= ?", [$to, $from]);
@@ -819,8 +823,9 @@ class LessonReportsController extends Controller
                     foreach ($holidays as $h) {
                         if ($date < $h->start_date || $date > $h->end_date || !$inList($h->branch_id, $c->branch_id)) continue;
                         if ($h->products && $c->product_id && !$inList($h->products, $c->product_id)) continue;
+                        $tm = $this->resolveClassTime(null, $c->shift_name, $c->cls_name, $times[(int)$c->id] ?? null, $date);
                         $items[] = ['type' => 'holiday', 'class_id' => (int)$c->id, 'class_date' => $date, 'cls_name' => $c->cls_name,
-                            'branch_name' => $c->branch_name, 'holiday_name' => $h->name];
+                            'branch_name' => $c->branch_name, 'holiday_name' => $h->name, 'start_time' => $tm[0], 'end_time' => $tm[1]];
                         break;
                     }
                 }
@@ -843,6 +848,56 @@ class LessonReportsController extends Controller
             'items' => $items,
             'summary' => $summary,
         ]]);
+    }
+
+    /**
+     * Giờ học của 1 buổi cho TKB giáo viên. Ưu tiên: giờ trên phiếu nhận xét của tuần → ca ghi trong classes.shift_name
+     * → giờ ghi trong tên lớp → giờ phiếu gần nhất của lớp. Trả [start, end] dạng HH:MM (null nếu không xác định được).
+     */
+    private function resolveClassTime($weekReport, $shiftName, $clsName, $classLatest, $date)
+    {
+        $fmt = function ($t) { return $t ? substr((string)$t, 0, 5) : null; };
+        if ($weekReport && $weekReport->start_time) return [$fmt($weekReport->start_time), $fmt($weekReport->end_time)];
+        $dow = (int)date('N', strtotime($date)) + 1; // 2 = T2 … 8 = CN (giống classes.class_day)
+        foreach ([$shiftName, $clsName] as $text) {
+            $t = $this->parseClassTime($text, $dow);
+            if ($t) return $t;
+        }
+        if ($classLatest && $classLatest->start_time) return [$fmt($classLatest->start_time), $fmt($classLatest->end_time)];
+        return [null, null];
+    }
+
+    /**
+     * Tách khung giờ từ text tự do, vd "17h30-19h00, thứ 3-5", "8h30-10h00 thứ7, 10h00-11h30, CN", "TTH 19h-20h30 4-6".
+     * Nhiều khung giờ → chọn khung có thứ trùng $dow (thứ ghi ngay sau khung giờ), không có thì lấy khung đầu.
+     */
+    private function parseClassTime($text, $dow)
+    {
+        $text = (string)$text;
+        if ($text === '' || !preg_match_all('/(\d{1,2})\s*[h:]\s*(\d{2})?\s*[-–—]\s*(\d{1,2})\s*[h:]\s*(\d{2})?/iu', $text, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            return null;
+        }
+        $ranges = [];
+        foreach ($m as $i => $g) {
+            $sh = (int)$g[1][0]; $sm = isset($g[2]) && $g[2][0] !== '' ? (int)$g[2][0] : 0;
+            $eh = (int)$g[3][0]; $em = isset($g[4]) && $g[4][0] !== '' ? (int)$g[4][0] : 0;
+            if ($sh > 23 || $eh > 23 || $sm > 59 || $em > 59 || $eh * 60 + $em <= $sh * 60 + $sm) continue;
+            $from = $g[0][1] + strlen($g[0][0]);
+            $seg = substr($text, $from, (isset($m[$i + 1]) ? $m[$i + 1][0][1] : strlen($text)) - $from);
+            $seg = preg_replace('/\(.*?\)|\d{1,2}\/\d{1,2}(\/\d{2,4})?/u', ' ', $seg); // bỏ ngày khai giảng
+            $days = [];
+            if (preg_match_all('/(?:thứ|thu|t)\s*([2-7])(?:\s*(?:-|,|&|và)\s*(?:thứ|t)?\s*([2-7]))?/iu', $seg, $dm, PREG_SET_ORDER)) {
+                foreach ($dm as $d) { $days[] = (int)$d[1]; if (!empty($d[2])) $days[] = (int)$d[2]; }
+            }
+            if (preg_match('/(^|[^\p{L}])cn([^\p{L}]|$)|chủ\s*nhật/iu', $seg)) $days[] = 8;
+            $ranges[] = [sprintf('%02d:%02d', $sh, $sm), sprintf('%02d:%02d', $eh, $em), $days];
+        }
+        if (!$ranges) return null;
+        if (count($ranges) > 1) {
+            foreach ($ranges as $r) if (in_array($dow, $r[2], true)) return [$r[0], $r[1]];
+            foreach ($ranges as $r) if (!$r[2]) return [$r[0], $r[1]];
+        }
+        return [$ranges[0][0], $ranges[0][1]];
     }
 
     /* ======================= Bản public cho phụ huynh ======================= */

@@ -34,45 +34,78 @@
       </span>
     </div>
 
-    <!-- ============ Lịch tuần ============ -->
-    <div class="tt-grid">
-      <div v-for="day in days" :key="day.date" class="tt-day" :class="{ today: day.date === today }">
-        <div class="tt-day__head">
+    <!-- ============ Danh sách lớp (tên lớp đặt ngoài TKB, trong ô chỉ hiện mã lớp) ============ -->
+    <div class="tt-card tt-classes" v-if="classList.length">
+      <div class="tt-classes__title">Lớp trong tuần <span>{{ classList.length }}</span></div>
+      <div class="tt-classes__list">
+        <div
+          v-for="c in classList" :key="c.class_id" class="tt-cls"
+          :class="{ active: hoverClass === c.class_id }"
+          @mouseenter="hoverClass = c.class_id" @mouseleave="hoverClass = null"
+        >
+          <span class="tt-code" :style="{ background: c.color }">{{ c.code }}</span>
+          <div class="tt-cls__info">
+            <div class="tt-cls__name" :title="c.cls_name">{{ c.cls_name }}</div>
+            <div class="tt-cls__meta">
+              <span v-if="c.product_name">{{ c.product_name }}</span>
+              <span class="nowrap">{{ c.branch_name }}</span>
+            </div>
+            <div class="tt-cls__time" :class="{ missing: !c.hasTime }"><i class="fa-regular fa-clock"></i>{{ c.timeText }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Lịch tuần: khung giờ × thứ ============ -->
+    <div class="tt-card tt-board">
+      <div class="tt-tt">
+        <div class="tt-tt__corner">Khung giờ</div>
+        <div v-for="day in days" :key="'h' + day.date" class="tt-tt__dayhead" :class="{ today: day.date === today }">
           <span class="tt-day__dow">{{ day.dow }}</span>
           <span class="tt-day__date">{{ day.label }}</span>
           <span v-if="day.date === today" class="tt-day__tag">Hôm nay</span>
         </div>
-        <div class="tt-day__body">
-          <div
-            v-for="it in itemsByDay[day.date]" :key="it.type + '-' + (it.schedule_id || it.class_id)"
-            class="tt-item" :class="['ty-' + it.type, it.type === 'holiday' ? '' : (isFuture(it) ? 'future' : 'done-day st-' + itemState(it).cls), { clickable: it.type !== 'holiday' && !isFuture(it) }]"
-            :title="isFuture(it) ? 'Buổi học chưa diễn ra – chưa thể điểm danh / nhận xét' : ''"
-            @click="open(it)"
-          >
-            <div class="tt-item__top">
-              <span class="tt-item__cls" :title="it.cls_name">{{ it.cls_name }}</span>
-              <span class="tt-type">{{ typeLabel[it.type] }}</span>
-            </div>
-            <template v-if="it.type === 'holiday'">
-              <div class="tt-item__meta"><i class="fa-solid fa-umbrella-beach"></i>{{ it.holiday_name }}</div>
-              <div class="tt-item__meta"><i class="fa-solid fa-building"></i><span class="nowrap">{{ it.branch_name }}</span></div>
+
+        <template v-for="slot in slots">
+          <div :key="'t' + slot.key" class="tt-tt__time" :class="{ none: slot.key === 'none' }">
+            <template v-if="slot.key !== 'none'">
+              <div class="tt-tt__range">{{ slot.start }}<template v-if="slot.end"> – {{ slot.end }}</template></div>
+              <div class="tt-tt__period">{{ slot.period }}</div>
             </template>
             <template v-else>
-              <div class="tt-item__meta" v-if="it.start_time"><i class="fa-regular fa-clock"></i>{{ it.start_time }}<template v-if="it.end_time"> – {{ it.end_time }}</template></div>
-              <div class="tt-item__meta"><i class="fa-solid fa-book-open"></i>Buổi {{ it.subject_stt || '?' }}<template v-if="it.product_name"> · {{ it.product_name }}</template></div>
-              <div class="tt-item__meta"><i class="fa-solid fa-building"></i><span class="nowrap">{{ it.branch_name }}</span></div>
-              <div class="tt-item__meta" v-if="it.type === 'replaced' || it.type === 'ta'"><i class="fa-solid fa-user"></i>GV: {{ it.teacher_name || '—' }}</div>
-              <!-- 1 dòng trạng thái gộp điểm danh + nhận xét -->
-              <div class="tt-st" :class="itemState(it).cls">
-                <i :class="itemState(it).icon"></i><span>{{ itemState(it).text }}</span>
-              </div>
+              <div class="tt-tt__range">Chưa có giờ</div>
+              <div class="tt-tt__period">Lớp chưa khai báo ca học</div>
             </template>
           </div>
-          <div v-if="!itemsByDay[day.date] || !itemsByDay[day.date].length" class="tt-day__empty">Không có lịch</div>
-        </div>
+          <div v-for="day in days" :key="slot.key + day.date" class="tt-tt__cell" :class="{ today: day.date === today }">
+            <div
+              v-for="it in cellItems(slot.key, day.date)" :key="it.type + '-' + (it.schedule_id || it.class_id)"
+              class="tt-item" :class="['ty-' + it.type, it.type === 'holiday' ? '' : (isFuture(it) ? 'future' : 'done-day st-' + itemState(it).cls),
+                { clickable: it.type !== 'holiday' && !isFuture(it), hl: hoverClass === it.class_id, dim: hoverClass && hoverClass !== it.class_id }]"
+              :title="it.cls_name + (isFuture(it) ? ' – buổi học chưa diễn ra, chưa thể điểm danh / nhận xét' : '')"
+              @click="open(it)" @mouseenter="hoverClass = it.class_id" @mouseleave="hoverClass = null"
+            >
+              <div class="tt-item__top">
+                <span class="tt-code" :style="{ background: classColor(it.class_id) }">{{ classCode(it.class_id) }}</span>
+                <span class="tt-type">{{ typeLabel[it.type] }}</span>
+              </div>
+              <template v-if="it.type === 'holiday'">
+                <div class="tt-item__meta"><i class="fa-solid fa-umbrella-beach"></i>{{ it.holiday_name }}</div>
+              </template>
+              <template v-else>
+                <div class="tt-item__meta"><i class="fa-solid fa-book-open"></i>Buổi {{ it.subject_stt || '?' }}</div>
+                <div class="tt-item__meta" v-if="it.type === 'replaced' || it.type === 'ta'"><i class="fa-solid fa-user"></i>GV: {{ it.teacher_name || '—' }}</div>
+                <div class="tt-st" :class="itemState(it).cls">
+                  <i :class="itemState(it).icon"></i><span>{{ itemState(it).text }}</span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+        <div v-if="!slots.length" class="tt-tt__empty">Tuần này không có lịch dạy</div>
       </div>
     </div>
-    <div class="tt-hint"><i class="fa-solid fa-circle-info"></i>Bấm vào lớp để mở phiếu tuần: điểm danh từng buổi và nhận xét học viên. Buổi chưa diễn ra chỉ xem, chưa điểm danh/nhận xét được.</div>
+    <div class="tt-hint"><i class="fa-solid fa-circle-info"></i>Bấm vào buổi học để mở phiếu tuần: điểm danh từng buổi và nhận xét học viên. Buổi chưa diễn ra chỉ xem. Giờ học lấy theo giờ trên phiếu nhận xét, nếu chưa có thì theo ca học khai báo ở thông tin lớp.</div>
   </div>
 </template>
 
@@ -83,6 +116,9 @@ import axios from '../../http/axios.js'
 
 const DOW = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
 const LS_KEY = 'dashboard_teacher_timetable'
+const CLASS_COLORS = ['#7367f0', '#0ea5e9', '#f97316', '#16a34a', '#e11d48', '#a855f7', '#0d9488', '#ca8a04', '#2563eb', '#db2777', '#65a30d', '#9333ea']
+const DOW_SHORT = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' }
+const slotKey = it => it.start_time ? `${it.start_time}-${it.end_time || ''}` : 'none'
 
 export default {
   name: 'TeacherTimetable',
@@ -97,6 +133,7 @@ export default {
       teacherOnly: true,
       teachers: [],
       selectedTeacher: null,
+      hoverClass: null,
       items: [],
       summary: {},
       legend: [
@@ -120,13 +157,52 @@ export default {
       })
     },
     teachingCount() { return (this.summary.main || 0) + (this.summary.substitute || 0) + (this.summary.ta || 0) },
-    itemsByDay() {
+    // Ô lịch: { 'slotKey|date': [items] }
+    cells() {
       const order = { main: 1, substitute: 2, ta: 3, replaced: 4, holiday: 5 }
       const map = {}
-      this.items.forEach(it => { (map[it.class_date] = map[it.class_date] || []).push(it) })
-      Object.keys(map).forEach(k => map[k].sort((a, b) =>
-        (a.start_time || '99').localeCompare(b.start_time || '99') || order[a.type] - order[b.type] || a.cls_name.localeCompare(b.cls_name)))
+      this.items.forEach(it => { const k = slotKey(it) + '|' + it.class_date; (map[k] = map[k] || []).push(it) })
+      Object.keys(map).forEach(k => map[k].sort((a, b) => order[a.type] - order[b.type] || a.cls_name.localeCompare(b.cls_name)))
       return map
+    },
+    // Hàng khung giờ có trong tuần, sắp theo giờ bắt đầu; "Chưa có giờ" cuối cùng
+    slots() {
+      const map = {}
+      this.items.forEach(it => {
+        const key = slotKey(it)
+        if (map[key]) return
+        const h = it.start_time ? parseInt(it.start_time, 10) : 0
+        map[key] = { key, start: it.start_time, end: it.end_time, period: h < 12 ? 'Sáng' : (h < 17 ? 'Chiều' : 'Tối') }
+      })
+      return Object.values(map).sort((a, b) => (a.key === 'none') - (b.key === 'none') || a.key.localeCompare(b.key))
+    },
+    // Danh sách lớp hiển thị ngoài TKB, mã A, B, C… theo thứ tự xuất hiện trong tuần
+    classList() {
+      const map = {}
+      const sorted = [...this.items].sort((a, b) =>
+        (a.start_time || '99').localeCompare(b.start_time || '99') || a.class_date.localeCompare(b.class_date) || a.cls_name.localeCompare(b.cls_name))
+      sorted.forEach(it => {
+        const c = map[it.class_id] || (map[it.class_id] = { class_id: it.class_id, cls_name: it.cls_name, branch_name: it.branch_name, product_name: it.product_name, sessions: [] })
+        if (!c.product_name && it.product_name) c.product_name = it.product_name
+        c.sessions.push(it)
+      })
+      return Object.values(map).map((c, i) => {
+        // Gom theo khung giờ: "T3, T5 · 17:30–19:00"
+        const byTime = {}
+        c.sessions.slice().sort((a, b) => a.class_date.localeCompare(b.class_date)).forEach(it => {
+          const t = it.start_time ? it.start_time + (it.end_time ? '–' + it.end_time : '') : ''
+          const d = DOW_SHORT[moment(it.class_date).day()]
+          const arr = byTime[t] || (byTime[t] = [])
+          if (!arr.includes(d)) arr.push(d)
+        })
+        const parts = Object.keys(byTime).map(t => byTime[t].join(', ') + ' · ' + (t || 'chưa có giờ'))
+        return { ...c, code: this.makeCode(i), color: CLASS_COLORS[i % CLASS_COLORS.length], timeText: parts.join('  |  '), hasTime: !byTime[''] }
+      })
+    },
+    classMap() {
+      const m = {}
+      this.classList.forEach(c => { m[c.class_id] = c })
+      return m
     }
   },
   watch: {
@@ -183,6 +259,10 @@ export default {
         done: ['ok', 'fa-solid fa-circle-check', 'đã nhận xét'], sent: ['sent', 'fa-solid fa-paper-plane', 'đã gửi PH'] }[it.report_status] || ['muted', 'fa-solid fa-pen', '']
       return { cls: rp[0], icon: rp[1], text: `${att} · ${rp[2]}` }
     },
+    makeCode(i) { return String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : '') },
+    classCode(id) { return this.classMap[id] ? this.classMap[id].code : '?' },
+    classColor(id) { return this.classMap[id] ? this.classMap[id].color : '#94a3b8' },
+    cellItems(slot, date) { return this.cells[slot + '|' + date] || [] },
     isFuture(it) { return it.type !== 'holiday' && it.class_date > this.today },
     open(it) {
       if (it.type === 'holiday' || this.isFuture(it)) return
@@ -235,20 +315,43 @@ export default {
 .tt-legend__item b { background: var(--ty-bg); color: var(--ty); border-radius: 99px; padding: 0 8px; }
 .tt-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ty); display: inline-block; }
 
-.tt-grid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 1400px) { .tt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 992px) { .tt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .tt-grid { grid-template-columns: 1fr; } .tt-teacher__select { width: 100%; } }
-.tt-day { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 12px; display: flex; flex-direction: column; min-height: 150px; }
-.tt-day.today { border-color: #7367f0; box-shadow: 0 0 0 2px rgba(115, 103, 240, 0.15); background: #faf9ff; }
-.tt-day__head { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #eef2f7; }
+@media (max-width: 600px) { .tt-teacher__select { width: 100%; } }
+
+/* Danh sách lớp ngoài TKB */
+.tt-classes__title { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 10px; }
+.tt-classes__title span { margin-left: 6px; font-size: 13px; background: rgba(115, 103, 240, 0.12); color: #5e50ee; border-radius: 99px; padding: 1px 9px; }
+.tt-classes__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.tt-cls { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid #eef2f7; border-radius: 10px; background: #f8fafc; transition: border-color .12s, box-shadow .12s; }
+.tt-cls.active { border-color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); background: #fff; }
+.tt-cls__info { min-width: 0; flex: 1; }
+.tt-cls__name { font-size: 14px; font-weight: 700; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-cls__meta { font-size: 13px; color: #64748b; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.tt-cls__time { font-size: 13px; color: #334155; font-weight: 600; margin-top: 2px; }
+.tt-cls__time i { color: #7367f0; margin-right: 5px; }
+.tt-cls__time.missing { color: #c2410c; }
+.tt-cls__time.missing i { color: #f97316; }
+.tt-code { flex-shrink: 0; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 7px; color: #fff; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+
+/* Lưới khung giờ × thứ (cuộn ngang trong khung khi màn hẹp) */
+.tt-board { padding: 0; overflow-x: auto; }
+.tt-tt { display: grid; grid-template-columns: 116px repeat(7, minmax(150px, 1fr)); min-width: 1166px; }
+.tt-tt__corner, .tt-tt__dayhead { position: sticky; top: 0; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 12px; }
+.tt-tt__corner { font-size: 13px; font-weight: 700; color: #64748b; position: sticky; left: 0; z-index: 2; border-right: 1px solid #e2e8f0; }
+.tt-tt__dayhead { display: flex; align-items: baseline; gap: 8px; border-left: 1px solid #eef2f7; }
+.tt-tt__dayhead.today { background: #f3f2fe; box-shadow: inset 0 3px 0 #7367f0; }
 .tt-day__dow { font-size: 15px; font-weight: 700; color: #1e293b; }
 .tt-day__date { font-size: 13px; color: #64748b; font-weight: 600; }
 .tt-day__tag { margin-left: auto; font-size: 13px; font-weight: 700; color: #fff; background: #7367f0; border-radius: 99px; padding: 0 8px; white-space: nowrap; }
-.tt-day__body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-.tt-day__empty { color: #cbd5e1; font-size: 13px; text-align: center; padding: 18px 0; }
+.tt-tt__time { position: sticky; left: 0; z-index: 1; background: #fff; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #eef2f7; padding: 10px 12px; }
+.tt-tt__range { font-size: 14px; font-weight: 700; color: #1e293b; white-space: nowrap; }
+.tt-tt__period { font-size: 13px; color: #64748b; }
+.tt-tt__time.none { background: #fff7ed; }
+.tt-tt__time.none .tt-tt__range { color: #c2410c; }
+.tt-tt__cell { border-left: 1px solid #eef2f7; border-bottom: 1px solid #eef2f7; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-height: 64px; }
+.tt-tt__cell.today { background: #faf9ff; }
+.tt-tt__empty { grid-column: 1 / -1; color: #94a3b8; font-size: 14px; text-align: center; padding: 28px 0; }
 
-.tt-item { background: var(--ty-bg); border: 1px solid #e2e8f0; border-left: 4px solid var(--ty); border-radius: 10px; padding: 9px 11px; transition: transform .12s, box-shadow .12s; }
+.tt-item { background: var(--ty-bg); border: 1px solid #e2e8f0; border-left: 4px solid var(--ty); border-radius: 10px; padding: 8px 10px; transition: transform .12s, box-shadow .12s, opacity .12s; }
 .tt-item.clickable { cursor: pointer; }
 .tt-item.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); border-color: var(--ty); }
 .tt-item.ty-replaced { opacity: .8; }
@@ -265,11 +368,12 @@ export default {
 .tt-item.future { --ty: #cbd5e1; --ty-bg: #f1f5f9; background: #f1f5f9; border: 1px dashed #cbd5e1; border-left: 4px solid #cbd5e1; cursor: not-allowed; }
 .tt-item.future .tt-type { color: #94a3b8; }
 .tt-item.future .tt-item__meta i { color: #94a3b8; }
-.tt-item.future .tt-item__cls { color: #64748b; }
+.tt-item.future .tt-code { opacity: .6; }
 .tt-item.future .tt-item__meta { color: #94a3b8; }
 .tt-item.future .tt-st.future { background: #e2e8f0; border: none; color: #64748b; }
-.tt-item__top { display: flex; flex-direction: column-reverse; gap: 2px; }
-.tt-item__cls { font-size: 14px; font-weight: 700; color: #1e293b; line-height: 1.35; word-break: break-word; }
+.tt-item__top { display: flex; align-items: center; gap: 8px; }
+.tt-item.hl { box-shadow: 0 0 0 2px #7367f0; }
+.tt-item.dim { opacity: .45; }
 .tt-type { white-space: nowrap !important; font-size: 13px; font-weight: 700; color: var(--ty); }
 .tt-item__meta { font-size: 13px; color: #64748b; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt-item__meta i { width: 14px; color: var(--ty); margin-right: 6px; }
