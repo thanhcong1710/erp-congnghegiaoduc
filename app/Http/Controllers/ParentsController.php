@@ -16,14 +16,20 @@ class ParentsController extends Controller
     /** Số ngày (tính từ last_assign_date) data chưa đăng ký học sẽ tự động về kho / được phép ghi đè */
     const WAREHOUSE_DAYS = 10;
 
-    /** Điều kiện data "đủ điều kiện về kho": quá WAREHOUSE_DAYS ngày kể từ lần nhận data, chưa có hợp đồng, không phải danh sách đen */
+    /**
+     * Điều kiện data "đủ điều kiện về kho" (không phải danh sách đen) và một trong hai:
+     *  - không có người quản lý (owner_id NULL, vd data cũ admin import được nhả ra) → về kho ngay, kể cả đã có hợp đồng;
+     *  - quá WAREHOUSE_DAYS ngày kể từ lần nhận data và chưa có hợp đồng.
+     */
     public static function warehouseEligibleCond($a = 'p')
     {
         $days = (int) self::WAREHOUSE_DAYS;
-        return " DATEDIFF(CURRENT_DATE, COALESCE($a.last_assign_date, $a.created_at)) > $days
-            AND IFNULL($a.status, 0) <> 12
-            AND NOT EXISTS (SELECT 1 FROM crm_students AS wcs INNER JOIN contracts AS wct ON wct.student_id = wcs.lms_id
-                WHERE wcs.parent_id = $a.id AND wct.type > 0) ";
+        return " IFNULL($a.status, 0) <> 12 AND (
+            $a.owner_id IS NULL OR (
+                DATEDIFF(CURRENT_DATE, COALESCE($a.last_assign_date, $a.created_at)) > $days
+                AND NOT EXISTS (SELECT 1 FROM crm_students AS wcs INNER JOIN contracts AS wct ON wct.student_id = wcs.lms_id
+                    WHERE wcs.parent_id = $a.id AND wct.type > 0)
+            )) ";
     }
 
     /** Data đang nằm trong kho (đã được cron mở khoá) */
