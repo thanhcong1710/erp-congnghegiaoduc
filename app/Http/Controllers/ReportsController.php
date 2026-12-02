@@ -6,6 +6,7 @@ use App\User;
 use App\Http\Controllers\Controller;
 use App\Models\LogStudents;
 use App\Providers\UtilityServiceProvider as u;
+use App\Services\ContractScope;
 use App\Services\ReportAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -1666,7 +1667,7 @@ class ReportsController extends Controller
         $sourceExpr = "COALESCE(NULLIF(cp.source_id, 0), NULLIF(s.source_id, 0), 0)";
         $sourceDetailExpr = "COALESCE(NULLIF(cp.source_detail_id, 0), NULLIF(s.source_detail_id, 0), 0)";
 
-        $contractCond = " c.status > 0 AND c.status != 7 AND ($ownerExpr) IN ($staffIdsStr) ";
+        $contractCond = " c.status > 0 AND c.status != 7 AND " . ContractScope::paid() . " AND ($ownerExpr) IN ($staffIdsStr) ";
         if ($startDate !== '') {
             $contractCond .= " AND c.created_at >= '" . addslashes($startDate) . " 00:00:00' ";
         }
@@ -2019,7 +2020,7 @@ class ReportsController extends Controller
         $sourceExpr = "COALESCE(NULLIF(cp.source_id, 0), NULLIF(s.source_id, 0), 0)";
         $sourceDetailExpr = "COALESCE(NULLIF(cp.source_detail_id, 0), NULLIF(s.source_detail_id, 0), 0)";
 
-        $cCond = " c.status > 0 AND c.status != 7 ";
+        $cCond = " c.status > 0 AND c.status != 7 AND " . ContractScope::paid() . " ";
         if ($allowedStaffIds !== null) {
             $cCond .= " AND ($ownerExpr) IN ($allowedStaffIds) ";
         }

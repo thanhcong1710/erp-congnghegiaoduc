@@ -348,7 +348,7 @@ class LessonReportsController extends Controller
             // Tổng hợp điểm danh của tuần: 1 có mặt ≥ 1 buổi, 2 vắng tất cả các buổi đã điểm danh, 0 chưa điểm danh
             $present = 0; $absent = 0; $pending = 0;
             foreach ($st->attendance as $a) {
-                if ($a->status === 1) $present++; elseif ($a->status === 2) $absent++; else $pending++;
+                if ($a->status === 1) $present++; elseif ($a->status === 2) $absent++; elseif ($a->status !== 4) $pending++; // 4 = Bảo lưu
             }
             $st->present_count = $present;
             $st->attendance_status = $present ? 1 : ($absent && !$pending ? 2 : 0);

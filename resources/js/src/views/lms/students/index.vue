@@ -21,7 +21,7 @@
     <vx-card no-shadow class="mb-4 shadow-sm border border-solid border-grey-light rounded-lg">
       <div class="vx-row">
         <!-- Trung tâm -->
-        <div class="vx-col md:w-1/3 sm:w-1/2 w-full mb-3">
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
           <label class="filter-label"><i class="fa-solid fa-location-dot text-primary mr-1"></i> Trung tâm</label>
           <multiselect
             class="custom-multiselect"
@@ -42,7 +42,7 @@
         </div>
 
         <!-- Tìm kiếm -->
-        <div class="vx-col md:w-1/3 sm:w-1/2 w-full mb-3">
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
           <label class="filter-label"><i class="fa-solid fa-magnifying-glass text-primary mr-1"></i> Tìm kiếm</label>
           <div class="filter-search-wrapper">
             <i class="fa-solid fa-search filter-search-icon"></i>
@@ -57,7 +57,7 @@
         </div>
 
         <!-- Trạng thái -->
-        <div class="vx-col md:w-1/3 sm:w-1/2 w-full mb-3">
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
           <label class="filter-label"><i class="fa-solid fa-tags text-primary mr-1"></i> Trạng thái học sinh</label>
           <multiselect
             class="custom-multiselect"
@@ -71,6 +71,45 @@
             :multiple="true"
             :searchable="true"
             track-by="id"
+            selectedLabel="" selectLabel="" deselectLabel=""
+          >
+            <span slot="noResult">Không tìm thấy</span>
+          </multiselect>
+        </div>
+
+        <!-- Sản phẩm -->
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
+          <label class="filter-label"><i class="fa-solid fa-box-open text-primary mr-1"></i> Sản phẩm</label>
+          <multiselect
+            class="custom-multiselect"
+            name="search_product"
+            placeholder="Tất cả sản phẩm"
+            v-model="searchData.arr_product"
+            :options="product_list"
+            label="name"
+            :close-on-select="false"
+            :hide-selected="true"
+            :multiple="true"
+            :searchable="true"
+            track-by="id"
+            selectedLabel="" selectLabel="" deselectLabel=""
+          >
+            <span slot="noResult">Không tìm thấy</span>
+          </multiselect>
+        </div>
+
+        <!-- Lịch hẹn chăm sóc -->
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
+          <label class="filter-label"><i class="fa-regular fa-calendar-check text-primary mr-1"></i> Lịch hẹn chăm sóc</label>
+          <multiselect
+            class="custom-multiselect"
+            name="search_care"
+            placeholder="Tất cả"
+            v-model="searchData.care_filter"
+            :options="careFilterOptions"
+            label="label"
+            track-by="id"
+            :searchable="false"
             selectedLabel="" selectLabel="" deselectLabel=""
           >
             <span slot="noResult">Không tìm thấy</span>
@@ -178,8 +217,8 @@
               <span class="text-xs text-gray-400 font-semibold">
                 #{{ index + 1 + (pagination.cpage - 1) * pagination.limit }}
               </span>
-              <span :class="getStatusBadgeClass(item)">
-                <i :class="statusMeta(item.student_status).icon" class="mr-1"></i>{{ item.label_status || 'Chưa có hợp đồng' }}
+              <span v-if="item.label_status" :class="getStatusBadgeClass(item)">
+                <i :class="statusMeta(item.student_status).icon" class="mr-1"></i>{{ item.label_status }}
               </span>
               <span v-if="getStatusDetail(item)" class="status-detail text-right">{{ getStatusDetail(item) }}</span>
             </div>
@@ -218,6 +257,26 @@
                 <span v-if="item.ec_name">EC: <strong>{{ item.ec_name }}</strong></span>
                 <span v-if="item.cm_name">CM: <strong>{{ item.cm_name }}</strong></span>
               </div>
+            </div>
+
+            <div class="flex items-center justify-between text-gray-600" v-if="item.product_name">
+              <span class="text-gray-500"><i class="fa-solid fa-box-open text-indigo-500 mr-1.5"></i>Sản phẩm:</span>
+              <span class="product-pill">{{ item.product_name }}</span>
+            </div>
+
+            <div class="flex items-start justify-between text-gray-600" v-if="item.registered_schedule">
+              <span class="text-gray-500"><i class="fa-regular fa-calendar-check text-indigo-500 mr-1.5"></i>Lịch học ĐK:</span>
+              <registered-schedule-tags :value="item.registered_schedule" />
+            </div>
+
+            <div class="flex items-center justify-between text-gray-600" v-if="item.next_care_date">
+              <span class="text-gray-500"><i class="fa-regular fa-bell text-amber-500 mr-1.5"></i>Lịch hẹn CS:</span>
+              <span :class="['care-appt', careApptClass(item.next_care_date)]">{{ fmtDateTime(item.next_care_date) }}</span>
+            </div>
+
+            <div class="text-gray-600" v-if="Number(item.care_count) > 0">
+              <span class="text-gray-500"><i class="fa-solid fa-headset text-gray-400 mr-1.5"></i>Chăm sóc gần nhất ({{ item.care_count }} lần):</span>
+              <div class="care-note mt-0.5">{{ fmtDateTime(item.last_care_date) }} – {{ item.last_care_note || 'Không có ghi chú' }}</div>
             </div>
 
             <!-- Tiến độ buổi học -->
@@ -260,13 +319,16 @@
                 <th style="width: 250px">Học sinh</th>
                 <th style="width: 220px">Phụ huynh</th>
                 <th style="width: 240px">Lớp học & Trung tâm</th>
+                <th style="width: 150px">Sản phẩm</th>
+                <th style="width: 200px">Lịch học đăng ký</th>
+                <th style="width: 240px">Lịch sử chăm sóc</th>
                 <th style="width: 140px" class="text-center">Tiến độ buổi</th>
                 <th style="width: 100px" class="text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="!students || students.length === 0">
-                <td colspan="7" class="text-center py-8 text-gray-500">
+                <td colspan="10" class="text-center py-8 text-gray-500">
                   <i class="fa-solid fa-folder-open text-gray-300 mb-2" style="font-size: 36px; display: block;"></i>
                   Không tìm thấy dữ liệu học sinh nào phù hợp
                 </td>
@@ -348,19 +410,47 @@
                     <span class="class-pill"><i class="fa-solid fa-chalkboard-user mr-1"></i>{{ item.class_name }}</span>
                   </div>
                   <div class="mt-1">
-                    <span :class="getStatusBadgeClass(item)">
-                      <i :class="statusMeta(item.student_status).icon" class="mr-1"></i>{{ item.label_status || 'Chưa có hợp đồng' }}
+                    <span v-if="item.label_status" :class="getStatusBadgeClass(item)">
+                      <i :class="statusMeta(item.student_status).icon" class="mr-1"></i>{{ item.label_status }}
                     </span>
-                    <div v-if="item.product_name" class="status-detail">
-                      <i class="fa-solid fa-box-open mr-1"></i>{{ item.product_name }}
-                    </div>
                     <div v-if="getStatusDetail(item)" class="status-detail">
                       <i class="fa-regular fa-clock mr-1"></i>{{ getStatusDetail(item) }}
+                    </div>
+                    <div class="status-detail">
+                      <i class="fa-regular fa-bell mr-1"></i>Lịch hẹn CS:
+                      <span v-if="item.next_care_date" :class="['care-appt', careApptClass(item.next_care_date)]">{{ fmtDateTime(item.next_care_date) }}</span>
+                      <span v-else class="text-gray-400">Chưa có</span>
                     </div>
                   </div>
                   <div class="text-gray-500 mt-1 flex items-center gap-2" v-if="item.ec_name || item.cm_name">
                     <span v-if="item.ec_name" title="EC phụ trách"><i class="fa-solid fa-user-tag mr-0.5"></i>EC: {{ item.ec_name }}</span>
                     <span v-if="item.cm_name" title="CM phụ trách"><i class="fa-solid fa-headset mr-0.5"></i>CM: {{ item.cm_name }}</span>
+                  </div>
+                </td>
+
+                <!-- Sản phẩm -->
+                <td>
+                  <span v-if="item.product_name" class="product-pill">{{ item.product_name }}</span>
+                  <span v-else class="text-gray-400">—</span>
+                </td>
+
+                <!-- Lịch học đăng ký -->
+                <td>
+                  <registered-schedule-tags :value="item.registered_schedule" />
+                </td>
+
+                <!-- Lịch sử chăm sóc -->
+                <td>
+                  <template v-if="Number(item.care_count) > 0">
+                    <div class="font-semibold text-gray-800 mb-0.5">
+                      <i class="fa-solid fa-headset text-primary mr-1"></i>{{ item.care_count }} lần chăm sóc
+                    </div>
+                    <div class="text-gray-500">{{ fmtDateTime(item.last_care_date) }}<span v-if="item.last_care_by"> · {{ item.last_care_by }}</span></div>
+                    <div class="care-note" :title="item.last_care_note">{{ item.last_care_note || 'Không có ghi chú' }}</div>
+                  </template>
+                  <span v-else class="text-gray-400 italic">Chưa chăm sóc</span>
+                  <div v-if="item.parent_id">
+                    <router-link :to="`/crm/parent/${item.parent_id}/detail`" class="care-link">Xem / thêm chăm sóc <i class="fa-solid fa-arrow-right"></i></router-link>
                   </div>
                 </td>
 
@@ -432,12 +522,14 @@ import axios from '../../../http/axios.js'
 import Multiselect from "vue-multiselect";
 import DatePicker from "vue2-datepicker";
 import u from '../../../until/helper.js'
+import RegisteredScheduleTags from '../../../components/RegisteredScheduleTags.vue'
 
 export default {
   components: {
     Multiselect,
     DatePicker,
-    vSelect
+    vSelect,
+    RegisteredScheduleTags
   },
   data() {
     return {
@@ -466,6 +558,14 @@ export default {
         { id: 10, label: "Đã nghỉ học" },
         { id: 0, label: "Chưa có hợp đồng" },
       ],
+      careFilterOptions: [
+        { id: 'today', label: 'Hẹn hôm nay' },
+        { id: 'overdue', label: 'Quá hạn chăm sóc' },
+        { id: 'week', label: 'Trong 7 ngày tới' },
+        { id: 'upcoming', label: 'Có lịch hẹn (từ hôm nay)' },
+        { id: 'none', label: 'Chưa có lịch hẹn' },
+      ],
+      product_list: [],
       statusSummary: {},
       viewMode: 'card',
       windowWidth: typeof window !== 'undefined' ? window.innerWidth : 1024,
@@ -473,6 +573,8 @@ export default {
         keyword: "",
         arr_branch: [],
         arr_status: [],
+        arr_product: [],
+        care_filter: null,
       },
       branch_list: [],
       students: [],
@@ -510,6 +612,9 @@ export default {
   async created() {
     axios.g(`/api/system/branches-has-user`).then(response => {
       this.branch_list = response.data
+    })
+    axios.g(`/api/system/products`).then(response => {
+      this.product_list = response.data || []
     })
     this.getData();
   },
@@ -563,6 +668,19 @@ export default {
       const [y, m, day] = String(d).substring(0, 10).split('-');
       return `${day}/${m}/${y}`;
     },
+    fmtDateTime(d) {
+      if (!d || String(d).startsWith('0000')) return '';
+      const date = this.fmtDate(d);
+      const time = String(d).substring(11, 16);
+      return time && time !== '00:00' ? `${date} ${time}` : date;
+    },
+    careApptClass(d) {
+      const day = String(d || '').substring(0, 10);
+      const today = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const t = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      return day < t ? 'is-overdue' : (day === t ? 'is-today' : 'is-upcoming');
+    },
     fmtMoney(n) {
       return Number(n || 0).toLocaleString('vi-VN') + 'đ';
     },
@@ -571,7 +689,7 @@ export default {
       const left = Math.max(0, Number(item.summary_sessions || 0) - Number(item.done_sessions || 0));
       switch (code) {
         case 0:
-          return 'Chưa tạo gói học';
+          return '';
         case 2:
         case 7:
           if (item.reserve_start_date) return `Sắp bảo lưu từ ${this.fmtDate(item.reserve_start_date)}`;
@@ -612,6 +730,8 @@ export default {
       this.searchData.keyword = "";
       this.searchData.arr_branch = [];
       this.searchData.arr_status = [];
+      this.searchData.arr_product = [];
+      this.searchData.care_filter = null;
       this.pagination.cpage = 1;
       this.getData();
     },
@@ -630,6 +750,8 @@ export default {
         keyword: this.searchData.keyword,
         branch_id: this.searchData.arr_branch.map(item => item.id),
         status: this.searchData.arr_status.map(item => item.id),
+        product_id: this.searchData.arr_product.map(item => item.id),
+        care_filter: this.searchData.care_filter ? this.searchData.care_filter.id : '',
         pagination: this.pagination,
       };
       this.$vs.loading();
@@ -656,6 +778,14 @@ export default {
 </script>
 
 <style scoped>
+.product-pill { display: inline-flex; align-items: center; white-space: nowrap !important; font-size: 13px; font-weight: 600; color: #4338ca; background: #eef2ff; border-radius: 6px; padding: 3px 8px; }
+.care-appt { font-weight: 700; white-space: nowrap; }
+.care-appt.is-overdue { color: #dc2626; }
+.care-appt.is-today { color: #d97706; }
+.care-appt.is-upcoming { color: #15803d; }
+.care-note { font-size: 13px; color: #475569; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 240px; }
+.care-link { font-size: 13px; font-weight: 600; color: #7367f0; }
+.care-link:hover { text-decoration: underline; }
 .badge-total-students {
   display: inline-flex;
   align-items: center;

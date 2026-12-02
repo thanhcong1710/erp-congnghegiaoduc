@@ -184,7 +184,7 @@ class ContractsController extends Controller
            'checkin_group_percent' => data_get($request, 'is_checkin_group') ? data_get($request, 'checkin_group_percent', 0) : 0,
            'resident_percent' => data_get($request, 'is_resident') ? data_get($request, 'resident_percent', 0) : 0,
            'gift_note' => data_get($request, 'gift_note', ''),
-        ) + $this->otherDiscountFields($request), 'contracts');
+        ) + $this->otherDiscountFields($request) + $this->registeredScheduleFields($request), 'contracts');
 
         $materials = data_get($request, 'materials', []);
         if (!empty($materials) && is_array($materials)) {
@@ -326,6 +326,7 @@ class ContractsController extends Controller
                 (SELECT name FROM products WHERE id =c.product_id) AS product_name,
                 c.code, (SELECT name FROM tuition_fee WHERE id=c.tuition_fee_id) AS tuition_fee_name,
                 c.total_sessions,c.bonus_sessions, c.real_sessions, c.init_tuition_fee_amount, c.must_charge, c.debt_amount, c.total_charged, c.status, c.type, c.summary_sessions,
+                " . (self::hasRegisteredSchedule() ? "c.registered_schedule" : "NULL") . " AS registered_schedule,
                 (SELECT COUNT(tp.id) FROM tmp_payments AS tp WHERE tp.contract_id = c.id AND tp.status = 0) AS pending_receipts_count
             FROM contracts AS c 
                 LEFT JOIN students AS s ON s.id=c.student_id
@@ -391,6 +392,37 @@ class ContractsController extends Controller
             $fields['discount_mode'] = data_get($request, 'discount_mode') === 'base' ? 'base' : 'cascade';
         }
         return $fields;
+    }
+
+    /** Có cột contracts.registered_schedule chưa (migration 2026_12_02_000002) */
+    public static function hasRegisteredSchedule()
+    {
+        static $has = null;
+        if ($has === null) {
+            $has = Schema::hasColumn('contracts', 'registered_schedule');
+        }
+        return $has;
+    }
+
+    /**
+     * Lịch học đăng ký: nhận array/chuỗi mã ca (T2-1 ... T6-2, T7-1..3, CN-1..2), lưu chuỗi "T2-1,T7-2".
+     * Chỉ ghi khi request có gửi field và DB đã có cột.
+     */
+    private function registeredScheduleFields($request)
+    {
+        if (!self::hasRegisteredSchedule() || !$request->has('registered_schedule')) {
+            return [];
+        }
+        $raw = data_get($request, 'registered_schedule');
+        $codes = is_array($raw) ? $raw : explode(',', (string)$raw);
+        $valid = [];
+        foreach ($codes as $code) {
+            $code = strtoupper(trim((string)$code));
+            if (preg_match('/^(T[2-6]-[12]|T7-[123]|CN-[12])$/', $code)) {
+                $valid[$code] = 1;
+            }
+        }
+        return ['registered_schedule' => $valid ? implode(',', array_keys($valid)) : null];
     }
 
     public function isManagerOrAccountant()
@@ -512,7 +544,7 @@ class ContractsController extends Controller
                 'gift_note' => data_get($request, 'gift_note', data_get($pre_update_contract_info, 'gift_note')),
                 'updated_at' => date('Y-m-d H:i:s'),
                 'updator_id' => Auth::user()->id,
-            ], ['id' => $contract_id], 'contracts');
+            ] + $this->registeredScheduleFields($request), ['id' => $contract_id], 'contracts');
 
             u::addLogContracts($contract_id);
             LogStudents::logAdd(data_get($pre_update_contract_info, 'student_id'), 'Sale cập nhật Sách/Học liệu và Ghi chú hợp đồng - ' . data_get($pre_update_contract_info, 'code'), Auth::user()->id);
@@ -597,7 +629,7 @@ class ContractsController extends Controller
            'checkin_group_percent' => data_get($request, 'is_checkin_group') ? data_get($request, 'checkin_group_percent', 0) : 0,
            'resident_percent' => data_get($request, 'is_resident') ? data_get($request, 'resident_percent', 0) : 0,
            'gift_note' => data_get($request, 'gift_note', ''),
-        ) + $this->otherDiscountFields($request), ['id'=>$contract_id],'contracts');
+        ) + $this->otherDiscountFields($request) + $this->registeredScheduleFields($request), ['id'=>$contract_id],'contracts');
 
         if(data_get($pre_update_contract_info, 'coupon_code') && (data_get($request,'coupon_code_check') != 1 || data_get($pre_update_contract_info, 'coupon_code') != data_get($request, 'coupon_code'))){
             $pre_coupon = u::getObject(['code'=>data_get($pre_update_contract_info, 'coupon_code')], 'coupons');

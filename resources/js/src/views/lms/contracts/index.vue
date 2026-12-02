@@ -207,6 +207,11 @@
               <span class="text-gray-700">{{ item.tuition_fee_name }} ({{ item.total_sessions }} buổi)</span>
             </div>
 
+            <div class="flex items-start justify-between text-gray-600">
+              <span class="text-gray-500"><i class="fa-regular fa-calendar-check text-indigo-500 mr-1.5"></i>Lịch học ĐK:</span>
+              <registered-schedule-tags :value="item.registered_schedule" />
+            </div>
+
             <div class="flex items-center justify-between text-gray-600 pt-1 border-t border-dashed border-gray-100">
               <span class="text-gray-500"><i class="fa-solid fa-money-bill-wave text-emerald-500 mr-1.5"></i>Phải đóng:</span>
               <span class="font-bold text-gray-800">{{ item.must_charge | formatMoney }}</span>
@@ -288,6 +293,7 @@
                 <th class="text-center" style="width: 50px">STT</th>
                 <th style="width: 240px">Học sinh</th>
                 <th style="width: 240px">Hợp đồng & Khóa học</th>
+                <th style="width: 210px">Lịch học đăng ký</th>
                 <th style="width: 200px">Trung tâm & Phụ trách</th>
                 <th style="width: 220px">Đóng phí</th>
                 <th style="width: 170px" class="text-center">Công nợ</th>
@@ -297,7 +303,7 @@
             </thead>
             <tbody>
               <tr v-if="!contracts || contracts.length === 0">
-                <td colspan="8" class="text-center py-8 text-gray-500">
+                <td colspan="9" class="text-center py-8 text-gray-500">
                   <i class="fa-solid fa-folder-open text-gray-300 mb-2" style="font-size: 36px; display: block;"></i>
                   Không tìm thấy hợp đồng nào phù hợp
                 </td>
@@ -344,6 +350,11 @@
                       (+{{ item.bonus_sessions }} HB)
                     </span>
                   </div>
+                </td>
+
+                <!-- Lịch học đăng ký -->
+                <td>
+                  <registered-schedule-tags :value="item.registered_schedule" />
                 </td>
 
                 <!-- Trung tâm & Phụ trách -->
@@ -561,12 +572,14 @@ import Multiselect from 'vue-multiselect';
 import DatePicker from 'vue2-datepicker';
 import u from '../../../until/helper.js';
 import moment from 'moment';
+import RegisteredScheduleTags from '../../../components/RegisteredScheduleTags.vue';
 
 export default {
   components: {
     vSelect,
     Multiselect,
-    DatePicker
+    DatePicker,
+    RegisteredScheduleTags
   },
   data() {
     return {

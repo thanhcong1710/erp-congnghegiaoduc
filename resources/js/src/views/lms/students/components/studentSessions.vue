@@ -158,10 +158,10 @@
     methods: {
       /**
        * schedule_has_student.status : 0/1 = buổi tính phí, 2 = Bảo lưu, 3 = Nghỉ lễ
-       * schedule_has_student.attendance_status : 0 = Chưa điểm danh, 1 = Đi học, 2 = Nghỉ học (3 = dữ liệu cũ "Đã học bù" → coi như Đi học)
+       * schedule_has_student.attendance_status : 0 = Chưa điểm danh, 1 = Đi học, 2 = Nghỉ học, 4 = Bảo lưu (3 = dữ liệu cũ "Đã học bù" → coi như Đi học)
        */
       sessionType(item) {
-        if (item.status == 2) return 'reserve'
+        if (item.status == 2 || item.attendance_status == 4) return 'reserve'
         if (item.status == 3) return 'holiday'
         if (item.attendance_status == 1 || item.attendance_status == 3) return 'present'
         if (item.attendance_status == 2) return 'absent'

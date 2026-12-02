@@ -70,6 +70,7 @@
               <template v-if="att(st, w)">
                 <span v-if="att(st, w).status == 1" class="lrs-ic ok" title="Có mặt"><i class="fa-solid fa-check"></i></span>
                 <span v-else-if="att(st, w).status == 2" class="lrs-badge absent">Vắng</span>
+                <span v-else-if="att(st, w).status == 4" class="lrs-badge reserve">Bảo lưu</span>
                 <span v-else class="lrs-dash">–</span>
                 <span v-if="att(st, w).is_makeup" class="lrs-tag">Học bù</span>
               </template>
@@ -210,6 +211,7 @@ export default {
 .lrs-ic.no { color: #dc2626; }
 .lrs-badge { display: inline-flex; white-space: nowrap; font-size: 13px; font-weight: 700; border-radius: 99px; padding: 2px 10px; }
 .lrs-badge.absent { background: #fee2e2; color: #b91c1c; }
+.lrs-badge.reserve { background: #fef3c7; color: #b45309; }
 .lrs-dash { color: #cbd5e1; }
 .lrs-score { display: inline-flex; min-width: 36px; justify-content: center; font-weight: 800; font-size: 15px; color: var(--lrs-brand); background: #fff; border: 1.5px solid #f6b9a3; border-radius: 8px; padding: 1px 8px; }
 

@@ -325,6 +325,9 @@ class StudentsController extends Controller
             ELSE 0 END)";
     }
 
+    /** Phụ huynh CRM liên kết với học sinh (s = students) */
+    const STUDENT_PARENT_EXPR = "(SELECT cs.parent_id FROM crm_students AS cs WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1)";
+
     public function list(Request $request)
     {
         $branch_id = isset($request->branch_id) ? $request->branch_id : (isset($request->arr_branch) ? $request->arr_branch : []);
@@ -332,6 +335,8 @@ class StudentsController extends Controller
         $keyword = isset($request->keyword) ? trim((string)$request->keyword) : '';
         $branch_id = array_values(array_filter(array_map('intval', (array)$branch_id)));
         $status = array_values(array_unique(array_map('intval', (array)$status)));
+        $product_ids = array_values(array_filter(array_map('intval', (array)data_get($request, 'product_id', []))));
+        $care_filter = (string)data_get($request, 'care_filter', '');
 
         $pagination = (object) $request->pagination;
         $page = isset($pagination->cpage) ? max(1, (int) $pagination->cpage) : 1;
@@ -373,6 +378,23 @@ class StudentsController extends Controller
         if (!empty($status)) {
             $cond .= " AND $statusExpr IN (" . implode(",", $status) . ")";
         }
+        if (!empty($product_ids)) {
+            $cond .= " AND c.product_id IN (" . implode(",", $product_ids) . ")";
+        }
+        // Lịch hẹn chăm sóc (crm_parents.next_care_date của phụ huynh liên kết)
+        $nextCareExpr = "(SELECT cp.next_care_date FROM crm_parents AS cp WHERE cp.id = " . self::STUDENT_PARENT_EXPR . ")";
+        $careConds = [
+            'today' => "DATE($nextCareExpr) = CURDATE()",
+            'overdue' => "DATE($nextCareExpr) < CURDATE()",
+            'week' => "DATE($nextCareExpr) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 6 DAY)",
+            'upcoming' => "DATE($nextCareExpr) >= CURDATE()",
+            'none' => "$nextCareExpr IS NULL",
+        ];
+        if (isset($careConds[$care_filter])) {
+            $cond .= " AND " . $careConds[$care_filter];
+        }
+        $parentExpr = self::STUDENT_PARENT_EXPR;
+        $scheduleCol = ContractsController::hasRegisteredSchedule() ? "c.registered_schedule" : "NULL";
 
         $total = u::first("SELECT count(DISTINCT s.id) AS total $from WHERE $cond");
 
@@ -387,6 +409,12 @@ class StudentsController extends Controller
                 c.enrolment_start_date, c.enrolment_last_date, c.start_date AS contract_start_date, c.end_date AS contract_end_date,
                 (SELECT r.start_date FROM reserves AS r WHERE r.contract_id = c.id AND r.status = 4 AND r.end_date >= CURRENT_DATE ORDER BY r.start_date LIMIT 1) AS reserve_start_date,
                 (SELECT r.end_date FROM reserves AS r WHERE r.contract_id = c.id AND r.status = 4 AND r.end_date >= CURRENT_DATE ORDER BY r.start_date LIMIT 1) AS reserve_end_date,
+                c.product_id, $scheduleCol AS registered_schedule, $nextCareExpr AS next_care_date,
+                (SELECT COUNT(*) FROM crm_customer_care AS cc WHERE cc.parent_id = $parentExpr AND cc.status = 1) AS care_count,
+                (SELECT cc.care_date FROM crm_customer_care AS cc WHERE cc.parent_id = $parentExpr AND cc.status = 1 ORDER BY cc.care_date DESC, cc.id DESC LIMIT 1) AS last_care_date,
+                (SELECT cc.note FROM crm_customer_care AS cc WHERE cc.parent_id = $parentExpr AND cc.status = 1 ORDER BY cc.care_date DESC, cc.id DESC LIMIT 1) AS last_care_note,
+                (SELECT u2.name FROM crm_customer_care AS cc JOIN users AS u2 ON u2.id = cc.creator_id WHERE cc.parent_id = $parentExpr AND cc.status = 1 ORDER BY cc.care_date DESC, cc.id DESC LIMIT 1) AS last_care_by,
+                $parentExpr AS parent_id,
                 $statusExpr AS student_status, '' AS label_status
             $from
             WHERE $cond ORDER BY s.id DESC $limitation");

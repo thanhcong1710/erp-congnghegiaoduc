@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Providers\UtilityServiceProvider as u;
 use App\Services\ReportAccess as RA;
+use App\Services\ContractScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -249,7 +250,7 @@ class RoleReportsController extends Controller
             . ($x->source_id ? " AND p.source_id = {$x->source_id}" : '');
         $leads = u::query("SELECT $leadKey AS k, COUNT(*) AS leads,
                 SUM(IFNULL(p.status, 1) <> 1) AS contacted, SUM(p.status IN (8, 9, 10)) AS booked,
-                SUM(p.status IN (9, 10)) AS checkin, SUM(p.status = 10) AS bought, SUM(p.status IN (3, 4, 6, 12)) AS bad
+                SUM(p.status IN (9, 10)) AS checkin, SUM(" . ContractScope::bought() . ") AS bought, SUM(p.status IN (3, 4, 6, 12)) AS bad
             FROM crm_parents AS p WHERE $leadCond GROUP BY k");
 
         $contracts = u::query("SELECT x.k, COUNT(*) AS n, SUM(x.must_charge) AS amount, SUM(x.total_charged) AS paid FROM (
@@ -257,7 +258,7 @@ class RoleReportsController extends Controller
                     MAX(c.must_charge) AS must_charge, MAX(c.total_charged) AS total_charged
                 FROM contracts AS c LEFT JOIN students AS s ON s.id = c.student_id
                     LEFT JOIN crm_students AS cs ON cs.lms_id = c.student_id LEFT JOIN crm_parents AS cp ON cp.id = cs.parent_id
-                WHERE c.type = 1 AND c.status > 0 AND c.branch_id IN ({$x->branch_ids})
+                WHERE c.type = 1 AND c.status > 0 AND c.branch_id IN ({$x->branch_ids}) AND " . ContractScope::paid() . "
                     AND c.created_at BETWEEN '{$x->start} 00:00:00' AND '{$x->end} 23:59:59'
                 GROUP BY c.id) AS x" . ($x->source_id ? " WHERE x.src = {$x->source_id}" : '') . " GROUP BY x.k");
 
@@ -354,7 +355,7 @@ class RoleReportsController extends Controller
         $cond = "p.branch_id IN ({$x->branch_ids}) AND p.created_at BETWEEN '{$x->start} 00:00:00' AND '{$x->end} 23:59:59'"
             . ($x->source_id ? " AND p.source_id = {$x->source_id}" : '');
         $data = u::query("SELECT $perExpr AS per, IFNULL(p.source_id, 0) AS src, COUNT(*) AS n,
-                SUM(p.status IN (9, 10)) AS checkin, SUM(p.status = 10) AS bought
+                SUM(p.status IN (9, 10)) AS checkin, SUM(" . ContractScope::bought() . ") AS bought
             FROM crm_parents AS p WHERE $cond GROUP BY per, src");
 
         // Danh sách kỳ đầy đủ (kể cả kỳ không có data)
@@ -441,8 +442,8 @@ class RoleReportsController extends Controller
         $contracts = u::query("SELECT * FROM (
                 SELECT c.id, c.student_id, c.status, c.left_sessions, c.debt_amount, c.must_charge, c.created_at,
                     COALESCE(c.enrolment_last_date, DATE(c.updated_at)) AS last_date, $cmKey AS cm_key,
-                    EXISTS (SELECT 1 FROM contracts AS c0 WHERE c0.student_id = c.student_id AND c0.id < c.id AND c0.type = 1 AND c0.status > 0) AS is_renew,
-                    EXISTS (SELECT 1 FROM contracts AS c2 WHERE c2.student_id = c.student_id AND c2.id > c.id AND c2.type = 1 AND c2.status > 0) AS has_next
+                    EXISTS (SELECT 1 FROM contracts AS c0 WHERE c0.student_id = c.student_id AND c0.id < c.id AND c0.type = 1 AND c0.status > 0 AND " . ContractScope::paid("c0") . ") AS is_renew,
+                    EXISTS (SELECT 1 FROM contracts AS c2 WHERE c2.student_id = c.student_id AND c2.id > c.id AND c2.type = 1 AND c2.status > 0 AND " . ContractScope::paid("c2") . ") AS has_next
                 FROM contracts AS c WHERE c.type = 1 AND c.status > 0 AND c.branch_id IN ({$x->branch_ids})
             ) AS t" . ($x->staff_ids !== null ? " WHERE t.cm_key IN ({$x->staff_ids})" : ''));
 
@@ -462,7 +463,7 @@ class RoleReportsController extends Controller
                 $map[$k]['ended']++;
                 if ((int)$c->has_next) $map[$k]['ended_renewed']++;
             }
-            if ((int)$c->is_renew && substr($c->created_at, 0, 10) >= $x->start && substr($c->created_at, 0, 10) <= $x->end) {
+            if ((int)$c->is_renew && $this->num($c->must_charge) > 0 && substr($c->created_at, 0, 10) >= $x->start && substr($c->created_at, 0, 10) <= $x->end) {
                 $map[$k]['renew_contracts']++;
                 $map[$k]['renew_amount'] += $this->num($c->must_charge);
             }
@@ -565,7 +566,7 @@ class RoleReportsController extends Controller
                 SELECT c.id, c.code, c.status, c.left_sessions, c.debt_amount, c.class_id, c.product_id, c.branch_id,
                     COALESCE(c.enrolment_last_date, DATE(c.updated_at)) AS last_date,
                     s.name AS student_name, s.lms_code, s.gud_name1, s.gud_mobile1, $cmKey AS cm_key,
-                    (SELECT c2.code FROM contracts AS c2 WHERE c2.student_id = c.student_id AND c2.id > c.id AND c2.type = 1 AND c2.status > 0 ORDER BY c2.id LIMIT 1) AS next_code
+                    (SELECT c2.code FROM contracts AS c2 WHERE c2.student_id = c.student_id AND c2.id > c.id AND c2.type = 1 AND c2.status > 0 AND " . ContractScope::paid("c2") . " ORDER BY c2.id LIMIT 1) AS next_code
                 FROM contracts AS c JOIN students AS s ON s.id = c.student_id
                 WHERE c.type = 1 AND c.branch_id IN ({$x->branch_ids}) AND $cond
             ) AS t" . ($x->staff_ids !== null ? " WHERE t.cm_key IN ({$x->staff_ids})" : '') . " ORDER BY t.status ASC, t.left_sessions ASC, t.last_date ASC");

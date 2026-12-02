@@ -530,6 +530,10 @@
               />
             </div>
             <div class="vx-col w-full mb-4">
+              <label>Lịch học đăng ký <span class="text-gray-500 font-normal">(chọn các ca phù hợp)</span></label>
+              <registered-schedule-input v-model="contract.registered_schedule" />
+            </div>
+            <div class="vx-col w-full mb-4">
               <label>Ghi chú</label>
               <textarea class="vs-inputx vs-input--input normal" v-model="contract.note"></textarea>
             </div>
@@ -678,12 +682,15 @@
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
+  import RegisteredScheduleInput from '../../../components/RegisteredScheduleInput.vue'
+  import { parseSchedule } from '../../../until/registeredSchedule.js'
   
   export default {
     components: {
       datepicker,
       "vue-select": select,
-      search
+      search,
+      RegisteredScheduleInput
     },
     data() {
       return {
@@ -793,6 +800,7 @@
           total_session:'',
           start_date:'',
           note:'',
+          registered_schedule: [],
           b2b_campaign_id:'',
           b2b_amount:'',
           b2b_bonus_session:'',
@@ -871,6 +879,7 @@
           this.$vs.loading.close();
           // Gộp với giá trị mặc định để các key như is_promo_extra / is_resident / other_discount_* vẫn reactive
           this.contract = Object.assign({}, this.contract, response.data)
+          this.contract.registered_schedule = parseSchedule(response.data.registered_schedule)
           this.contract.total_amount = response.data.must_charge
           this.contract.total_session = response.data.total_sessions
           this.contract.tuition_fee_amount = response.data.init_tuition_fee_amount

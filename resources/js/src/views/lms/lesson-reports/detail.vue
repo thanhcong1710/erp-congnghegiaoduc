@@ -375,7 +375,7 @@ export default {
           if (!a) return
           if (a.status == 1) present++
           else if (a.status == 2) absent++
-          else if (w.class_date <= today) pending++
+          else if (a.status != 4 && w.class_date <= today) pending++
         })
         if (s.homework_done === 1) homework++
         if ((s.comment || '').trim()) commented++
@@ -429,9 +429,9 @@ export default {
     shortDate(v) { const m = moment(v); return m.isValid() ? `${DOW_SHORT[m.day()]} ${m.format('DD/MM')}` : '' },
     att(st, w) { const a = st.attendance || {}; return a[w.schedule_id] || null },
     isFuture(w) { return w.class_date > this.today },
-    attKey(a) { return a.status == 1 ? 'present' : (a.status == 2 ? 'absent' : 'pending') },
-    attText(a) { return a.status == 1 ? 'Có mặt' : (a.status == 2 ? 'Vắng' : 'Chưa ĐD') },
-    attIcon(a) { return a.status == 1 ? 'fa-solid fa-check' : (a.status == 2 ? 'fa-solid fa-xmark' : 'fa-regular fa-circle') },
+    attKey(a) { return a.status == 1 ? 'present' : (a.status == 2 ? 'absent' : (a.status == 4 ? 'reserve' : 'pending')) },
+    attText(a) { return a.status == 1 ? 'Có mặt' : (a.status == 2 ? 'Vắng' : (a.status == 4 ? 'Bảo lưu' : 'Chưa ĐD')) },
+    attIcon(a) { return a.status == 1 ? 'fa-solid fa-check' : (a.status == 2 ? 'fa-solid fa-xmark' : (a.status == 4 ? 'fa-solid fa-pause' : 'fa-regular fa-circle')) },
     cycleAttendance(st, w) {
       // Chưa điểm danh → Có mặt → Vắng → Chưa điểm danh
       const a = this.att(st, w)
@@ -938,6 +938,8 @@ export default {
 .lrd-day.present { background: #f0fdf4; border-color: #86efac; }
 .lrd-day.present .lrd-day__s { color: #15803d; }
 .lrd-day.absent { background: #fef2f2; border-color: #fca5a5; }
+.lrd-day.reserve { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
+.lrd-day.reserve .lrd-day__s { color: #b45309; }
 .lrd-day.absent .lrd-day__s { color: #b91c1c; }
 .lrd-day.future, .lrd-day.none { background: #f1f5f9; border: 1px dashed #cbd5e1; cursor: not-allowed; }
 .lrd-day.future .lrd-day__d, .lrd-day.future .lrd-day__s, .lrd-day.none .lrd-day__d, .lrd-day.none .lrd-day__s { color: #94a3b8; }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Providers\UtilityServiceProvider as u;
+use App\Services\ContractScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -207,7 +208,7 @@ class RoleDashboardController extends Controller
                 SUM(p.status IN (7, 8, 9, 10)) AS interested,
                 SUM(p.status IN (8, 9, 10)) AS booked,
                 SUM(p.status IN (9, 10)) AS checked_in,
-                SUM(p.status = 10) AS bought
+                SUM(" . ContractScope::bought() . ") AS bought
             FROM crm_parents AS p WHERE $parentCond");
         return [
             'labels' => ['Data mới', 'Đã liên hệ', 'Quan tâm', 'Hẹn checkin', 'Đã checkin', 'Mua gói phí'],
@@ -352,13 +353,13 @@ class RoleDashboardController extends Controller
         $rev = u::first("SELECT SUM(amount) AS total, COUNT(*) AS n FROM payments AS p WHERE p.charge_date BETWEEN '$start' AND '$end' AND $pCond");
         $revPrev = u::first("SELECT SUM(amount) AS total FROM payments AS p WHERE p.charge_date BETWEEN '$pStart' AND '$pEnd' AND $pCond");
         $target = u::first("SELECT SUM(target_amount) AS total FROM sale_targets WHERE year = $year AND month = $month AND branch_id IN ($branchIds)");
-        $newC = u::first("SELECT COUNT(*) AS n, SUM(must_charge) AS total FROM contracts AS c WHERE c.type = 1 AND c.status > 0 AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' AND $cCond");
+        $newC = u::first("SELECT COUNT(*) AS n, SUM(must_charge) AS total FROM contracts AS c WHERE c.type = 1 AND c.status > 0 AND " . ContractScope::paid() . " AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' AND $cCond");
         $active = u::first("SELECT COUNT(DISTINCT c.student_id) AS n FROM contracts AS c WHERE c.type = 1 AND c.status = 6 AND $cCond");
         $waiting = u::first("SELECT COUNT(DISTINCT c.student_id) AS n FROM contracts AS c WHERE c.type = 1 AND c.status IN (2, 3, 5) AND $cCond");
         $reserved = u::first("SELECT COUNT(DISTINCT c.student_id) AS n FROM contracts AS c WHERE c.type = 1 AND c.status = 4 AND $cCond");
         $debt = u::first("SELECT SUM(c.debt_amount) AS total, COUNT(*) AS n FROM contracts AS c WHERE c.type = 1 AND c.status IN (" . self::ACTIVE_CONTRACT_STATUSES . ") AND c.debt_amount > 0 AND $cCond");
         $leadCond = " p.branch_id IN ($branchIds) AND p.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' ";
-        $leads = u::first("SELECT COUNT(*) AS n, SUM(p.status = 10) AS bought FROM crm_parents AS p WHERE $leadCond");
+        $leads = u::first("SELECT COUNT(*) AS n, SUM(" . ContractScope::bought() . ") AS bought FROM crm_parents AS p WHERE $leadCond");
         $pending = u::first("SELECT COUNT(*) AS n, SUM(tp.charge_amount) AS total FROM tmp_payments AS tp JOIN contracts AS c ON c.id = tp.contract_id WHERE tp.status = 0 AND $cCond");
         $warehouse = u::first("SELECT COUNT(*) AS n FROM crm_parents AS p WHERE p.branch_id IN ($branchIds) AND " . ParentsController::warehouseCond('p'));
         $attendance = u::first("SELECT SUM(ss.attendance_status IN (1, 3)) AS present, SUM(ss.attendance_status = 2) AS absent
@@ -382,7 +383,7 @@ class RoleDashboardController extends Controller
         $saleRows = u::query("SELECT u.id, u.name,
                 (SELECT SUM(st.target_amount) FROM sale_targets AS st WHERE st.user_id = u.id AND st.year = $year AND st.month = $month) AS target,
                 (SELECT SUM(p.amount) FROM payments AS p JOIN contracts AS c ON c.id = p.contract_id WHERE c.ec_id = u.id AND p.charge_date BETWEEN '$start' AND '$end' AND $cCond) AS actual,
-                (SELECT COUNT(*) FROM contracts AS c WHERE c.ec_id = u.id AND c.type = 1 AND c.status > 0 AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' AND $cCond) AS contracts,
+                (SELECT COUNT(*) FROM contracts AS c WHERE c.ec_id = u.id AND c.type = 1 AND c.status > 0 AND " . ContractScope::paid() . " AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' AND $cCond) AS contracts,
                 (SELECT COUNT(*) FROM crm_parents AS p WHERE p.owner_id = u.id AND p.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59') AS leads
             FROM users AS u JOIN role_has_user AS ru ON ru.user_id = u.id AND ru.role_id IN (68, 69)
             JOIN branch_has_user AS bu ON bu.user_id = u.id AND bu.branch_id IN ($branchIds)
@@ -410,7 +411,7 @@ class RoleDashboardController extends Controller
 
         $byProduct = u::query("SELECT COALESCE(pr.name, 'Khác') AS name, COUNT(*) AS n, SUM(c.must_charge) AS total
             FROM contracts AS c LEFT JOIN products AS pr ON pr.id = c.product_id
-            WHERE c.type = 1 AND c.status > 0 AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' AND $cCond GROUP BY pr.name ORDER BY total DESC");
+            WHERE c.type = 1 AND c.status > 0 AND " . ContractScope::paid() . " AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' AND $cCond GROUP BY pr.name ORDER BY total DESC");
 
         $out = [
             'kpis' => $kpis,
@@ -456,11 +457,11 @@ class RoleDashboardController extends Controller
         $target = u::first("SELECT SUM(target_amount) AS total FROM sale_targets WHERE year = $year AND month = $month AND user_id IN ($staff)");
         $rev = u::first("SELECT SUM(p.amount) AS total FROM payments AS p JOIN contracts AS c ON c.id = p.contract_id WHERE $ecCond AND p.charge_date BETWEEN '$start' AND '$end'");
         $revPrev = u::first("SELECT SUM(p.amount) AS total FROM payments AS p JOIN contracts AS c ON c.id = p.contract_id WHERE $ecCond AND p.charge_date BETWEEN '$pStart' AND '$pEnd'");
-        $newC = u::first("SELECT COUNT(*) AS n, SUM(c.must_charge) AS total FROM contracts AS c WHERE c.type = 1 AND c.status > 0 AND $ecCond AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59'");
+        $newC = u::first("SELECT COUNT(*) AS n, SUM(c.must_charge) AS total FROM contracts AS c WHERE c.type = 1 AND c.status > 0 AND $ecCond AND " . ContractScope::paid() . " AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59'");
         $pendingRc = u::first("SELECT COUNT(*) AS n, SUM(tp.charge_amount) AS total FROM tmp_payments AS tp JOIN contracts AS c ON c.id = tp.contract_id WHERE tp.status = 0 AND $ecCond");
         $debt = u::first("SELECT SUM(c.debt_amount) AS total, COUNT(*) AS n FROM contracts AS c WHERE c.type = 1 AND c.status IN (" . self::ACTIVE_CONTRACT_STATUSES . ") AND c.debt_amount > 0 AND $ecCond");
         $owned = u::first("SELECT COUNT(*) AS n FROM crm_parents AS p WHERE $openCond");
-        $leads = u::first("SELECT COUNT(*) AS n, SUM(p.status = 10) AS bought, SUM(p.status IN (8, 9)) AS checkin FROM crm_parents AS p WHERE $leadCond");
+        $leads = u::first("SELECT COUNT(*) AS n, SUM(" . ContractScope::bought() . ") AS bought, SUM(p.status IN (8, 9)) AS checkin FROM crm_parents AS p WHERE $leadCond");
         $careToday = u::first("SELECT COUNT(*) AS n FROM crm_customer_care WHERE creator_id IN ($staff) AND created_at >= '$today 00:00:00'");
         $careMonth = u::first("SELECT COUNT(*) AS n FROM crm_customer_care WHERE creator_id IN ($staff) AND created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59'");
         $due = u::first("SELECT SUM(DATE(p.next_care_date) = CURDATE()) AS today, SUM(DATE(p.next_care_date) < CURDATE()) AS overdue
@@ -520,7 +521,7 @@ class RoleDashboardController extends Controller
             $members = u::query("SELECT u.id, u.name, u.hrm_id,
                     (SELECT SUM(target_amount) FROM sale_targets WHERE user_id = u.id AND year = $year AND month = $month) AS target,
                     (SELECT SUM(p.amount) FROM payments AS p JOIN contracts AS c ON c.id = p.contract_id WHERE c.ec_id = u.id AND p.charge_date BETWEEN '$start' AND '$end') AS actual,
-                    (SELECT COUNT(*) FROM contracts AS c WHERE c.ec_id = u.id AND c.type = 1 AND c.status > 0 AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59') AS contracts,
+                    (SELECT COUNT(*) FROM contracts AS c WHERE c.ec_id = u.id AND c.type = 1 AND c.status > 0 AND " . ContractScope::paid() . " AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59') AS contracts,
                     (SELECT COUNT(*) FROM crm_parents AS p WHERE p.owner_id = u.id AND COALESCE(p.last_assign_date, p.created_at) BETWEEN '$start 00:00:00' AND '$end 23:59:59') AS leads,
                     (SELECT COUNT(*) FROM crm_customer_care WHERE creator_id = u.id AND created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59') AS cares,
                     (SELECT COUNT(*) FROM crm_parents AS p WHERE p.owner_id = u.id AND IFNULL(p.status, 0) NOT IN (10, 12) AND p.next_care_date IS NOT NULL AND DATE(p.next_care_date) < CURDATE()) AS overdue
@@ -583,7 +584,7 @@ class RoleDashboardController extends Controller
     {
         list($start, $end, $pStart, $pEnd) = $range;
         $inMonth = " p.branch_id IN ($branchIds) AND p.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59' ";
-        $cur = u::first("SELECT COUNT(*) AS n, SUM(p.status IN (8, 9, 10)) AS booked, SUM(p.status IN (9, 10)) AS checkin, SUM(p.status = 10) AS bought,
+        $cur = u::first("SELECT COUNT(*) AS n, SUM(p.status IN (8, 9, 10)) AS booked, SUM(p.status IN (9, 10)) AS checkin, SUM(" . ContractScope::bought() . ") AS bought,
                 SUM(p.status IN (3, 4, 6, 12)) AS bad, SUM(IFNULL(p.source_id, 0) = 0) AS no_source
             FROM crm_parents AS p WHERE $inMonth");
         $prev = u::first("SELECT COUNT(*) AS n FROM crm_parents AS p WHERE p.branch_id IN ($branchIds) AND p.created_at BETWEEN '$pStart 00:00:00' AND '$pEnd 23:59:59'");
@@ -591,11 +592,11 @@ class RoleDashboardController extends Controller
         $srcExpr = "COALESCE(NULLIF(cp.source_id, 0), NULLIF(s.source_id, 0), 0)";
         $contractJoin = "FROM contracts AS c LEFT JOIN students AS s ON s.id = c.student_id
             LEFT JOIN crm_students AS cs ON cs.lms_id = c.student_id LEFT JOIN crm_parents AS cp ON cp.id = cs.parent_id
-            WHERE c.type = 1 AND c.status > 0 AND c.branch_id IN ($branchIds) AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59'";
+            WHERE c.type = 1 AND c.status > 0 AND " . ContractScope::paid() . " AND c.branch_id IN ($branchIds) AND c.created_at BETWEEN '$start 00:00:00' AND '$end 23:59:59'";
         $rev = u::first("SELECT COUNT(DISTINCT c.id) AS n, SUM(c.must_charge) AS total FROM (SELECT DISTINCT c.id, c.must_charge $contractJoin) AS c");
 
         $bySource = u::query("SELECT COALESCE(src.name, 'Chưa có nguồn') AS name, COUNT(*) AS leads,
-                SUM(p.status IN (8, 9, 10)) AS booked, SUM(p.status IN (9, 10)) AS checkin, SUM(p.status = 10) AS bought
+                SUM(p.status IN (8, 9, 10)) AS booked, SUM(p.status IN (9, 10)) AS checkin, SUM(" . ContractScope::bought() . ") AS bought
             FROM crm_parents AS p LEFT JOIN sources AS src ON src.id = p.source_id WHERE $inMonth GROUP BY src.name ORDER BY leads DESC");
         $revBySource = [];
         foreach (u::query("SELECT x.src, SUM(x.must_charge) AS total, COUNT(*) AS n FROM (SELECT DISTINCT c.id, c.must_charge, $srcExpr AS src $contractJoin) AS x GROUP BY x.src") as $r) {
@@ -611,7 +612,7 @@ class RoleDashboardController extends Controller
             $r->contracts = isset($revBySource[$sid]) ? (int)$revBySource[$sid]->n : 0;
         }
         $byDetail = u::query("SELECT COALESCE(src.name, '—') AS source_name, COALESCE(sd.name, 'Chưa có kênh ngách') AS name, COUNT(*) AS leads,
-                SUM(p.status IN (9, 10)) AS checkin, SUM(p.status = 10) AS bought
+                SUM(p.status IN (9, 10)) AS checkin, SUM(" . ContractScope::bought() . ") AS bought
             FROM crm_parents AS p LEFT JOIN sources AS src ON src.id = p.source_id LEFT JOIN source_detail AS sd ON sd.id = p.source_detail_id
             WHERE $inMonth GROUP BY src.name, sd.name ORDER BY leads DESC LIMIT 15");
         foreach ($byDetail as $r) $r->conversion = $this->pct((int)$r->bought, (int)$r->leads);
@@ -627,7 +628,7 @@ class RoleDashboardController extends Controller
             $trend['labels'][] = date('m/Y', strtotime($m . '-01'));
             $trend['values'][] = $map[$m] ?? 0;
         }
-        $byBranch = u::query("SELECT b.name, COUNT(p.id) AS leads, SUM(p.status = 10) AS bought
+        $byBranch = u::query("SELECT b.name, COUNT(p.id) AS leads, SUM(" . ContractScope::bought() . ") AS bought
             FROM crm_parents AS p JOIN branches AS b ON b.id = p.branch_id WHERE $inMonth GROUP BY b.name ORDER BY leads DESC");
         $campaigns = u::query("SELECT id, title, type, start_date, end_date, branch_id FROM campaigns
             WHERE status = 1 AND (start_date IS NULL OR start_date <= '$end') AND (end_date IS NULL OR end_date >= '$start') ORDER BY start_date DESC LIMIT 15");

@@ -39,9 +39,11 @@
           @input="saveClass"
         ></vue-select>
       </div>
-      <div class="att-field">
+      <div class="att-field att-field--month">
         <label>Tháng điểm danh</label>
         <div class="att-month">
+          <button type="button" class="att-month__all" :class="{ active: att.all_months }" title="Xem tất cả các tháng của lớp" @click="toggleAllMonths">Tất cả tháng</button>
+          <template v-if="!att.all_months">
           <button type="button" class="att-month__nav" title="Tháng trước" @click="shiftMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
           <datepicker
             class="att-month__picker"
@@ -54,7 +56,8 @@
             @change="loadStudents"
           />
           <button type="button" class="att-month__nav" title="Tháng sau" @click="shiftMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
-          <button type="button" class="att-month__today" v-if="att.date_select !== currentMonth" @click="goCurrentMonth">Tháng này</button>
+          </template>
+          <button type="button" class="att-month__today" v-if="att.all_months || att.date_select !== currentMonth" @click="goCurrentMonth">Tháng này</button>
         </div>
       </div>
     </div>
@@ -91,7 +94,7 @@
             <div class="att-kpi__value">{{ class_info.num_students }}<small>/{{ class_info.max_students }}</small></div>
           </div>
           <div class="att-kpi">
-            <div class="att-kpi__label">Buổi trong tháng</div>
+            <div class="att-kpi__label">{{ att.all_months ? 'Tổng số buổi' : 'Buổi trong tháng' }}</div>
             <div class="att-kpi__value">{{ shedules.length }}</div>
           </div>
           <div class="att-kpi" :class="{ warn: stats.pending > 0 }">
@@ -113,7 +116,7 @@
       <div class="att-card">
         <div class="att-toolbar">
           <div class="att-toolbar__title">
-            <i class="fa-solid fa-list-check mr-2"></i>Điểm danh tháng {{ monthLabel }}
+            <i class="fa-solid fa-list-check mr-2"></i>Điểm danh {{ periodLabel }}
             <span class="att-pill">{{ students.length }} học sinh</span>
           </div>
           <div class="att-toolbar__right">
@@ -128,7 +131,7 @@
         </div>
 
         <div v-if="!shedules.length" class="att-table-empty">
-          <i class="fa-regular fa-calendar-xmark"></i> Lớp không có buổi học nào trong tháng {{ monthLabel }}
+          <i class="fa-regular fa-calendar-xmark"></i> Lớp không có buổi học nào {{ periodLabel }}
         </div>
         <div v-else class="att-grid-wrap">
           <table class="att-grid">
@@ -136,6 +139,7 @@
               <tr>
                 <th class="sticky c-stt">STT</th>
                 <th class="sticky c-name">Học sinh</th>
+                <th class="c-parent">Phụ huynh</th>
                 <th
                   v-for="(item, index) in shedules"
                   :key="index"
@@ -171,6 +175,10 @@
                     </div>
                   </div>
                 </td>
+                <td class="c-parent">
+                  <div class="att-strong">{{ item.parent_name || '—' }}</div>
+                  <a v-if="item.parent_mobile" class="att-sub att-phone" :href="'tel:' + item.parent_mobile"><i class="fa-solid fa-phone"></i>{{ item.parent_mobile }}</a>
+                </td>
                 <td
                   v-for="sche in shedules"
                   :key="sche.date_key"
@@ -201,9 +209,9 @@
                 </td>
               </tr>
               <tr v-if="!filteredStudents.length">
-                <td :colspan="shedules.length + 3" class="att-table-empty">
+                <td :colspan="shedules.length + 4" class="att-table-empty">
                   <i class="fa-regular fa-face-meh-blank"></i>
-                  {{ students.length ? 'Không có học sinh khớp từ khóa lọc' : 'Lớp chưa có học sinh nào trong tháng này' }}
+                  {{ students.length ? 'Không có học sinh khớp từ khóa lọc' : 'Lớp chưa có học sinh nào ' + periodLabel }}
                 </td>
               </tr>
             </tbody>
@@ -242,6 +250,7 @@
           { value: 0, label: 'Chưa điểm danh' },
           { value: 1, label: 'Đi học' },
           { value: 2, label: 'Nghỉ học' },
+          { value: 4, label: 'Bảo lưu' },
         ],
         html: {
           branches: { item: '', list: [] },
@@ -252,7 +261,8 @@
           branch_id: '',
           product_id: '',
           class_id: '',
-          date_select: moment().format('MM/YYYY')
+          date_select: moment().format('MM/YYYY'),
+          all_months: false
         },
         keyword: '',
         today: moment().format('YYYY-MM-DD'),
@@ -264,11 +274,15 @@
     },
     computed: {
       apiMonth() {
+        if (this.att.all_months) return 'all'
         const m = moment(this.att.date_select, 'MM/YYYY')
         return m.isValid() ? m.format('YYYY-MM') : ''
       },
       monthLabel() {
         return this.att.date_select
+      },
+      periodLabel() {
+        return this.att.all_months ? 'tất cả các tháng' : 'tháng ' + this.att.date_select
       },
       filteredStudents() {
         const kw = this.normalize(this.keyword)
@@ -285,7 +299,7 @@
             total++
             if (c.attendance_status == 1) present++
             else if (c.attendance_status == 2) absent++
-            else pending++
+            else if (c.attendance_status == 0) pending++
           })
           res[sc.date_key] = { total, present, pending, absent }
         })
@@ -406,12 +420,17 @@
           this.html.classes.list = []
         }
       },
+      toggleAllMonths() {
+        this.att.all_months = !this.att.all_months
+        this.loadStudents()
+      },
       shiftMonth(step) {
         const m = moment(this.att.date_select, 'MM/YYYY')
         this.att.date_select = (m.isValid() ? m : moment()).add(step, 'months').format('MM/YYYY')
         this.loadStudents()
       },
       goCurrentMonth() {
+        this.att.all_months = false
         this.att.date_select = this.currentMonth
         this.loadStudents()
       },
@@ -514,6 +533,7 @@
 .att-card { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); padding: 18px 20px; }
 .att-filter { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
 .att-filter .att-field { width: 240px; margin-bottom: 0; }
+.att-filter .att-field.att-field--month { width: auto; }
 .att-filter .att-field.grow { flex: 1; min-width: 260px; }
 .att-field { margin-bottom: 14px; }
 .att-field > label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; }
@@ -540,6 +560,9 @@
 .att-month__picker.mx-datepicker { width: 150px !important; min-width: 150px; }
 .att-month__picker .mx-input { height: 40px; border-radius: 8px; padding: 0 30px 0 12px !important; font-weight: 600; cursor: pointer; }
 .att-month__today { border: none; background: rgba(115, 103, 240, 0.1); color: #5e50ee; font-weight: 600; font-size: 13px; padding: 0 10px; height: 40px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.att-month__all { border: 1.5px solid #cbd5e1; background: #fff; color: #475569; font-weight: 600; font-size: 13px; padding: 0 12px; height: 40px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: all .15s; }
+.att-month__all:hover { border-color: #7367f0; color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.2); }
+.att-month__all.active { background: #7367f0; border-color: #7367f0; color: #fff; }
 .att-month__today:hover { background: rgba(115, 103, 240, 0.18); }
 
 /* Search */
@@ -589,6 +612,7 @@
 .att-legend .st-0 i { background: #fff; border-color: #cbd5e1; }
 .att-legend .st-1 i { background: #dcfce7; border-color: #22c55e; }
 .att-legend .st-2 i { background: #fee2e2; border-color: #ef4444; }
+.att-legend .st-4 i { background: #fef3c7; border-color: #f59e0b; }
 
 /* ---------- Pills / badges ---------- */
 .att-pill, .att-badge { display: inline-flex !important; align-items: center; white-space: nowrap !important; font-size: 13px; font-weight: 600; border-radius: 99px; line-height: 1; }
@@ -609,6 +633,9 @@
 .att-grid thead .sticky { z-index: 3; vertical-align: middle; }
 .att-grid .c-stt { left: 0; width: 56px; min-width: 56px; text-align: center; color: #64748b; }
 .att-grid .c-name { left: 56px; min-width: 220px; text-align: left; box-shadow: 4px 0 6px -4px rgba(15, 23, 42, 0.12); }
+.att-grid .c-parent { min-width: 190px; text-align: left; vertical-align: middle; }
+.att-phone { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.att-phone i { font-size: 13px; color: #7367f0; }
 .att-grid .c-session { min-width: 168px; text-align: center; vertical-align: top; }
 .att-grid .c-sum { min-width: 84px; text-align: center; vertical-align: middle; }
 .att-grid tbody tr:hover td { background: #fafaff; }
@@ -647,6 +674,7 @@
 .att-page select.att-status.st-0:not(:disabled) { background-color: #fff !important; border: 1.5px solid #cbd5e1 !important; color: #475569 !important; }
 .att-page select.att-status.st-1:not(:disabled) { background-color: #dcfce7 !important; border: 1.5px solid #22c55e !important; color: #15803d !important; }
 .att-page select.att-status.st-2:not(:disabled) { background-color: #fee2e2 !important; border: 1.5px solid #ef4444 !important; color: #b91c1c !important; }
+.att-page select.att-status.st-4:not(:disabled) { background-color: #fef3c7 !important; border: 1.5px solid #f59e0b !important; color: #b45309 !important; }
 .att-page select.att-status:not(:disabled):hover,
 .att-page select.att-status:not(:disabled):focus { border-color: #7367f0 !important; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.2) !important; }
 .att-page select.att-status:disabled { cursor: not-allowed !important; opacity: 1; font-weight: 600; }

@@ -21,7 +21,9 @@ class AttendancesController extends Controller
     public function loadStudents(Request $request){
         $class_id = (int)data_get($request, 'class_id');
         $date_select = (string)data_get($request, 'date_select');
-        if (!$class_id || !preg_match('/^\d{4}-\d{2}$/', $date_select)) {
+        // date_select = 'all' → xem toàn bộ các tháng của lớp
+        $allMonths = $date_select === 'all';
+        if (!$class_id || (!$allMonths && !preg_match('/^\d{4}-\d{2}$/', $date_select))) {
             return response()->json(['class_info' => (object)[], 'students' => [], 'shedules' => [], 'make_up_sessions' => []]);
         }
         $class_info = u::first("SELECT cl.id AS class_id, cl.cls_name, cl.cls_startdate, cl.cls_enddate,
@@ -47,18 +49,24 @@ class AttendancesController extends Controller
         }
         $class_info->shift_text = $shift_text;
         $class_info->class_day_text = u::getClassDayText($class_info->class_day);
-        $students = u::query("SELECT DISTINCT s.lastname, s.name, s.lms_code, s.id AS student_id
+        $monthCond = function ($col) use ($allMonths, $date_select) {
+            return $allMonths ? '1' : "DATE_FORMAT($col, '%Y-%m') = '$date_select'";
+        };
+        // Tên + SĐT phụ huynh: ưu tiên hồ sơ PH CRM, thiếu thì lấy trên hồ sơ học sinh
+        $students = u::query("SELECT DISTINCT s.lastname, s.name, s.lms_code, s.id AS student_id,
+                COALESCE(NULLIF((SELECT cp.name FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), ''), s.gud_name1) AS parent_name,
+                COALESCE(NULLIF((SELECT cp.mobile_1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), ''), s.gud_mobile1) AS parent_mobile
             FROM schedule_has_student AS ss LEFT JOIN students AS s ON ss.student_id=s.id
-            WHERE DATE_FORMAT(ss.class_date, '%Y-%m')='$date_select' AND class_id=$class_id AND s.id IS NOT NULL ORDER BY s.lastname");
+            WHERE {$monthCond('ss.class_date')} AND class_id=$class_id AND s.id IS NOT NULL ORDER BY s.lastname");
         $shedules = u::query("SELECT s.class_date, DATE_FORMAT(s.class_date, '%Y_%m_%d') AS date_key, sj.code, s.subject_stt
-            FROM schedules AS s LEFT JOIN subjects AS sj ON sj.id=s.subject_id  WHERE s.class_id=$class_id AND DATE_FORMAT(s.class_date, '%Y-%m') ='$date_select' ORDER BY class_date ");
+            FROM schedules AS s LEFT JOIN subjects AS sj ON sj.id=s.subject_id  WHERE s.class_id=$class_id AND {$monthCond('s.class_date')} ORDER BY class_date ");
         // Lấy toàn bộ điểm danh của lớp trong tháng bằng 1 query (thay vì 1 query cho mỗi học sinh × mỗi buổi)
         $rows = u::query("SELECT s.student_id, s.attendance_status, s.note, s.id, s.status, sj.code AS subject_code, sj.name AS subject_name, s.subject_stt, s.class_date,
                 (SELECT cl.cls_name  FROM make_up_sessions AS m LEFT JOIN classes AS cl ON cl.id=m.to_class_id WHERE m.schedule_student_id =s.id ORDER BY m.id DESC LIMIT 1) AS to_class_name,
                 (SELECT m.to_class_date  FROM make_up_sessions AS m WHERE m.schedule_student_id =s.id ORDER BY m.id DESC LIMIT 1) AS to_class_date,
                 (SELECT m.status FROM make_up_sessions AS m WHERE m.schedule_student_id =s.id ORDER BY m.id DESC LIMIT 1) AS to_class_status
             FROM schedule_has_student AS s LEFT JOIN subjects AS sj ON sj.id=s.subject_id
-            WHERE s.class_id = $class_id AND DATE_FORMAT(s.class_date, '%Y-%m') = '$date_select'
+            WHERE s.class_id = $class_id AND {$monthCond('s.class_date')}
             ORDER BY s.id");
         $map = [];
         foreach ($rows as $row) {
@@ -77,7 +85,7 @@ class AttendancesController extends Controller
             $students[$k]->attendances = $attendances;
         }
         $make_up_sessions = u::query("SELECT m.id, m.student_id, s.name, s.lms_code,m.to_class_date, m.status 
-            FROM make_up_sessions AS m LEFT JOIN students AS s ON s.id=m.student_id WHERE m.to_class_id = $class_id AND DATE_FORMAT(m.to_class_date, '%Y-%m')='$date_select' ORDER BY m.to_class_date");
+            FROM make_up_sessions AS m LEFT JOIN students AS s ON s.id=m.student_id WHERE m.to_class_id = $class_id AND {$monthCond('m.to_class_date')} ORDER BY m.to_class_date");
         $data = [
             'class_info' =>$class_info,
             'students' => $students,
@@ -90,7 +98,7 @@ class AttendancesController extends Controller
     public function save(Request $request){
         $id = (int)data_get($request, 'id');
         $attendance_status = (int)data_get($request, 'attendance_status');
-        if (!in_array($attendance_status, [0, 1, 2], true)) { // 0: Chưa điểm danh, 1: Đi học, 2: Nghỉ học
+        if (!in_array($attendance_status, [0, 1, 2, 4], true)) { // 0: Chưa điểm danh, 1: Đi học, 2: Nghỉ học, 4: Bảo lưu
             return response()->json(['status' => 0, 'message' => 'Trạng thái điểm danh không hợp lệ']);
         }
         $schedule_has_student_info = u::getObject(array('id'=>$id), 'schedule_has_student');

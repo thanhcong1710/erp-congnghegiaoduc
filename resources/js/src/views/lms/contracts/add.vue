@@ -503,6 +503,10 @@
               />
             </div>
             <div class="vx-col w-full mb-4">
+              <label>Lịch học đăng ký <span class="text-gray-500 font-normal">(chọn các ca phù hợp)</span></label>
+              <registered-schedule-input v-model="contract.registered_schedule" />
+            </div>
+            <div class="vx-col w-full mb-4">
               <label>Ghi chú</label>
               <textarea class="vs-inputx vs-input--input normal" v-model="contract.note"></textarea>
             </div>
@@ -593,12 +597,14 @@
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
+  import RegisteredScheduleInput from '../../../components/RegisteredScheduleInput.vue'
   
   export default {
     components: {
       datepicker,
       "vue-select": select,
-      search
+      search,
+      RegisteredScheduleInput
     },
     data() {
       return {
@@ -701,6 +707,7 @@
           total_session:'',
           start_date:'',
           note:'',
+          registered_schedule: [],
           b2b_campaign_id:'',
           b2b_amount:'',
           b2b_bonus_session:'',
