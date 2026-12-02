@@ -218,6 +218,7 @@
           <div class="lrd-preview__btns">
             <button type="button" class="lrd-btn ghost" @click="printReport"><i class="fa-solid fa-print"></i>In / Lưu PDF</button>
             <template v-if="report.status >= 1">
+              <button v-if="zalo.can_send" type="button" class="lrd-btn zalo" :disabled="zalo.sending" @click="sendZalo()"><i class="fa-solid fa-paper-plane"></i>{{ zalo.sending ? 'Đang gửi...' : 'Gửi qua Zalo OA' }}</button>
               <button type="button" class="lrd-btn soft" @click="copyAllLinks"><i class="fa-regular fa-copy"></i>Sao chép link cả lớp</button>
               <button v-if="report.status !== 2" type="button" class="lrd-btn primary" @click="markSent"><i class="fa-solid fa-paper-plane"></i>Đánh dấu đã gửi</button>
               <span v-else class="lrd-badge sent"><i class="fa-solid fa-paper-plane mr-1"></i>Đã gửi {{ sentText }}</span>
@@ -227,10 +228,27 @@
         </div>
         <div v-if="report.status >= 1" class="lrd-links">
           <div class="lrd-links__head"><i class="fa-solid fa-link"></i>Link riêng từng học viên – mỗi phụ huynh chỉ xem được nhận xét của con mình</div>
-          <div v-for="st in students" :key="'l' + st.student_id" class="lrd-links__row">
+          <div v-if="zalo.enabled" class="lrd-zalo-bar">
+            <span class="lrd-zalo-bar__logo">Zalo</span>
+            <span><b>{{ zaloLinkedCount }}/{{ students.length }}</b> phụ huynh đã liên kết OA{{ zalo.oa && zalo.oa.name ? ' ' + zalo.oa.name : '' }}</span>
+            <span v-if="zalo.zns" class="lrd-badge done">ZNS dự phòng: bật</span>
+            <span v-if="!zalo.connected" class="lrd-zalo-bar__warn">OA chưa liên kết – vẫn gửi link thủ công như cũ</span>
+            <span v-else-if="!zalo.can_send" class="lrd-zalo-bar__warn">Bạn chưa được phân quyền gửi Zalo OA – liên hệ quản trị OA</span>
+          </div>
+          <div v-for="st in students" :key="'l' + st.student_id" class="lrd-links__row" :class="{ 'has-zalo': zalo.enabled }">
             <span class="lrd-strong nowrap">{{ st.name }}</span>
             <span class="lrd-preview__url">{{ studentUrl(st) || 'Đang tạo link...' }}</span>
+            <span v-if="zalo.enabled" class="lrd-zalo-st">
+              <template v-if="zaloOf(st)">
+                <span v-if="zaloOf(st).followers.length" class="lrd-zalo-chip is-on" :title="zaloOf(st).followers.map(f => f.display_name).join(', ')"><i class="fa-solid fa-link"></i>{{ zaloOf(st).followers[0].display_name || 'Zalo' }}<template v-if="zaloOf(st).followers.length > 1"> +{{ zaloOf(st).followers.length - 1 }}</template></span>
+                <button v-else type="button" class="lrd-zalo-chip is-off" title="Tạo mã liên kết & sao chép tin mời gửi phụ huynh" @click="zaloInvite(st)"><i class="fa-solid fa-qrcode"></i>Mời liên kết</button>
+                <span v-if="zaloOf(st).last" class="lrd-zalo-chip" :class="zaloOf(st).last.status == 1 ? 'is-sent' : 'is-err'" :title="zaloOf(st).last.error || ''">
+                  <i :class="zaloOf(st).last.status == 1 ? 'fa-solid fa-check-double' : 'fa-solid fa-triangle-exclamation'"></i>{{ zaloOf(st).last.status == 1 ? (zaloOf(st).last.channel === 'zns' ? 'ZNS ' : 'Đã gửi ') + shortTime(zaloOf(st).last.created_at) : 'Lỗi gửi' }}
+                </span>
+              </template>
+            </span>
             <span class="lrd-links__btns">
+              <button v-if="zalo.can_send && zaloSendable(st)" type="button" class="lrd-btn zalo sm" :disabled="zalo.sending || !studentUrl(st)" @click="sendZalo([st.student_id], true)"><i class="fa-solid fa-paper-plane"></i>Gửi Zalo</button>
               <button type="button" class="lrd-btn soft sm" :disabled="!studentUrl(st)" @click="copyMessage(st)"><i class="fa-regular fa-copy"></i>Tin nhắn Zalo</button>
               <a v-if="studentUrl(st)" class="lrd-btn ghost sm" :href="studentUrl(st)" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i>Mở</a>
             </span>
@@ -317,6 +335,7 @@ export default {
         }
       },
       preview: { open: false, studentId: 0 },
+      zalo: { enabled: false, connected: false, can_send: false, zns: false, oa: null, students: [], sending: false },
       copy: { open: false, list: [] },
       tpl: { open: false, text: '', onlyEmpty: true }
     }
@@ -324,6 +343,7 @@ export default {
   computed: {
     scheduleId() { return parseInt(this.$route.params.schedule_id) },
     weekSessions() { return this.session.sessions || [] },
+    zaloLinkedCount() { return this.zalo.students.filter(s => s.followers.length).length },
     today() { return moment().format('YYYY-MM-DD') },
     futureSessions() { return this.weekSessions.filter(w => this.isFuture(w)) },
     // Có ít nhất 1 buổi đã diễn ra → mới được nhận xét; học hết các buổi → mới được hoàn thành phiếu
@@ -710,8 +730,53 @@ export default {
       this.flush()
       if (this.stats.pending) this.notify(`Còn ${this.stats.pending} lượt chưa điểm danh`, 'warning')
       this.preview.open = true
+      this.loadZalo()
     },
     markSent() { this.setStatus(2) },
+    /* ---------- Zalo OA (chỉ hiện khi hệ thống đã cấu hình Zalo) ---------- */
+    loadZalo() {
+      axios.g(`/api/lms/lesson-reports/zalo-recipients/${this.scheduleId}`).then(res => {
+        const d = res && res.data
+        if (!d || d.status != 1) { this.zalo.enabled = false; return }
+        Object.assign(this.zalo, d.data, { enabled: true })
+      }).catch(() => { this.zalo.enabled = false })
+    },
+    zaloOf(st) { return this.zalo.students.find(z => z.student_id == st.student_id) },
+    zaloSendable(st) { const z = this.zaloOf(st); return z && (z.followers.length || (this.zalo.zns && z.phone)) },
+    shortTime(d) { return d ? moment(d).format('HH:mm DD/MM') : '' },
+    sendZalo(studentIds, resend) {
+      const go = () => {
+        this.zalo.sending = true
+        return this.flush().then(() => axios.p('/api/lms/lesson-reports/zalo-send', { schedule_id: this.scheduleId, student_ids: studentIds || [], resend: resend ? 1 : 0 }))
+          .then(res => {
+            const d = res.data || {}
+            if (d.status != 1) return this.notify(d.message, 'danger')
+            this.notify(d.message, d.data.failed ? 'warning' : 'success')
+            if (d.data.report_status === 2 && this.report.status !== 2) {
+              this.report.status = 2
+              this.report.sent_at = moment().format('YYYY-MM-DD HH:mm:ss')
+            }
+            this.loadZalo()
+          }).finally(() => { this.zalo.sending = false })
+      }
+      if (studentIds) return go()
+      const n = this.zalo.students.filter(s => s.followers.length || (this.zalo.zns && s.phone)).length
+      this.$vs.dialog({
+        type: 'confirm', color: 'primary', title: 'Gửi nhận xét qua Zalo OA',
+        text: `Gửi link nhận xét riêng cho ${n}/${this.students.length} phụ huynh có thể nhận qua Zalo (bỏ qua học sinh đã gửi). Phụ huynh chưa liên kết vẫn gửi link thủ công như cũ.`,
+        acceptText: 'Gửi', cancelText: 'Hủy', accept: go
+      })
+    },
+    zaloInvite(st) {
+      axios.p('/api/zalo/parents/code', { student_id: st.student_id }).then(res => {
+        const d = res.data || {}
+        if (d.status != 1) return this.notify(d.message, 'danger')
+        const text = d.data.message
+        const done = () => this.notify(`Đã sao chép tin mời liên kết (mã LK ${d.data.code}) – gửi cho phụ huynh ${st.name}`)
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(() => this.fallbackCopy(text, done))
+        else this.fallbackCopy(text, done)
+      })
+    },
     zaloMessage(st) {
       const lines = [
         `📚 BÁO CÁO HỌC TẬP TUẦN ${this.session.week_no || ''} – LỚP ${this.session.cls_name}`,
@@ -927,6 +992,17 @@ export default {
 .lrd-preview__info { font-size: 14px; color: #475569; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lrd-preview__url { color: #5e50ee; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
 .lrd-preview__btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.lrd-btn.zalo { background: #0068ff; color: #fff; border-color: #0068ff; }
+.lrd-btn.zalo:hover:not(:disabled) { background: #0052cc; }
+.lrd-zalo-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; margin: 6px 0 8px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 14px; color: #1e3a8a; }
+.lrd-zalo-bar__logo { background: #0068ff; color: #fff; font-weight: 800; border-radius: 6px; padding: 1px 8px; font-size: 13px; }
+.lrd-zalo-bar__warn { color: #b45309; font-size: 13px; }
+.lrd-zalo-st { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.lrd-zalo-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; border: 1px solid transparent; background: #f1f5f9; color: #475569; }
+.lrd-zalo-chip.is-on { background: #dbeafe; color: #1d4ed8; }
+.lrd-zalo-chip.is-off { background: #fff; border: 1.5px dashed #f59e0b; color: #b45309; cursor: pointer; }
+.lrd-zalo-chip.is-sent { background: #dcfce7; color: #15803d; }
+.lrd-zalo-chip.is-err { background: #fee2e2; color: #b91c1c; }
 .lrd-copy { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .lrd-copy__item { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; cursor: pointer; transition: all .15s; }
 .lrd-copy__item:hover { border-color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); }
@@ -944,6 +1020,7 @@ export default {
 .lrd-links__head i { color: #f05a28; margin-right: 8px; }
 .lrd-links__row { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed #e2e8f0; font-size: 14px; }
 .lrd-links__btns { display: flex; gap: 6px; }
+.lrd-links__row.has-zalo { grid-template-columns: 200px minmax(0, 1fr) auto auto; }
 @media (max-width: 768px) { .lrd-links__row { grid-template-columns: 1fr; } }
 .lrd-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 </style>

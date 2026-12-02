@@ -216,6 +216,9 @@
       </div>
     </vx-card>
 
+      <!-- Zalo OA: trạng thái liên kết + mã liên kết (tự ẩn khi chưa cấu hình Zalo) -->
+      <zalo-parent-card v-if="parent.id" :parent-id="parent.id" />
+
       <!-- 2. MODERN TABS CARD -->
       <vx-card no-shadow class="mt-4 crm-tabs-card">
         <vs-tabs v-model="active_tab" class="crm-modern-tabs">
@@ -943,6 +946,7 @@
   import moment from 'moment';
   import datepicker from "vue2-datepicker";
   import BirthdayInput from "../../../components/BirthdayInput.vue";
+  import ZaloParentCard from "../../../components/ZaloParentCard.vue";
   import select from 'vue-select'
 
   export default {
@@ -951,7 +955,8 @@
       Multiselect,
       moment,
       datepicker,
-      BirthdayInput
+      BirthdayInput,
+      ZaloParentCard
     },
     data() {
       return {

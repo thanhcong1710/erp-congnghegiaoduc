@@ -140,7 +140,8 @@ class AuthController extends Controller
                 'note' => auth()->user()->note,
                 'gender' => auth()->user()->gender,
                 'roleName' => auth()->user()->role_name,
-                'permissions' => array_merge($arrPermissions, u::getPermissions(auth()->user()->id))
+                // zalo_oa / zalo_oa_admin: quyền giả hiện menu Zalo OA (chỉ khi đã cấu hình .env + được phân quyền OA)
+                'permissions' => array_merge($arrPermissions, u::getPermissions(auth()->user()->id), \App\Services\Zalo\ZaloService::loginPermissions(auth()->user()->id))
             ]
         ]);
     }

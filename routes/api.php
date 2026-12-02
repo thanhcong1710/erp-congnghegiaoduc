@@ -25,12 +25,42 @@ Route::group(['middleware' => 'api'], function ($router) {
     Route::get('test-auto/{student_id}', 'JobsController@testAuto');
     // Báo cáo buổi học gửi phụ huynh (public, truy cập bằng token)
     Route::get('public/lesson-report/{token}', 'LessonReportsController@publicReport');
+    // Zalo OA (public): webhook sự kiện + callback cấp quyền OA – chỉ hoạt động khi .env có ZALO_APP_ID/ZALO_APP_SECRET
+    Route::post('zalo/webhook', 'Zalo\\ZaloWebhookController@handle');
+    Route::get('zalo/oauth/callback', 'Zalo\\ZaloOaController@oauthCallback');
     Route::group(['middleware' => 'jwt.auth'], function ($router) {
         Route::post('revoke-token', 'AuthController@revokeToken');
         // Tải kết quả import (mở tab mới kèm ?token=, chỉ người tạo được tải)
         Route::get('export/import/{import_id}', 'ExportsController@import');
         Route::get('menu', 'MenuController@index');
         Route::post('auth/logout', 'AuthController@logout');
+        Route::prefix('zalo')->namespace('Zalo')->group(function () {
+            Route::get('status', 'ZaloOaController@status');
+            Route::get('settings', 'ZaloOaController@settings');
+            Route::post('settings/save', 'ZaloOaController@saveSettings');
+            Route::get('oauth/url', 'ZaloOaController@oauthUrl');
+            Route::post('oauth/manual-token', 'ZaloOaController@manualToken');
+            Route::post('oauth/refresh', 'ZaloOaController@refreshNow');
+            Route::post('oauth/disconnect', 'ZaloOaController@disconnect');
+            Route::post('zns/test', 'ZaloOaController@testZns');
+            Route::post('followers', 'ZaloOaController@followers');
+            Route::get('followers/{id}/messages', 'ZaloOaController@messages');
+            Route::post('followers/reply', 'ZaloOaController@reply');
+            Route::post('followers/request-info', 'ZaloOaController@requestInfo');
+            Route::post('followers/link', 'ZaloOaController@link');
+            Route::post('followers/unlink', 'ZaloOaController@unlink');
+            Route::post('followers/assign', 'ZaloOaController@assign');
+            Route::post('followers/sync', 'ZaloOaController@sync');
+            Route::post('parents/search', 'ZaloOaController@searchParents');
+            Route::get('parents/{parent_id}/card', 'ZaloOaController@parentCard');
+            Route::post('parents/code', 'ZaloOaController@parentCode');
+            Route::get('members', 'ZaloOaController@members');
+            Route::post('members/users', 'ZaloOaController@searchUsers');
+            Route::post('members/save', 'ZaloOaController@saveMember');
+            Route::post('members/revoke', 'ZaloOaController@revokeMember');
+            Route::post('handover', 'ZaloOaController@handover');
+            Route::get('handovers', 'ZaloOaController@handovers');
+        });
         Route::prefix('system')->group(function () {
             Route::get('branches', 'SystemController@getAllBranches');
             Route::get('roles', 'SystemController@getRoles');
@@ -305,6 +335,8 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('plans/list', 'LessonReportsController@planList');
                 Route::post('plans/save', 'LessonReportsController@planSave');
                 Route::post('plans/delete', 'LessonReportsController@planDelete');
+                Route::get('zalo-recipients/{schedule_id}', 'LessonReportsController@zaloRecipients');
+                Route::post('zalo-send', 'LessonReportsController@zaloSend');
             });
             Route::prefix('assessments')->group(function () {
                 Route::post('add', 'AssessmentsController@add');

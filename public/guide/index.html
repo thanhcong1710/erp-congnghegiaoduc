@@ -960,6 +960,45 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* ===== CHẶNG 12: ZALO OA ===== */
+    .zl-flow { display: flex; align-items: stretch; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+    .zl-flow__item { flex: 1; min-width: 160px; background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .zl-flow__item i { font-size: 20px; color: var(--primary); }
+    .zl-flow__item b { font-size: 14px; color: var(--dark); }
+    .zl-flow__item span { color: var(--text-muted); }
+    .zl-flow__item.is-erp { border-color: #c4b5fd; background: var(--primary-light); }
+    .zl-flow__item.is-zalo { border-color: #93c5fd; background: #eff6ff; }
+    .zl-flow__item.is-zalo i { color: #0068ff; }
+    .zl-flow__arrow { display: flex; align-items: center; color: #94a3b8; }
+    @media (max-width: 900px) { .zl-flow__arrow { display: none; } }
+    .zl-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 6px 0 24px; }
+    @media (max-width: 1100px) { .zl-ways { grid-template-columns: 1fr; } }
+    .zl-way { border: 2px solid var(--border); border-radius: 14px; padding: 18px; background: #fff; }
+    .zl-way h3 { font-size: 15.5px; font-weight: 800; color: var(--dark); margin: 8px 0 6px; }
+    .zl-way p { font-size: 13.5px; margin-bottom: 8px; }
+    .zl-way ul { list-style: none; padding: 0; margin: 0; }
+    .zl-way li { position: relative; font-size: 13px; padding: 6px 0 6px 24px; border-top: 1px dashed rgba(100, 116, 139, 0.25); }
+    .zl-way li > i:first-child { position: absolute; left: 0; top: 10px; color: var(--primary); width: 16px; text-align: center; }
+    .zl-way__tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; }
+    .zl-way__tag.is-code { background: #0068ff; }
+    .zl-way__tag.is-phone { background: #28c76f; }
+    .zl-way__tag.is-manual { background: #ff9f43; }
+    .zl-ol { padding-left: 20px; margin: 6px 0; }
+    .zl-ol li { margin-bottom: 6px; font-size: 13.5px; }
+    .zl-chip { display: inline-flex; align-items: center; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #e2e8f0; color: #475569; white-space: nowrap; }
+    .zl-chip.is-ok { background: #dcfce7; color: #15803d; }
+    .zl-chip.is-err { background: #fee2e2; color: #b91c1c; }
+    .zl-chip.is-warn { background: #fff; color: #b45309; border: 1.5px dashed #f59e0b; }
+    .zl-phone-row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; margin-top: 10px; }
+    .zl-phone { width: 300px; border: 10px solid #0f172a; border-radius: 34px; overflow: hidden; background: #e2e8f0; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.2); flex-shrink: 0; }
+    .zl-phone__top { background: #0068ff; color: #fff; display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-size: 14px; }
+    .zl-phone__oa { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #0068ff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+    .zl-verified { color: #fde047; font-size: 13px; }
+    .zl-phone__body { padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 360px; }
+    .zl-msg { max-width: 85%; padding: 8px 11px; border-radius: 12px; font-size: 13px; line-height: 1.5; background: #fff; color: #0f172a; }
+    .zl-msg.is-me { align-self: flex-end; background: #d6e9ff; }
+    .zl-phone-note { flex: 1; min-width: 280px; }
   </style>
 </head>
 <body>
@@ -1194,6 +1233,16 @@
         </li>
       </ul>
 
+      <div class="sidebar-title">Tích hợp Zalo OA</div>
+      <ul class="nav-list">
+        <li class="nav-item"><a href="#chang-12-1" class="nav-link"><span class="step-num">12.1</span><span>Tổng quan & bật tính năng</span></a></li>
+        <li class="nav-item"><a href="#chang-12-2" class="nav-link"><span class="step-num">12.2</span><span>Kết nối Zalo OA</span></a></li>
+        <li class="nav-item"><a href="#chang-12-3" class="nav-link"><span class="step-num">12.3</span><span>Liên kết tài khoản phụ huynh</span></a></li>
+        <li class="nav-item"><a href="#chang-12-4" class="nav-link"><span class="step-num">12.4</span><span>Gửi nhận xét qua Zalo · ZNS</span></a></li>
+        <li class="nav-item"><a href="#chang-12-5" class="nav-link"><span class="step-num">12.5</span><span>Hộp thư Zalo OA</span></a></li>
+        <li class="nav-item"><a href="#chang-12-6" class="nav-link"><span class="step-num">12.6</span><span>Phân quyền OA & bàn giao</span></a></li>
+      </ul>
+
       <div class="sidebar-title">Phụ lục</div>
       <ul class="nav-list">
         <li class="nav-item">
@@ -1341,6 +1390,7 @@
                 <tr><td rowspan="2"><strong>Test &amp; Đánh giá</strong></td><td>UCREA › Đánh giá năng lực · Đề kiểm tra UCREA</td><td>Đánh giá tư duy theo Rubric Đầu kỳ / Giữa kỳ / Cuối kỳ (<a href="#chang-8-1">8.1</a>).</td></tr>
                 <tr><td>IG.BH › Khảo sát đầu vào · Đánh giá tuần · Tổng kết lớp · Tổng kết học sinh · Đề kiểm tra IG.BH</td><td>Kiểm tra đầu vào, đánh giá 12 tuần và tổng kết cuối kỳ (<a href="#chang-8-2">8.2–8.4</a>).</td></tr>
                 <tr><td><strong>Marketing</strong></td><td>Chiến dịch · B2B · C2C · Voucher</td><td>Chiến dịch quảng cáo, chính sách đối tác, khách giới thiệu, mã voucher (<a href="#chang-10">10</a>).</td></tr>
+                <tr><td><strong>Zalo OA</strong> <em>(khi đã cấu hình)</em></td><td>Hộp thư Zalo OA · Cấu hình &amp; phân quyền OA</td><td>Chat với phụ huynh qua OA của trung tâm, liên kết phụ huynh, phân quyền &amp; bàn giao (<a href="#chang-12-1">12</a>).</td></tr>
                 <tr><td rowspan="4"><strong>Cấu hình hệ thống</strong></td><td>Trung tâm</td><td>Danh sách cơ sở (<a href="#chang-11-1">11.1</a>).</td></tr>
                 <tr><td>Đào tạo › Khóa học · Chương trình học · Lớp học · Phòng học · Ca học · Ngày nghỉ lễ</td><td>Khai báo khung đào tạo và mở lớp (<a href="#chang-11-1">11.1</a>).</td></tr>
                 <tr><td>Học phí &amp; khách hàng › Gói phí · Mã chiết khấu · Nguồn khách hàng</td><td>Bảng giá, ưu đãi và danh mục nguồn khách hàng (<a href="#chang-11-2">11.2</a>).</td></tr>
@@ -2939,6 +2989,436 @@
       </section>
 
       <!-- ========================================================= -->
+      <!-- CHẶNG 12: TÍCH HỢP ZALO OA -->
+      <!-- ========================================================= -->
+      <section id="chang-12-1" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 12.1</span>
+          <h2 class="section-title">Tích hợp Zalo OA – Tổng quan & Bật tính năng</h2>
+          <span class="section-role"><i class="fa-solid fa-user-shield"></i> Quản trị hệ thống</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Zalo OA giúp gì cho trung tâm?</div>
+          <div class="step-desc">
+            Kết nối <strong>Zalo Official Account (OA)</strong> của trung tâm với STEMKey ERP để giáo viên, CSKH gửi nhận xét và trao đổi với phụ huynh <strong>bằng tài khoản của trung tâm</strong> thay vì Zalo cá nhân.
+            <div class="zl-flow">
+              <div class="zl-flow__item"><i class="fa-solid fa-user-tie"></i><b>Giáo viên / CSKH</b><span>Hoàn thành phiếu nhận xét, bấm Gửi qua Zalo OA</span></div>
+              <div class="zl-flow__arrow"><i class="fa-solid fa-arrow-right"></i></div>
+              <div class="zl-flow__item is-erp"><i class="fa-solid fa-server"></i><b>STEMKey ERP</b><span>Tìm tài khoản Zalo đã liên kết của phụ huynh, tạo link riêng từng học sinh</span></div>
+              <div class="zl-flow__arrow"><i class="fa-solid fa-arrow-right"></i></div>
+              <div class="zl-flow__item is-zalo"><i class="fa-solid fa-comment-dots"></i><b>Zalo OA trung tâm</b><span>Gửi tin tư vấn; chưa liên kết thì gửi ZNS theo SĐT</span></div>
+              <div class="zl-flow__arrow"><i class="fa-solid fa-arrow-right"></i></div>
+              <div class="zl-flow__item"><i class="fa-solid fa-mobile-screen"></i><b>Phụ huynh</b><span>Nhận tin trong Zalo, bấm link xem nhận xét của con và nhắn lại OA</span></div>
+            </div>
+            <ul>
+              <li><strong>Lịch sử trò chuyện thuộc về trung tâm:</strong> mọi tin nhắn được lưu trong <code>Hộp thư Zalo OA</code>. Khi nhân viên nghỉ việc, quản trị chỉ cần bàn giao hội thoại (<a href="#chang-12-6">12.6</a>), không mất liên lạc với phụ huynh.</li>
+              <li><strong>Gửi hàng loạt:</strong> một lần bấm gửi link nhận xét riêng cho cả lớp. Mỗi phụ huynh chỉ xem được nhận xét của con mình.</li>
+              <li><strong>Phân quyền rõ ràng:</strong> quản trị OA thấy mọi hội thoại, nhân viên OA chỉ thấy hội thoại mình phụ trách.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Bật / tắt bằng khoá cấu hình (.env) – không cấu hình thì giữ nguyên cách làm cũ</div>
+          <div class="step-desc">
+            Quản trị kỹ thuật khai báo các khoá sau trong file <code>.env</code> trên máy chủ:
+            <table class="guide-table">
+              <thead><tr><th style="width: 32%;">Khoá</th><th>Lấy ở đâu / ý nghĩa</th></tr></thead>
+              <tbody>
+                <tr><td><code>ZALO_APP_ID</code></td><td>ID ứng dụng tại <code>developers.zalo.me</code> &rarr; ứng dụng của trung tâm &rarr; <em>Thông tin ứng dụng</em>.</td></tr>
+                <tr><td><code>ZALO_APP_SECRET</code></td><td>Khoá bí mật của ứng dụng (cùng trang trên). <strong>Không chia sẻ cho người ngoài.</strong></td></tr>
+                <tr><td><code>ZALO_OA_SECRET_KEY</code></td><td>Mục <em>Webhook</em> của ứng dụng &rarr; <strong>OA Secret Key</strong>. Dùng để xác thực tin nhắn Zalo gửi về. Thiếu khoá này thì hệ thống không nhận tin nhắn và không tự liên kết phụ huynh.</td></tr>
+                <tr><td><code>ZALO_SITE_VERIFICATION</code> <em>(tuỳ chọn)</em></td><td>Mã xác thực tên miền khi Zalo yêu cầu. Hệ thống tự phục vụ file <code>zalo_verifier&lt;MÃ&gt;.html</code>.</td></tr>
+              </tbody>
+            </table>
+            <ul>
+              <li><strong>Chưa khai báo:</strong> menu Zalo OA và các nút Zalo bị ẩn. Màn nhận xét tuần vẫn có <em>Sao chép link / Tin nhắn Zalo</em> để gửi tay như trước.</li>
+              <li><strong>Đã khai báo:</strong> menu <strong>Zalo OA</strong> xuất hiện cho người được phân quyền, gồm 2 mục <code>Hộp thư Zalo OA</code> và <code>Cấu hình &amp; phân quyền OA</code>. Admin hệ thống luôn có quyền quản trị OA.</li>
+            </ul>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.1: Màn hình khi máy chủ chưa khai báo khoá Zalo (hệ thống giữ nguyên luồng cũ)</span>
+              <span class="file-path">/images/guide/zalo-00-not-configured.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-00-not-configured.jpg" alt="Chưa cấu hình Zalo OA" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Màn hình hướng dẫn hiện ra khi chưa khai báo khoá Zalo. Hệ thống không gọi Zalo và không thay đổi dữ liệu.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-12-2" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 12.2</span>
+          <h2 class="section-title">Kết nối Zalo OA với STEMKey ERP</h2>
+          <span class="section-role"><i class="fa-solid fa-user-shield"></i> Quản trị OA</span>
+        </div>
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">Zalo OA</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Cấu hình &amp; phân quyền OA › Kết nối OA</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Chuẩn bị trên Zalo (làm 1 lần)</div>
+          <div class="step-desc">
+            <ol class="zl-ol">
+              <li>Trung tâm có <strong>Zalo OA đã xác thực doanh nghiệp</strong> (<code>oa.zalo.me</code>). Người làm các bước dưới cần là <strong>quản trị viên của OA</strong>.</li>
+              <li>Vào <code>developers.zalo.me</code> &rarr; <strong>Tạo ứng dụng</strong> &rarr; mục <em>Official Account</em> &rarr; <strong>Liên kết OA</strong> của trung tâm với ứng dụng.</li>
+              <li>Mục <em>Official Account &rarr; Thiết lập chung</em>: dán <strong>Official Account Callback URL</strong> lấy ở màn Kết nối OA (Hình 12.2).</li>
+              <li>Mục <em>Webhook</em>: dán <strong>Webhook URL</strong>, bật các sự kiện <code>follow</code>, <code>unfollow</code>, <code>user_send_text</code>, <code>user_send_image</code>, <code>user_submit_info</code>, <code>oa_send_text</code>. Nếu Zalo yêu cầu xác thực tên miền, khai báo <code>ZALO_SITE_VERIFICATION</code> rồi bấm <em>Xác thực</em>.</li>
+              <li>Mục <em>Quyền</em>: xin các quyền <em>Gửi tin và thông báo qua OA</em>, <em>Quản lý thông tin người dùng / người quan tâm</em>. Nếu dùng ZNS, xin thêm quyền ZNS và đăng ký template tại <code>zns.zalo.me</code>.</li>
+              <li>Chuyển <strong>App ID, App Secret, OA Secret Key</strong> cho quản trị kỹ thuật để khai báo <code>.env</code> (<a href="#chang-12-1">12.1</a>).</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Bấm “Liên kết OA” để cấp quyền cho hệ thống</div>
+          <div class="step-desc">
+            Tại màn <code>Cấu hình &amp; phân quyền OA</code>, bấm <strong>Liên kết OA</strong>. Cửa sổ Zalo mở ra, chọn đúng OA của trung tâm rồi bấm <strong>Cho phép</strong>. Thông báo <em>“Liên kết thành công”</em> hiện ra, đóng cửa sổ là xong.
+            <ul>
+              <li>Thanh trên cùng hiển thị <strong>tên OA, OA ID</strong>, thời điểm và người liên kết, cùng số <em>Đang quan tâm / Đã liên kết PH / Chưa phân công</em>.</li>
+              <li><strong>Kiểm tra cấu hình</strong> có 4 dấu tích xanh là hệ thống sẵn sàng. Token được <strong>tự làm mới mỗi giờ</strong> (cron <code>zalo:refreshToken</code>), không cần thao tác tay.</li>
+              <li><strong>Đồng bộ người quan tâm:</strong> lấy toàn bộ người đã quan tâm OA về ERP. Ai đã từng chia sẻ SĐT trùng với khách hàng trên CRM sẽ được tự liên kết.</li>
+              <li><strong>Nhập refresh token thủ công:</strong> dùng khi không mở được cửa sổ cấp quyền. Lấy refresh token tại <em>developers.zalo.me &rarr; Công cụ &rarr; API Explorer</em>.</li>
+              <li><strong>Ngắt liên kết:</strong> dừng gửi/nhận qua OA. Hệ thống quay về gửi link thủ công, dữ liệu liên kết phụ huynh vẫn được giữ.</li>
+            </ul>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.2: Màn Kết nối OA – trạng thái liên kết, kiểm tra cấu hình và các URL cần khai báo trên Zalo</span>
+              <span class="file-path">/images/guide/zalo-01-settings-connect.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-01-settings-connect.jpg" alt="Kết nối Zalo OA" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Bấm biểu tượng sao chép cạnh Callback URL / Webhook URL để dán vào trang developers.zalo.me.</p>
+            </div>
+          </div>
+          <div class="alert-box alert-warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>Nếu ô kiểm tra báo <strong>“Lỗi làm mới token”</strong> (ví dụ OA bị thu hồi quyền hoặc quá 3 tháng không làm mới), bấm <strong>Liên kết lại OA</strong>. Trong thời gian lỗi, giáo viên vẫn gửi link thủ công được.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-12-3" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 12.3</span>
+          <h2 class="section-title">Liên kết tài khoản Zalo của Phụ huynh (3 cách)</h2>
+          <span class="section-role"><i class="fa-solid fa-users"></i> Sale · CSKH · Giáo viên</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Vì sao phải liên kết?</div>
+          <div class="step-desc">
+            Mỗi người nhắn hoặc quan tâm OA có một mã Zalo riêng. Hệ thống cần biết mã Zalo đó thuộc <strong>phụ huynh nào trên CRM</strong> để gửi đúng nhận xét của con. Một phụ huynh có thể liên kết nhiều tài khoản (bố và mẹ). Học sinh nhận tin qua phụ huynh trên hồ sơ CRM hoặc qua SĐT người giám hộ.
+          </div>
+        </div>
+
+        <div class="zl-ways">
+          <div class="zl-way">
+            <span class="zl-way__tag is-code"><i class="fa-solid fa-key"></i> Cách 1 · Khuyến nghị</span>
+            <h3>Mã liên kết “LK xxxxxx”</h3>
+            <p>Nhân viên tạo mã cho phụ huynh, phụ huynh <strong>quan tâm OA và gửi mã</strong>. Hệ thống tự liên kết rồi trả lời phụ huynh “Liên kết thành công”.</p>
+            <ul>
+              <li><i class="fa-solid fa-address-card"></i>Trên <strong>hồ sơ khách hàng</strong> (CRM): thẻ <em>Zalo OA</em> &rarr; <strong>Tạo mã liên kết</strong> / <strong>Sao chép tin mời</strong>.</li>
+              <li><i class="fa-solid fa-chalkboard-user"></i>Ở <strong>phiếu nhận xét tuần</strong>: học sinh chưa liên kết có nút <strong>Mời liên kết</strong>.</li>
+              <li><i class="fa-solid fa-paper-plane"></i>Gửi tin mời cho phụ huynh qua SMS hoặc Zalo. Tin mời có sẵn link OA và mã.</li>
+            </ul>
+          </div>
+          <div class="zl-way">
+            <span class="zl-way__tag is-phone"><i class="fa-solid fa-mobile-screen"></i> Cách 2 · Tự động</span>
+            <h3>Phụ huynh chia sẻ số điện thoại</h3>
+            <p>Phụ huynh bấm <strong>Chia sẻ thông tin</strong> trong Zalo. Nếu SĐT trùng <strong>đúng 1 khách hàng</strong> trên CRM, hệ thống tự liên kết.</p>
+            <ul>
+              <li><i class="fa-solid fa-inbox"></i>Trong <strong>Hộp thư</strong>, bấm <strong>Xin chia sẻ SĐT</strong> để gửi mẫu yêu cầu cho phụ huynh.</li>
+              <li><i class="fa-solid fa-rotate"></i>Phụ huynh đã chia sẻ SĐT từ trước sẽ được liên kết ngay khi quan tâm OA hoặc khi bấm <em>Đồng bộ người quan tâm</em>.</li>
+              <li><i class="fa-solid fa-sliders"></i>Tắt/bật tại <em>Mẫu tin &amp; ZNS &rarr; Tự liên kết khi SĐT trùng khớp</em>.</li>
+            </ul>
+          </div>
+          <div class="zl-way">
+            <span class="zl-way__tag is-manual"><i class="fa-solid fa-hand-pointer"></i> Cách 3 · Thủ công</span>
+            <h3>Nhân viên chọn phụ huynh trong Hộp thư</h3>
+            <p>Dùng khi phụ huynh nhắn tin cho OA nhưng chưa gửi mã.</p>
+            <ul>
+              <li><i class="fa-solid fa-lightbulb"></i>Phụ huynh tự gõ SĐT trong tin nhắn: hệ thống hiện <strong>Gợi ý theo SĐT</strong>, nhân viên bấm <strong>Xác nhận</strong>.</li>
+              <li><i class="fa-solid fa-magnifying-glass"></i>Hoặc tìm phụ huynh theo tên/SĐT &rarr; <strong>Liên kết thủ công</strong>.</li>
+              <li><i class="fa-solid fa-shield-halved"></i>SĐT do phụ huynh tự gõ <strong>không bao giờ tự liên kết</strong>, để tránh nhập nhầm SĐT người khác.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Phía phụ huynh nhìn thấy gì?</div>
+          <div class="step-desc">
+            <div class="zl-phone-row">
+              <div class="zl-phone">
+                <div class="zl-phone__top"><i class="fa-solid fa-chevron-left"></i><span class="zl-phone__oa">S</span><b>STEMKey Education</b><i class="fa-solid fa-circle-check zl-verified"></i></div>
+                <div class="zl-phone__body">
+                  <div class="zl-msg is-oa">Cảm ơn Quý phụ huynh đã quan tâm STEMKey Education! Để nhận nhận xét học tập của con qua Zalo, vui lòng gửi MÃ LIÊN KẾT do trung tâm cung cấp.</div>
+                  <div class="zl-msg is-me">LK PH8B5A</div>
+                  <div class="zl-msg is-oa">✅ Liên kết thành công! Tài khoản Zalo này đã được gắn với phụ huynh <b>Nguyễn Văn Thắng</b> (học sinh: Hạnh).</div>
+                  <div class="zl-msg is-oa">📚 BÁO CÁO HỌC TẬP TUẦN 8 – LỚP STM.07<br>👦 Học viên: Hạnh<br>🗓 23/11 – 29/11/2026<br>👉 Xem nhận xét chi tiết: <u>stemkey.congnghegiaoduc.com/pages/lesson-report/…</u></div>
+                  <div class="zl-msg is-me">Cảm ơn cô ạ!</div>
+                </div>
+              </div>
+              <div class="zl-phone-note">
+                <ol class="zl-ol">
+                  <li>Phụ huynh mở link OA trong tin mời rồi bấm <strong>Quan tâm</strong>. OA tự gửi tin chào kèm hướng dẫn. Nội dung tin chào sửa được tại <a href="#chang-12-4">12.4</a>.</li>
+                  <li>Phụ huynh gửi <strong>LK + mã</strong>. Viết hoa, viết thường hay có dấu cách đều được, ví dụ <code>lk ph8b5a</code>.</li>
+                  <li>OA trả lời <strong>Liên kết thành công</strong> kèm tên phụ huynh và học sinh để phụ huynh kiểm tra lại.</li>
+                  <li>Từ tuần sau, phụ huynh nhận nhận xét qua OA và có thể nhắn lại. Tin nhắn hiện trong Hộp thư của giáo viên/CSKH phụ trách.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="screenshot-container">
+          <div class="screenshot-header">
+            <span><i class="fa-regular fa-image mr-1"></i> Hình 12.3: Hồ sơ khách hàng chưa liên kết – Tạo mã liên kết &amp; sao chép tin mời</span>
+            <span class="file-path">/images/guide/zalo-10-parent-code.jpg</span>
+          </div>
+          <div class="screenshot-body">
+            <img src="../images/guide/zalo-10-parent-code.jpg" alt="Tạo mã liên kết Zalo trên hồ sơ khách hàng" onclick="zoomImage(this)">
+            <p class="screenshot-caption">Thẻ <strong>Zalo OA</strong> nằm ngay dưới thông tin khách hàng. Bấm <strong>Tạo mã liên kết</strong>, hệ thống tạo mã <code>LK PH8B5A</code> và sao chép sẵn tin mời để dán vào SMS hoặc Zalo gửi phụ huynh.</p>
+          </div>
+        </div>
+        <div class="screenshot-container">
+          <div class="screenshot-header">
+            <span><i class="fa-regular fa-image mr-1"></i> Hình 12.4: Hồ sơ khách hàng đã liên kết 2 tài khoản Zalo (bố &amp; mẹ)</span>
+            <span class="file-path">/images/guide/zalo-09-parent-linked.jpg</span>
+          </div>
+          <div class="screenshot-body">
+            <img src="../images/guide/zalo-09-parent-linked.jpg" alt="Phụ huynh đã liên kết Zalo" onclick="zoomImage(this)">
+            <p class="screenshot-caption">Di chuột lên tên tài khoản Zalo để xem cách liên kết và nhân viên đang phụ trách hội thoại.</p>
+          </div>
+        </div>
+        <div class="screenshot-container">
+          <div class="screenshot-header">
+            <span><i class="fa-regular fa-image mr-1"></i> Hình 12.5: Liên kết thủ công trong Hộp thư – gợi ý theo SĐT phụ huynh nhắn tới</span>
+            <span class="file-path">/images/guide/zalo-08-inbox-link.jpg</span>
+          </div>
+          <div class="screenshot-body">
+            <img src="../images/guide/zalo-08-inbox-link.jpg" alt="Liên kết thủ công Zalo" onclick="zoomImage(this)">
+            <p class="screenshot-caption">Phụ huynh gõ SĐT trong tin nhắn, hệ thống tìm khách hàng trùng SĐT. Nhân viên kiểm tra rồi bấm <strong>Xác nhận</strong>. Có thể <strong>Xin chia sẻ SĐT</strong> (cách 2) hoặc tìm phụ huynh theo tên.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-12-4" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 12.4</span>
+          <h2 class="section-title">Gửi Nhận xét tuần qua Zalo OA &amp; ZNS</h2>
+          <span class="section-role"><i class="fa-solid fa-chalkboard-user"></i> Giáo viên · CSKH</span>
+        </div>
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">LMS › Vận hành › Nhận xét &amp; đánh giá</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Mở phiếu tuần › Xem trước &amp; gửi phụ huynh</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Gửi cả lớp bằng 1 nút</div>
+          <div class="step-desc">
+            Làm phiếu nhận xét như bình thường (<a href="#chang-7-2">7.2</a>) rồi <strong>Đánh dấu hoàn thành</strong> &rarr; <strong>Xem trước &amp; gửi phụ huynh</strong>. Khi hệ thống đã kết nối OA, popup có thêm:
+            <ul>
+              <li>Thanh <span class="zl-chip">Zalo</span> cho biết <strong>bao nhiêu phụ huynh đã liên kết OA</strong> và ZNS dự phòng có đang bật không.</li>
+              <li>Nút <strong>Gửi qua Zalo OA</strong>: gửi link nhận xét riêng cho mọi học sinh có thể nhận qua Zalo. Học sinh <em>đã gửi</em> được bỏ qua để tránh gửi trùng. Gửi thành công thì phiếu tự chuyển sang <em>Đã gửi PH</em>.</li>
+              <li>Mỗi học sinh có: tên tài khoản Zalo đã liên kết, trạng thái <span class="zl-chip is-ok">Đã gửi 09:17</span> / <span class="zl-chip is-ok">ZNS 08:17</span> / <span class="zl-chip is-err">Lỗi gửi</span> (di chuột để xem lý do), nút <strong>Gửi Zalo</strong> để gửi lại riêng em đó, và <span class="zl-chip is-warn">Mời liên kết</span> cho phụ huynh chưa liên kết.</li>
+              <li>Nút <strong>Tin nhắn Zalo / Sao chép link cả lớp</strong> giữ nguyên để gửi tay cho phụ huynh chưa liên kết.</li>
+            </ul>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.6: Popup “Báo cáo tuần gửi phụ huynh” khi đã kết nối Zalo OA</span>
+              <span class="file-path">/images/guide/zalo-11-lesson-report.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-11-lesson-report.jpg" alt="Gửi nhận xét tuần qua Zalo OA" onclick="zoomImage(this)">
+              <p class="screenshot-caption">5/6 phụ huynh đã liên kết OA. Học sinh <em>Vũ Minh Khang</em> chưa liên kết nhưng có SĐT người giám hộ nên vẫn nhận được qua ZNS dự phòng. Có thể bấm <strong>Mời liên kết</strong> để lấy tin mời.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Thứ tự kênh gửi &amp; giới hạn của Zalo</div>
+          <div class="step-desc">
+            <table class="guide-table">
+              <thead><tr><th style="width: 22%;">Kênh</th><th>Khi nào dùng</th><th style="width: 30%;">Lưu ý</th></tr></thead>
+              <tbody>
+                <tr><td><strong>1. Tin tư vấn OA</strong></td><td>Phụ huynh đã liên kết và đang quan tâm OA.</td><td>Miễn phí trong <strong>7 ngày kể từ lần phụ huynh tương tác gần nhất</strong> (chính sách Zalo).</td></tr>
+                <tr><td><strong>2. ZNS</strong> (dự phòng)</td><td>Không gửi được tin OA (chưa liên kết, ngoài khung 7 ngày…) và trung tâm đã khai báo <strong>Template ID ZNS</strong>. Gửi theo SĐT phụ huynh trên CRM hoặc SĐT người giám hộ.</td><td>Tính phí theo tin. Template phải được Zalo duyệt trước.</td></tr>
+                <tr><td><strong>3. Thủ công</strong></td><td>Không gửi được qua cả 2 kênh trên.</td><td>Dùng <em>Tin nhắn Zalo</em> để sao chép rồi gửi tay như trước.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">3</div>
+          <div class="step-title">Tuỳ chỉnh mẫu tin &amp; ZNS</div>
+          <div class="step-desc">
+            Quản trị OA vào <code>Cấu hình &amp; phân quyền OA</code> &rarr; tab <strong>Mẫu tin &amp; ZNS</strong>:
+            <ul>
+              <li><strong>Tin chào</strong> khi phụ huynh quan tâm OA, và <strong>tin báo liên kết thành công</strong>.</li>
+              <li><strong>Nội dung tin gửi nhận xét tuần</strong>, dùng các biến <code>{student_name}</code> <code>{class_name}</code> <code>{week_no}</code> <code>{date_range}</code> <code>{lesson_title}</code> <code>{report_url}</code>… Dòng nào có biến rỗng (ví dụ chưa có tên bài) sẽ tự ẩn.</li>
+              <li><strong>ZNS:</strong> nhập <em>Template ID</em> và bảng tham số dạng JSON, nối tên tham số trong template ZNS với biến của hệ thống. Ví dụ <code>{"student_name": "{student_name}", "report_token": "{report_token}"}</code>. Bấm <i class="fa-solid fa-paper-plane"></i> để <strong>gửi thử</strong> tới một SĐT.</li>
+            </ul>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.7: Tab Mẫu tin &amp; ZNS</span>
+              <span class="file-path">/images/guide/zalo-02-templates.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-02-templates.jpg" alt="Mẫu tin Zalo OA và ZNS" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Các biến hiển thị màu tím ngay cạnh tên ô. Bấm <strong>Lưu cấu hình</strong> ở cuối trang để áp dụng.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-12-5" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 12.5</span>
+          <h2 class="section-title">Hộp thư Zalo OA – Trò chuyện với Phụ huynh</h2>
+          <span class="section-role"><i class="fa-solid fa-comments"></i> Nhân viên OA · Quản trị OA</span>
+        </div>
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">Zalo OA</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Hộp thư Zalo OA</span>
+        </div>
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Đọc &amp; trả lời tin nhắn</div>
+          <div class="step-desc">
+            <ul>
+              <li><strong>Cột trái:</strong> danh sách hội thoại kèm số tin chưa đọc. Tab <em>Của tôi</em> là hội thoại mình phụ trách. Quản trị OA có thêm <em>Chưa phân công</em>, <em>Chưa liên kết</em>, <em>Tất cả</em>, và tick chọn nhiều hội thoại để <strong>Phân công</strong> hàng loạt.</li>
+              <li><strong>Giữa:</strong> toàn bộ lịch sử, gồm tin phụ huynh gửi, tin nhân viên trả lời (ghi tên người gửi), tin nhận xét tuần, ZNS và các sự kiện quan tâm/liên kết. Nhập nội dung rồi bấm <strong>Gửi</strong> hoặc <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Trang tự làm mới mỗi 20 giây.</li>
+              <li>Nhãn <span class="zl-chip is-ok">Trong khung 7 ngày</span> nghĩa là đang gửi được tin tư vấn miễn phí. Nhãn <span class="zl-chip">Ngoài khung 7 ngày</span> nghĩa là Zalo có thể từ chối tin, nên chờ phụ huynh nhắn lại hoặc dùng ZNS.</li>
+              <li><strong>Cột phải:</strong> phụ huynh đã liên kết (tên, SĐT, học sinh, cách liên kết). Có nút mở <strong>Hồ sơ</strong> CRM hoặc <strong>Huỷ liên kết</strong> nếu liên kết nhầm.</li>
+              <li>Tin quản trị viên trả lời trực tiếp trên app Zalo OA cũng được lưu vào lịch sử (đánh dấu <em>“gửi từ Zalo OA”</em>).</li>
+            </ul>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.8: Hộp thư Zalo OA – hội thoại giữa giáo viên và phụ huynh</span>
+              <span class="file-path">/images/guide/zalo-07-inbox.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-07-inbox.jpg" alt="Hộp thư Zalo OA" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Giáo viên phụ trách trả lời phụ huynh ngay trên ERP. Tin gửi đi đứng tên OA của trung tâm, không lộ Zalo cá nhân của giáo viên.</p>
+            </div>
+          </div>
+          <div class="alert-box alert-tip">
+            <i class="fa-solid fa-lightbulb"></i>
+            <div><strong>Ai phụ trách hội thoại?</strong> Người tạo mã liên kết (nếu là nhân viên OA), người liên kết thủ công, hoặc người <strong>đầu tiên gửi tin / gửi nhận xét</strong> cho phụ huynh chưa có người phụ trách. Quản trị OA có thể phân công lại bất kỳ lúc nào.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-12-6" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 12.6</span>
+          <h2 class="section-title">Phân quyền OA cho Giáo viên / Nhân viên &amp; Bàn giao khi nghỉ việc</h2>
+          <span class="section-role"><i class="fa-solid fa-user-shield"></i> Quản trị OA</span>
+        </div>
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">Zalo OA › Cấu hình &amp; phân quyền OA</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Tab Phân quyền &amp; bàn giao</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Hai cấp quyền OA</div>
+          <div class="step-desc">
+            <table class="guide-table">
+              <thead><tr><th style="width: 20%;">Quyền</th><th>Được làm gì</th><th style="width: 26%;">Phù hợp</th></tr></thead>
+              <tbody>
+                <tr><td><span class="pill-status pill-info">Nhân viên OA</span></td><td>Xem và trả lời <strong>hội thoại mình phụ trách</strong>; gửi nhận xét tuần qua Zalo cho lớp mình dạy; tạo mã mời, xin chia sẻ SĐT, liên kết/huỷ liên kết phụ huynh trong hội thoại của mình.</td><td>Giáo viên, trợ giảng, CSKH</td></tr>
+                <tr><td><span class="pill-status pill-success">Quản trị OA</span></td><td>Toàn quyền: kết nối OA, mẫu tin &amp; ZNS, xem <strong>mọi hội thoại</strong>, phân công, phân quyền, bàn giao.</td><td>Giám đốc trung tâm, trưởng CSKH (Admin hệ thống luôn có quyền này)</td></tr>
+              </tbody>
+            </table>
+            Quyền OA <strong>độc lập với chức vụ ERP</strong>: một giáo viên chỉ có quyền OA khi được thêm vào danh sách này. Người không có quyền OA vẫn <em>tạo mã mời</em> được trên hồ sơ khách hàng và gửi link thủ công như cũ.
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Thêm / đổi / thu hồi quyền</div>
+          <div class="step-desc">
+            Bấm <strong>Thêm người dùng</strong>, gõ tên, email hoặc mã nhân viên, chọn <em>Nhân viên OA</em> hoặc <em>Quản trị OA</em>, rồi <strong>Lưu</strong>. Trên mỗi dòng có các nút <i class="fa-solid fa-pen"></i> đổi quyền, <i class="fa-solid fa-repeat"></i> bàn giao, <i class="fa-solid fa-user-xmark"></i> thu hồi. Cột <em>Hội thoại phụ trách</em> cho biết mỗi người đang giữ bao nhiêu phụ huynh và số tin chưa đọc.
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.9: Phân quyền Zalo OA cho giáo viên</span>
+              <span class="file-path">/images/guide/zalo-05-add-member.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-05-add-member.jpg" alt="Phân quyền Zalo OA" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Chọn giáo viên rồi cấp quyền <strong>Nhân viên OA</strong>. Người được cấp quyền cần <strong>đăng xuất và đăng nhập lại</strong> để thấy menu Zalo OA.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">3</div>
+          <div class="step-title">Bàn giao khi nhân viên nghỉ việc / chuyển công tác</div>
+          <div class="step-desc">
+            <ol class="zl-ol">
+              <li>Bấm <strong>Bàn giao</strong> (hoặc nút <i class="fa-solid fa-repeat"></i> trên dòng của người nghỉ).</li>
+              <li>Chọn <strong>Người bàn giao</strong> và <strong>Người nhận</strong>, ghi chú lý do. Mặc định tick <em>Thu hồi quyền Zalo OA của người bàn giao</em>.</li>
+              <li>Bấm <strong>Bàn giao</strong>. Hệ thống chuyển <strong>toàn bộ hội thoại/phụ huynh</strong> người cũ phụ trách sang người nhận, kể cả mã liên kết người cũ đã phát cho phụ huynh (phụ huynh dùng mã sau này sẽ về người mới).</li>
+              <li>Người nhận chưa có quyền OA sẽ được <strong>tự cấp quyền Nhân viên OA</strong>. Lịch sử tin nhắn giữ nguyên, phụ huynh vẫn nhắn vào cùng OA và không cần làm gì.</li>
+            </ol>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.10: Bàn giao hội thoại Zalo OA</span>
+              <span class="file-path">/images/guide/zalo-06-handover.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-06-handover.jpg" alt="Bàn giao hội thoại Zalo OA" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Trên màn có cảnh báo vàng <em>“Có hội thoại chưa được bàn giao”</em> khi một người đã bị thu hồi quyền hoặc tài khoản bị khoá mà vẫn còn phụ trách phụ huynh. Bấm <strong>Bàn giao</strong> ngay trên cảnh báo để xử lý.</p>
+            </div>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 12.11: Danh sách phân quyền &amp; lịch sử bàn giao</span>
+              <span class="file-path">/images/guide/zalo-04-members.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/zalo-04-members.jpg" alt="Danh sách phân quyền và lịch sử bàn giao" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Sau khi bàn giao, người cũ chuyển sang <em>Đã thu hồi</em> và còn 0 hội thoại. Mỗi lần bàn giao được ghi lại: thời gian, người bàn giao, người nhận, số hội thoại, ghi chú, người thực hiện.</p>
+            </div>
+          </div>
+          <div class="alert-box alert-warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>Quy trình nghỉ việc nên làm theo thứ tự: <strong>Bàn giao Zalo OA</strong> &rarr; chuyển khách hàng CRM sang người khác &rarr; khoá tài khoản ERP (<a href="#chang-11-3">11.3</a>). Nếu đã khoá tài khoản trước, vào tab này và xử lý cảnh báo vàng để bàn giao.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
       <!-- PHỤ LỤC: CÂU HỎI THƯỜNG GẶP -->
       <!-- ========================================================= -->
       <section id="chang-faq" class="guide-section">
@@ -2958,6 +3438,10 @@
             <tr><td>Khách hàng nói đến từ trường / sự kiện chưa có trong danh sách nguồn</td><td>Nhờ quản trị thêm tại <code>Cấu hình hệ thống</code> &rarr; <code>Học phí &amp; khách hàng</code> &rarr; <code>Nguồn khách hàng</code> (<a href="#chang-11-2">11.2</a>).</td></tr>
             <tr><td>Báo cáo tổng kết IG.BH thiếu số liệu tuần</td><td>Lớp chưa chấm đủ 12 tuần – bổ sung tại <code>IG.BH</code> &rarr; <code>Đánh giá tuần</code> (<a href="#chang-8-3">8.3</a>).</td></tr>
             <tr><td>In báo cáo bị mất màu</td><td>Trong hộp thoại in, bật <strong>Đồ họa nền / In hình nền</strong>; khổ A4, lề Mặc định (<a href="#chang-8-5">8.5</a>).</td></tr>
+            <tr><td>Không thấy menu Zalo OA / nút “Gửi qua Zalo OA”</td><td>Máy chủ chưa khai báo khoá Zalo, hoặc bạn chưa được cấp quyền OA. Nhờ quản trị OA phân quyền, sau đó đăng xuất rồi đăng nhập lại (<a href="#chang-12-6">12.6</a>).</td></tr>
+            <tr><td>Gửi Zalo báo “ngoài khung 7 ngày” / “chưa quan tâm OA”</td><td>Phụ huynh lâu không tương tác hoặc đã bỏ quan tâm. Nhờ phụ huynh nhắn lại OA, bật ZNS dự phòng, hoặc gửi link thủ công (<a href="#chang-12-4">12.4</a>).</td></tr>
+            <tr><td>Phụ huynh gửi mã nhưng chưa liên kết</td><td>Kiểm tra đúng cú pháp <code>LK + mã 6 ký tự</code> và phụ huynh đã quan tâm OA. Nếu vẫn lỗi, liên kết thủ công trong Hộp thư (<a href="#chang-12-3">12.3</a>).</td></tr>
+            <tr><td>Giáo viên nghỉ việc, phụ huynh nhắn vào OA không ai trả lời</td><td>Quản trị OA vào tab <em>Phân quyền &amp; bàn giao</em> &rarr; <strong>Bàn giao</strong> hội thoại sang người mới (<a href="#chang-12-6">12.6</a>).</td></tr>
             <tr><td>Đổi giáo viên dạy thay cho 1 buổi</td><td><code>LMS</code> &rarr; <code>Vận hành</code> &rarr; <code>Giáo viên &amp; trợ giảng</code>, sửa đúng buổi đó (<a href="#chang-7-2">7.2</a>).</td></tr>
           </tbody>
         </table>

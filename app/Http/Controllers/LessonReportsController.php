@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Providers\UtilityServiceProvider as u;
+use App\Services\Zalo\ZaloService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -929,6 +930,137 @@ class LessonReportsController extends Controller
             foreach ($ranges as $r) if (!$r[2]) return [$r[0], $r[1]];
         }
         return [$ranges[0][0], $ranges[0][1]];
+    }
+
+    /* ======================= Gửi phụ huynh qua Zalo OA (chỉ khi đã cấu hình Zalo) ======================= */
+
+    /** Danh sách học sinh tuần + tài khoản Zalo đã liên kết + trạng thái gửi của phiếu này */
+    public function zaloRecipients(Request $request, $schedule_id)
+    {
+        if (!$this->tableReady()) return $this->notReady();
+        if (!ZaloService::enabled()) return response()->json((object)['status' => 0, 'message' => 'Chưa cấu hình Zalo OA', 'data' => null]);
+        $sch = $this->getSchedule($schedule_id);
+        if (!$sch) return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy buổi học hoặc bạn không có quyền', 'data' => null]);
+        $sch = $this->reportScheduleOf($sch);
+        $report = DB::selectOne("SELECT id, status FROM lesson_reports WHERE schedule_id = ?", [(int)$sch->schedule_id]);
+        $logs = [];
+        if ($report) {
+            foreach (DB::select("SELECT student_id, channel, status, error, created_at FROM zalo_messages
+                WHERE ref_type = 'lesson_report' AND ref_id = ? ORDER BY id", [(int)$report->id]) as $l) {
+                $sid = (int)$l->student_id;
+                // Ưu tiên lần gửi thành công gần nhất
+                if (!isset($logs[$sid]) || (int)$l->status === 1 || (int)$logs[$sid]->status !== 1) $logs[$sid] = $l;
+            }
+        }
+        $rows = [];
+        foreach ($this->weekStudents($sch->class_id, $this->weekSessions($sch->class_id, $sch->class_date)) as $sid => $st) {
+            $sp = ZaloService::studentParent($sid);
+            $rows[] = [
+                'student_id' => (int)$sid,
+                'name' => $st->name,
+                'parent_id' => $sp ? $sp->parent_id : null,
+                'phone' => $sp && $sp->phone ? ZaloService::maskPhone($sp->phone) : null,
+                'followers' => array_map(function ($f) {
+                    return ['id' => (int)$f->id, 'display_name' => $f->display_name, 'avatar' => $f->avatar];
+                }, ZaloService::followersOfStudent($sid)),
+                'last' => $logs[$sid] ?? null,
+            ];
+        }
+        usort($rows, function ($a, $b) { return strcmp((string)$a['name'], (string)$b['name']); });
+        $role = ZaloService::memberRole(Auth::user()->id);
+        return response()->json((object)['status' => 1, 'message' => '', 'data' => [
+            'connected' => ZaloService::connected(),
+            'can_send' => ZaloService::connected() && $role > 0,
+            'role' => $role,
+            'zns' => (bool)ZaloService::setting('zns_lesson_report_template_id'),
+            'oa' => ZaloService::oaInfo(),
+            'report_status' => $report ? (int)$report->status : null,
+            'students' => $rows,
+        ]]);
+    }
+
+    /** Gửi link nhận xét riêng từng học sinh qua OA (tin tư vấn); không gửi được → ZNS (nếu cấu hình) */
+    public function zaloSend(Request $request)
+    {
+        if (!$this->tableReady()) return $this->notReady();
+        if (!ZaloService::connected()) return response()->json((object)['status' => 0, 'message' => 'Chưa liên kết Zalo OA', 'data' => null]);
+        $userId = (int)Auth::user()->id;
+        if (!ZaloService::memberRole($userId)) {
+            return response()->json((object)['status' => 0, 'message' => 'Bạn chưa được phân quyền gửi tin Zalo OA – liên hệ quản trị OA', 'data' => null]);
+        }
+        $sch = $this->getSchedule($request->input('schedule_id'));
+        if (!$sch) return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy buổi học hoặc bạn không có quyền', 'data' => null]);
+        $sch = $this->reportScheduleOf($sch);
+        $report = DB::selectOne("SELECT * FROM lesson_reports WHERE schedule_id = ?", [(int)$sch->schedule_id]);
+        if (!$report || (int)$report->status < self::STATUS_DONE) {
+            return response()->json((object)['status' => 0, 'message' => 'Vui lòng đánh dấu hoàn thành phiếu trước khi gửi phụ huynh', 'data' => null]);
+        }
+        $tokens = $this->ensureStudentTokens($sch, $report->id);
+        $detail = $this->buildDetail($sch);
+        $s = $detail->session;
+        $only = array_filter(array_map('intval', (array)$request->input('student_ids', [])));
+        $resend = (bool)$request->input('resend');
+        $host = rtrim($request->getSchemeAndHttpHost(), '/');
+        $tpl = ZaloService::setting('lesson_report_message', ZaloService::DEFAULT_LESSON_MESSAGE);
+        $znsTpl = ZaloService::setting('zns_lesson_report_template_id');
+        $znsParams = ZaloService::setting('zns_lesson_report_params');
+        $sentBefore = [];
+        foreach (DB::select("SELECT DISTINCT student_id FROM zalo_messages WHERE ref_type = 'lesson_report' AND ref_id = ? AND status = 1", [(int)$report->id]) as $r) {
+            $sentBefore[(int)$r->student_id] = true;
+        }
+
+        $results = [];
+        $ok = 0;
+        foreach ($detail->students as $st) {
+            $sid = (int)$st->student_id;
+            if ($only && !in_array($sid, $only, true)) continue;
+            if (!$resend && isset($sentBefore[$sid])) {
+                $results[] = ['student_id' => $sid, 'name' => $st->name, 'status' => 'skipped', 'message' => 'Đã gửi trước đó'];
+                continue;
+            }
+            $token = $tokens[$sid] ?? null;
+            if (!$token) {
+                $results[] = ['student_id' => $sid, 'name' => $st->name, 'status' => 'failed', 'message' => 'Chưa có link riêng'];
+                continue;
+            }
+            $sp = ZaloService::studentParent($sid);
+            $vars = [
+                'student_name' => $st->name, 'parent_name' => $sp ? $sp->parent_name : '', 'class_name' => $s->cls_name,
+                'week_no' => $s->week_no, 'lesson_title' => $detail->report->lesson_title,
+                'date_range' => date('d/m', strtotime($s->week_start)) . ' – ' . date('d/m/Y', strtotime($s->week_end)),
+                'report_url' => $host . '/pages/lesson-report/' . $token, 'report_token' => $token,
+                'branch_name' => $s->branch_name, 'oa_name' => ZaloService::setting('oa_name', ''),
+            ];
+            $meta = ['ref_type' => 'lesson_report', 'ref_id' => (int)$report->id, 'student_id' => $sid, 'sent_by' => $userId];
+            $sent = false;
+            $errors = [];
+            foreach (ZaloService::followersOfStudent($sid) as $f) {
+                $r = ZaloService::sendText($f, ZaloService::render($tpl, $vars), $meta);
+                if ($r['ok']) {
+                    $sent = true;
+                    if (!$f->owner_user_id) DB::update("UPDATE zalo_followers SET owner_user_id = ? WHERE id = ? AND owner_user_id IS NULL", [$userId, $f->id]);
+                } else {
+                    $errors[] = $r['message'];
+                }
+            }
+            $channel = $sent ? 'oa' : null;
+            if (!$sent && $znsTpl && $sp && $sp->phone) {
+                $r = ZaloService::sendZns($sp->phone, $znsTpl, ZaloService::znsParams($znsParams, $vars), $meta);
+                if ($r['ok']) { $sent = true; $channel = 'zns'; } else $errors[] = 'ZNS: ' . $r['message'];
+            }
+            if ($sent) $ok++;
+            $results[] = [
+                'student_id' => $sid, 'name' => $st->name, 'status' => $sent ? 'sent' : ($errors ? 'failed' : 'no_recipient'), 'channel' => $channel,
+                'message' => $sent ? '' : ($errors ? implode('; ', array_unique($errors)) : 'Phụ huynh chưa liên kết Zalo OA' . ($znsTpl ? ' và không có SĐT' : '')),
+            ];
+        }
+        if ($ok && (int)$report->status < self::STATUS_SENT) {
+            DB::table('lesson_reports')->where('id', $report->id)->update(['status' => self::STATUS_SENT, 'sent_at' => date('Y-m-d H:i:s'), 'sent_by' => $userId, 'updated_at' => date('Y-m-d H:i:s')]);
+        }
+        $failed = count(array_filter($results, function ($r) { return $r['status'] !== 'sent' && $r['status'] !== 'skipped'; }));
+        return response()->json((object)['status' => 1, 'message' => "Đã gửi $ok phụ huynh qua Zalo" . ($failed ? " · $failed chưa gửi được" : ''), 'data' => [
+            'sent' => $ok, 'failed' => $failed, 'results' => $results, 'report_status' => $ok ? self::STATUS_SENT : (int)$report->status,
+        ]]);
     }
 
     /* ======================= Bản public cho phụ huynh ======================= */

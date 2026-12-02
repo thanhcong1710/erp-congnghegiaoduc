@@ -292,6 +292,28 @@ export default [
     ]
   },
   {
+    // Zalo OA: quyền giả zalo_oa / zalo_oa_admin chỉ có khi .env đã cấu hình Zalo + user được phân quyền OA
+    header: 'Zalo OA',
+    icon: 'MessageCircleIcon',
+    permission: 'zalo_oa',
+    items: [
+      {
+        url: '/zalo/inbox',
+        name: 'Hộp thư Zalo OA',
+        icon: 'MessageCircleIcon',
+        slug: 'zalo-inbox',
+        permission: 'zalo_oa',
+      },
+      {
+        url: '/zalo/settings',
+        name: 'Cấu hình & phân quyền OA',
+        icon: 'SettingsIcon',
+        slug: 'zalo-settings',
+        permission: 'zalo_oa_admin',
+      },
+    ]
+  },
+  {
     header: 'Cấu hình hệ thống',
     icon: 'PackageIcon',
     permission:'Config',

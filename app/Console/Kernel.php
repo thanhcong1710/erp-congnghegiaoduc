@@ -44,6 +44,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('processdata:command')->dailyAt('2:00'); 
         $schedule->command('jobsProcessLockParent:command')->cron('0 0 * * *');
         $schedule->command('autoWithdraw:command')->dailyAt('3:00'); 
+        // Zalo OA: tự bỏ qua khi chưa cấu hình .env / chưa liên kết OA
+        $schedule->command('zalo:refreshToken')->hourly()->withoutOverlapping();
     }
 
     /**

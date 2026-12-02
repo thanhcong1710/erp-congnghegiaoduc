@@ -12,4 +12,6 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
+// Xác thực tên miền với Zalo (file zalo_verifier<MÃ>.html) – chỉ khi .env có ZALO_SITE_VERIFICATION
+Route::get('/zalo_verifier{code}.html', 'Zalo\\ZaloWebhookController@siteVerification')->where('code', '[A-Za-z0-9_\\-]+');
 Route::get('/{any}', 'ApplicationController')->where('any', '^(?!api).*$');
