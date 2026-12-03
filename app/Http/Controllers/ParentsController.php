@@ -186,6 +186,9 @@ class ParentsController extends Controller
         // Tab kho bỏ giới hạn người quản lý; các tab khác giữ phạm vi
         $base_cond = $cond;
         $cond = ($type_search == 5 && !$own_only) ? $base_cond : $base_cond.$scope_cond;
+        // Số đếm tab: tab 0–4 luôn theo phạm vi, tab kho theo toàn trung tâm (trừ quyền chỉ thấy KH mình tạo)
+        $scoped_cond = $base_cond.$scope_cond;
+        $warehouse_cond = $own_only ? $scoped_cond : $base_cond;
 
         $total = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $tmp_cond");
         $list = u::query("SELECT p.name,p.id,p.mobile_1,p.status,p.next_care_date, (SELECT name FROM sources WHERE id=p.source_id) AS source_name,
@@ -223,12 +226,12 @@ class ParentsController extends Controller
         }
         $data = u::makingPagination($list, $total->total, $page, $limit);
 
-        $total_0 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond ");
-        $total_1 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_1 ");
-        $total_2 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_2 ");
-        $total_3 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_3 ");
-        $total_4 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_4 ");
-        $total_5 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $base_cond $cond_5 ");
+        $total_0 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond ");
+        $total_1 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_1 ");
+        $total_2 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_2 ");
+        $total_3 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_3 ");
+        $total_4 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_4 ");
+        $total_5 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $warehouse_cond $cond_5 ");
         $data->detail_total = (object)array(
             'total_0' => $total_0->total,
             'total_1' => $total_1->total,
@@ -353,6 +356,9 @@ class ParentsController extends Controller
         }
         $base_cond = $cond;
         $cond = ($type_search == 5 && !$own_only) ? $base_cond : $base_cond.$scope_cond;
+        // Số đếm tab: tab 0–4 luôn theo phạm vi, tab kho theo toàn trung tâm (trừ quyền chỉ thấy KH mình tạo)
+        $scoped_cond = $base_cond.$scope_cond;
+        $warehouse_cond = $own_only ? $scoped_cond : $base_cond;
 
         $total = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $tmp_cond");
         
@@ -482,12 +488,12 @@ class ParentsController extends Controller
 
         $data = u::makingPagination($list, $total->total, $page, $limit);
 
-        $total_0 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond ");
-        $total_1 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_1 ");
-        $total_2 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_2 ");
-        $total_3 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_3 ");
-        $total_4 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $cond_4 ");
-        $total_5 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $base_cond $cond_5 ");
+        $total_0 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond ");
+        $total_1 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_1 ");
+        $total_2 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_2 ");
+        $total_3 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_3 ");
+        $total_4 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $scoped_cond $cond_4 ");
+        $total_5 = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $warehouse_cond $cond_5 ");
         $data->detail_total = (object)array(
             'total_0' => $total_0->total,
             'total_1' => $total_1->total,
