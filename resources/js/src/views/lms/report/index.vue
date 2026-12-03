@@ -145,12 +145,27 @@
       <!-- BÁO CÁO 01 & 02: DOANH THU - TỔNG QUAN / DOANH THU - ĐỘI NHÓM         -->
       <!-- ===================================================================== -->
       <vx-card
-        v-if="activeReport === 'overview' || activeReport === 'team'"
+        v-if="isOverviewFamily"
         no-shadow
         class="report-body-card"
       >
         <!-- Bộ lọc Tổng quan / Đội nhóm -->
+        <div v-if="activeReport === 'overview_contracts' && contractBackTo" class="cd-drill-bar">
+          <button type="button" class="btn-back-list" @click="backFromContracts">
+            <i class="fa fa-arrow-left mr-1"></i> Quay lại {{ contractBackTo === 'team' ? 'Báo cáo 02' : 'Báo cáo 01' }}
+          </button>
+          <span>Đang xem hợp đồng của: <strong>{{ contractStaffName || 'Tất cả nhân viên' }}</strong></span>
+        </div>
         <div class="filter-grid-overview">
+          <div v-if="activeReport === 'overview_contracts'" class="filter-cell">
+            <input
+              v-model="contractKeyword"
+              type="text"
+              class="erp-control"
+              placeholder="Mã HĐ, học sinh, phụ huynh, SĐT, sản phẩm..."
+              @keyup.enter="onSearchOverview"
+            />
+          </div>
           <!-- Khoảng ngày lọc -->
           <div class="filter-cell">
             <date-picker
@@ -175,7 +190,7 @@
           </div>
 
           <!-- Trường lọc Đội Nhóm (Chỉ hiển thị ở Báo cáo 02 - Đội nhóm) -->
-          <div v-if="activeReport === 'team'" class="filter-cell">
+          <div v-if="activeReport === 'team' || activeReport === 'overview_contracts'" class="filter-cell">
             <select
               v-model="overviewFilters.team_leader_id"
               class="erp-control erp-control-highlight"
@@ -331,8 +346,84 @@
           </div>
         </div>
 
+        <!-- Bảng dữ liệu Báo cáo 01B: chi tiết hợp đồng -->
+        <template v-if="activeReport === 'overview_contracts'">
+          <div class="cd-summary">
+            <div class="cd-card"><div class="cd-card-label">Số hợp đồng</div><div class="cd-card-value">{{ formatNumber(contractSummary.contract_count) }}</div></div>
+            <div class="cd-card"><div class="cd-card-label">Doanh số tạm tính</div><div class="cd-card-value">{{ formatNumber(contractSummary.provisional_revenue) }}</div></div>
+            <div class="cd-card"><div class="cd-card-label">Doanh số thực thu</div><div class="cd-card-value text-success">{{ formatNumber(contractSummary.actual_revenue) }}</div></div>
+            <div class="cd-card"><div class="cd-card-label">Tổng nợ cần thu</div><div class="cd-card-value text-danger">{{ formatNumber(contractSummary.debt_amount) }}</div></div>
+          </div>
+          <div class="report-table-container">
+            <table class="report-dark-header-table">
+              <thead>
+                <tr>
+                  <th class="col-stt">STT</th>
+                  <th>Mã HĐ</th>
+                  <th>Ngày tạo</th>
+                  <th>Loại</th>
+                  <th>Học sinh</th>
+                  <th>Phụ huynh</th>
+                  <th>Sản phẩm / Gói phí</th>
+                  <th>Cơ sở</th>
+                  <th>Nhân viên Sale</th>
+                  <th class="col-num">Tạm tính</th>
+                  <th class="col-num">Thực thu</th>
+                  <th class="col-num">Còn nợ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="loading">
+                  <td colspan="12" class="td-empty"><i class="fa fa-spinner fa-spin mr-2"></i> Đang tải dữ liệu báo cáo...</td>
+                </tr>
+                <tr v-else-if="contractRows.length === 0">
+                  <td colspan="12" class="td-empty">Không có hợp đồng phù hợp với bộ lọc đã chọn.</td>
+                </tr>
+                <tr v-else v-for="(c, i) in contractRows" :key="c.contract_id + '-' + c.staff_id">
+                  <td class="col-stt">{{ i + 1 + (pagination.cpage - 1) * pagination.limit }}</td>
+                  <td class="cd-nowrap">
+                    <router-link :to="`/lms/contracts/${c.contract_id}/detail`" target="_blank" class="drill-link">
+                      {{ c.code || ('#' + c.contract_id) }}
+                    </router-link>
+                  </td>
+                  <td class="cd-nowrap">{{ formatDateVi(c.created_at) }}</td>
+                  <td class="cd-nowrap">
+                    <span class="cd-badge" :class="{ 'cd-badge-new': c.type_label === 'Mới', 'cd-badge-renew': c.type_label === 'Tái tục', 'cd-badge-trial': c.type_label === 'Học thử' }">{{ c.type_label }}</span>
+                  </td>
+                  <td>
+                    <div class="font-semibold">{{ c.student_name || '-' }}</div>
+                    <div v-if="c.lms_code" class="cd-sub">{{ c.lms_code }}</div>
+                  </td>
+                  <td>
+                    <router-link v-if="c.parent_id" :to="`/crm/parent/${c.parent_id}/detail`" target="_blank" class="drill-link">{{ c.parent_name || '-' }}</router-link>
+                    <span v-else>-</span>
+                    <div v-if="c.parent_mobile" class="cd-sub">{{ c.parent_mobile }}</div>
+                  </td>
+                  <td>
+                    <div>{{ c.product_name || '-' }}</div>
+                    <div v-if="c.tuition_fee_name" class="cd-sub">{{ c.tuition_fee_name }}</div>
+                  </td>
+                  <td class="cd-nowrap cd-branch">{{ c.branch_name || '-' }}</td>
+                  <td class="cd-nowrap">{{ c.staff_name || '-' }}</td>
+                  <td class="col-num">{{ formatNumber(c.must_charge) }}</td>
+                  <td class="col-num text-success">{{ formatNumber(c.actual_charged) }}</td>
+                  <td class="col-num" :class="{ 'text-danger': c.debt_amount > 0 }">{{ formatNumber(c.debt_amount) }}</td>
+                </tr>
+              </tbody>
+              <tfoot v-if="contractRows.length > 0">
+                <tr class="summary-total-row">
+                  <td colspan="9" class="col-staff font-bold">Tổng ({{ formatNumber(contractSummary.contract_count) }} hợp đồng)</td>
+                  <td class="col-num font-bold">{{ formatNumber(contractSummary.provisional_revenue) }}</td>
+                  <td class="col-num font-bold">{{ formatNumber(contractSummary.actual_revenue) }}</td>
+                  <td class="col-num font-bold">{{ formatNumber(contractSummary.debt_amount) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </template>
+
         <!-- Bảng dữ liệu Báo cáo 01 / 02 -->
-        <div class="report-table-container">
+        <div v-else class="report-table-container">
           <table class="report-dark-header-table">
             <thead>
               <tr>
@@ -371,15 +462,24 @@
                 </td>
                 <td class="col-num font-semibold">{{ formatNumber(row.data_count) }}</td>
                 <td class="col-num font-semibold">
-                  <span v-if="row.contract_count > 0">
+                  <a v-if="row.contract_count > 0" class="drill-link" title="Xem chi tiết hợp đồng" @click="goContractReport(row)">
                     {{ formatNumber(row.contract_count) }} ({{ formatPercent(row.conversion_rate) }}%)
-                  </span>
+                  </a>
                   <span v-else>0</span>
                 </td>
-                <td class="col-num font-semibold">{{ formatNumber(row.provisional_revenue) }}</td>
-                <td class="col-num font-semibold">{{ formatNumber(row.actual_revenue) }}</td>
+                <td class="col-num font-semibold">
+                  <a v-if="row.contract_count > 0" class="drill-link" @click="goContractReport(row)">{{ formatNumber(row.provisional_revenue) }}</a>
+                  <span v-else>{{ formatNumber(row.provisional_revenue) }}</span>
+                </td>
+                <td class="col-num font-semibold">
+                  <a v-if="row.contract_count > 0" class="drill-link" @click="goContractReport(row)">{{ formatNumber(row.actual_revenue) }}</a>
+                  <span v-else>{{ formatNumber(row.actual_revenue) }}</span>
+                </td>
                 <td class="col-num font-semibold">{{ formatNumber(row.revenue_per_data) }}</td>
-                <td class="col-num font-semibold">{{ formatNumber(row.debt_amount) }}</td>
+                <td class="col-num font-semibold">
+                  <a v-if="row.contract_count > 0" class="drill-link" @click="goContractReport(row)">{{ formatNumber(row.debt_amount) }}</a>
+                  <span v-else>{{ formatNumber(row.debt_amount) }}</span>
+                </td>
 
                 <!-- 3 cột cuối của Báo cáo Đội nhóm -->
                 <td v-if="activeReport === 'team'" class="col-num font-semibold text-primary">
@@ -400,9 +500,9 @@
                 <td colspan="2" class="col-staff font-bold">Tổng</td>
                 <td class="col-num font-bold">{{ formatNumber(overviewData.summary.data_count) }}</td>
                 <td class="col-num font-bold">
-                  <span v-if="overviewData.summary.contract_count > 0">
+                  <a v-if="overviewData.summary.contract_count > 0" class="drill-link" title="Xem chi tiết toàn bộ hợp đồng" @click="goContractReport(null)">
                     {{ formatNumber(overviewData.summary.contract_count) }} ({{ formatPercent(overviewData.summary.conversion_rate) }}%)
-                  </span>
+                  </a>
                   <span v-else>0</span>
                 </td>
                 <td class="col-num font-bold">{{ formatNumber(overviewData.summary.provisional_revenue) }}</td>
@@ -903,6 +1003,7 @@
         </div>
       </div>
     </div>
+
   </div>
 </template>
 
@@ -912,7 +1013,7 @@ import axios from '../../../http/axios.js'
 import u from '../../../until/helper.js'
 import RoleReport from './RoleReport.vue'
 
-const SALE_REPORT_CODES = ['overview', 'team', 'business_source', 'business_product']
+const SALE_REPORT_CODES = ['overview', 'overview_contracts', 'team', 'business_source', 'business_product']
 
 export default {
   name: 'LmsUnifiedReports',
@@ -936,6 +1037,13 @@ export default {
       loading: false,
       savingKpi: false,
       showKpiModal: false,
+      // Báo cáo 01B – Chi tiết hợp đồng
+      contractKeyword: '',
+      contractRows: [],
+      contractSummary: { contract_count: 0, provisional_revenue: 0, actual_revenue: 0, debt_amount: 0 },
+      contractBackTo: null, // 'overview' | 'team' khi mở từ báo cáo 01/02
+      contractStaffName: '',
+      contractPrevOwnerId: 0,
       defaultStartDate: firstDayOfMonth,
       defaultEndDate: todayStr,
       datepickerLang: {
@@ -1077,6 +1185,9 @@ export default {
     }
   },
   computed: {
+    isOverviewFamily() {
+      return ['overview', 'team', 'overview_contracts'].indexOf(this.activeReport) !== -1
+    },
     reportCatalog() {
       return this.catalogGroups.reduce((acc, g) => acc.concat(g.reports), [])
     },
@@ -1181,7 +1292,10 @@ export default {
       this.activeReport = reportCode
       if (SALE_REPORT_CODES.indexOf(reportCode) === -1) return
       this.pagination.cpage = 1
-      if (reportCode === 'overview') {
+      if (reportCode === 'overview_contracts') {
+        this.contractBackTo = null
+        this.fetchContractReport()
+      } else if (reportCode === 'overview') {
         if (this.filterMeta.scope === 'all') {
           this.overviewFilters.team_leader_id = 0
         }
@@ -1202,7 +1316,9 @@ export default {
 
     changePage() {
       if (this.pagination.init) {
-        if (this.activeReport === 'overview' || this.activeReport === 'team') {
+        if (this.activeReport === 'overview_contracts') {
+          this.fetchContractReport()
+        } else if (this.activeReport === 'overview' || this.activeReport === 'team') {
           this.fetchOverviewReport()
         } else {
           this.fetchBusinessReport()
@@ -1214,7 +1330,9 @@ export default {
     changePageLimit(limit) {
       this.pagination.cpage = 1
       this.pagination.limit = limit
-      if (this.activeReport === 'overview' || this.activeReport === 'team') {
+      if (this.activeReport === 'overview_contracts') {
+        this.fetchContractReport()
+      } else if (this.activeReport === 'overview' || this.activeReport === 'team') {
         this.fetchOverviewReport()
       } else {
         this.fetchBusinessReport()
@@ -1223,6 +1341,12 @@ export default {
 
     onSearchOverview() {
       this.pagination.cpage = 1
+      if (this.activeReport === 'overview_contracts') {
+        const s = this.filterMeta.sales.find(x => Number(x.id) === Number(this.overviewFilters.owner_id))
+        this.contractStaffName = s ? (s.full_name || s.display_name) : ''
+        this.fetchContractReport()
+        return
+      }
       this.fetchOverviewReport()
     },
 
@@ -1247,23 +1371,80 @@ export default {
       return [u.dateToString(range[0]) || '', u.dateToString(range[1]) || '']
     },
 
+    buildOverviewPayload() {
+      const { dateRange, invoiceDateRange, ...restFilters } = this.overviewFilters
+      const [startDate, endDate] = this.extractDateRange(dateRange)
+      const [invoiceStartDate, invoiceEndDate] = this.extractDateRange(invoiceDateRange)
+      const payload = {
+        ...restFilters,
+        start_date: startDate,
+        end_date: endDate,
+        invoice_start_date: invoiceStartDate,
+        invoice_end_date: invoiceEndDate
+      }
+      if (this.activeReport === 'overview' && this.filterMeta.scope === 'all') {
+        payload.team_leader_id = 0
+      }
+      return payload
+    },
+
+    // Bấm số liệu ở Báo cáo 01/02 → chuyển sang Báo cáo 01B, giữ nguyên bộ lọc, lọc theo nhân viên của dòng
+    goContractReport(row) {
+      if (!this.reportCatalog.some(r => r.code === 'overview_contracts')) return
+      this.contractBackTo = this.activeReport
+      this.contractPrevOwnerId = this.overviewFilters.owner_id
+      if (row) this.overviewFilters.owner_id = row.user_id
+      this.contractStaffName = row ? row.full_name : ''
+      this.contractKeyword = ''
+      this.activeReport = 'overview_contracts'
+      this.pagination.cpage = 1
+      this.fetchContractReport()
+    },
+
+    backFromContracts() {
+      const back = this.contractBackTo || 'overview'
+      this.overviewFilters.owner_id = this.contractPrevOwnerId
+      this.contractBackTo = null
+      this.activeReport = back
+      this.pagination.cpage = 1
+      this.fetchOverviewReport()
+    },
+
+    async fetchContractReport(limit) {
+      const isExport = limit === 0
+      if (!isExport) this.loading = true
+      try {
+        const res = await axios.p('/api/lms/reports/overview-contracts', {
+          ...this.buildOverviewPayload(),
+          keyword: this.contractKeyword,
+          pagination: isExport ? { cpage: 1, limit: 0 } : this.pagination
+        })
+        if (!(res && res.data && res.data.status === 1)) return null
+        const d = res.data.data
+        if (isExport) return d.rows || []
+        this.contractRows = d.rows || []
+        this.contractSummary = d.summary || this.contractSummary
+        this.pagination = d.pagination
+          ? { ...this.pagination, ...d.pagination, init: 1 }
+          : { ...this.pagination, total: 0, init: 1 }
+      } catch (e) {
+        console.error('Lỗi tải báo cáo chi tiết hợp đồng:', e)
+      } finally {
+        if (!isExport) this.loading = false
+      }
+      return null
+    },
+
+    formatDateVi(v) {
+      if (!v) return '-'
+      const d = String(v).slice(0, 10).split('-')
+      return d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : v
+    },
+
     async fetchOverviewReport() {
       this.loading = true
       try {
-        const { dateRange, invoiceDateRange, ...restFilters } = this.overviewFilters
-        const [startDate, endDate] = this.extractDateRange(dateRange)
-        const [invoiceStartDate, invoiceEndDate] = this.extractDateRange(invoiceDateRange)
-        const payload = {
-          ...restFilters,
-          start_date: startDate,
-          end_date: endDate,
-          invoice_start_date: invoiceStartDate,
-          invoice_end_date: invoiceEndDate,
-          pagination: this.pagination
-        }
-        if (this.activeReport === 'overview' && this.filterMeta.scope === 'all') {
-          payload.team_leader_id = 0
-        }
+        const payload = { ...this.buildOverviewPayload(), pagination: this.pagination }
         const res = await axios.p('/api/lms/reports/overview', payload)
         if (res && res.data && res.data.status === 1) {
           this.overviewData = res.data.data
@@ -1404,6 +1585,8 @@ export default {
             this.fetchBusinessReport()
           } else if (this.activeReport === 'overview' || this.activeReport === 'team') {
             this.fetchOverviewReport()
+          } else if (this.activeReport === 'overview_contracts') {
+            this.fetchContractReport()
           }
         }
       } catch (e) {
@@ -1432,12 +1615,19 @@ export default {
       return 'kpi-badge-neutral'
     },
 
-    exportCurrentReportCsv() {
+    async exportCurrentReportCsv() {
       let headers = []
       let rows = []
       let filename = `bao-cao-${this.activeReport}-${new Date().toISOString().slice(0, 10)}.csv`
 
-      if (this.activeReport === 'overview' || this.activeReport === 'team') {
+      if (this.activeReport === 'overview_contracts') {
+        const all = (await this.fetchContractReport(0)) || []
+        headers = ['STT', 'Mã HĐ', 'Ngày tạo', 'Loại', 'Học sinh', 'Mã HS', 'Phụ huynh', 'SĐT phụ huynh', 'Sản phẩm', 'Gói phí', 'Cơ sở', 'Nhân viên Sale', 'Tạm tính', 'Thực thu', 'Còn nợ']
+        all.forEach((c, idx) => {
+          rows.push([idx + 1, c.code, this.formatDateVi(c.created_at), c.type_label, c.student_name, c.lms_code, c.parent_name, c.parent_mobile,
+            c.product_name, c.tuition_fee_name, c.branch_name, c.staff_name, c.must_charge, c.actual_charged, c.debt_amount])
+        })
+      } else if (this.activeReport === 'overview' || this.activeReport === 'team') {
         headers = [
           'STT',
           'Họ tên nhân viên',
@@ -2296,4 +2486,24 @@ export default {
   border-top: 1px solid #e2e8f0;
   background: #f8fafc;
 }
+.drill-link {
+  color: #7367f0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.drill-link:hover { color: #5e50ee; text-decoration: underline; }
+.cd-drill-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; font-size: 14px; }
+.cd-branch { min-width: 240px; }
+.cd-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.cd-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; background: #f8fafc; }
+.cd-card-label { font-size: 13px; color: #64748b; }
+.cd-card-value { font-size: 18px; font-weight: 700; color: #1e293b; }
+.cd-sub { font-size: 13px; color: #64748b; }
+.cd-nowrap { white-space: nowrap !important; }
+.cd-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap !important; }
+.cd-badge-new { background: #dcfce7; color: #15803d; }
+.cd-badge-renew { background: #dbeafe; color: #1d4ed8; }
+.cd-badge-trial { background: #fef3c7; color: #b45309; }
+@media (max-width: 768px) { .cd-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

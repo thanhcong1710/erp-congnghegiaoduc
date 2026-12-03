@@ -43,6 +43,12 @@ class ReportAccess
             'description' => 'Thống kê tổng quan theo từng nhân viên: Lượng data, Hợp đồng (%), Doanh số tạm tính, Doanh số thực thu, Thực thu/data và Tổng nợ cần thu.',
             'roles' => [self::ROLE_CEO, self::ROLE_EC, self::ROLE_EC_LEADER],
         ],
+        'overview_contracts' => [
+            'number' => '01B', 'group' => 'sale', 'tag' => 'Chi tiết HĐ', 'tag_class' => 'tag-blue',
+            'title' => 'BÁO CÁO DOANH THU - CHI TIẾT HỢP ĐỒNG',
+            'description' => 'Danh sách từng hợp đồng cấu thành số liệu Báo cáo 01/02 (cùng bộ lọc): mã HĐ, học sinh, phụ huynh, sản phẩm, Sale, doanh số tạm tính, thực thu, còn nợ. Bấm số liệu ở Báo cáo 01/02 để mở nhanh.',
+            'roles' => [self::ROLE_CEO, self::ROLE_EC, self::ROLE_EC_LEADER],
+        ],
         'team' => [
             'number' => '02', 'group' => 'sale', 'tag' => 'Đội nhóm & KPI', 'tag_class' => 'tag-emerald',
             'title' => 'BÁO CÁO DOANH THU - ĐỘI NHÓM (TEAM SALE)',

@@ -1498,10 +1498,111 @@ class ReportsController extends Controller
     /**
      * Báo cáo Tổng quan (Tab 1) & Báo cáo Đội nhóm (Tab 2)
      */
-    public function overviewReport(Request $request)
+    /**
+     * Báo cáo 01B – Chi tiết hợp đồng: dùng đúng bộ lọc của overviewReport (Báo cáo 01/02)
+     * để số liệu khớp; thêm staff_id (0 = tất cả), keyword, phân trang (pagination.limit = 0 → lấy hết, dùng cho export).
+     */
+    public function overviewContracts(Request $request)
+    {
+        return $this->overviewReport($request, true);
+    }
+
+    private function overviewContractRows(Request $request, $contractCond, $ownerExpr, $actualRevenueExpr, $staffList)
+    {
+        $staffId = (int)$request->input('staff_id', 0);
+        $having = $staffId > 0 ? " HAVING staff_id = $staffId " : "";
+        $rows = u::query("SELECT
+                c.id AS contract_id,
+                MAX(c.code) AS code,
+                MAX(c.type) AS type,
+                MAX(c.count_recharge) AS count_recharge,
+                MAX(c.status) AS status,
+                MAX(c.created_at) AS created_at,
+                MAX(c.start_date) AS start_date,
+                MAX(c.student_id) AS student_id,
+                MAX(s.name) AS student_name,
+                MAX(s.lms_code) AS lms_code,
+                MAX(cp.id) AS parent_id,
+                MAX(cp.name) AS parent_name,
+                MAX(cp.mobile_1) AS parent_mobile,
+                MAX(pr.name) AS product_name,
+                MAX(tf.name) AS tuition_fee_name,
+                MAX(br.name) AS branch_name,
+                ($ownerExpr) AS staff_id,
+                MAX(COALESCE(c.must_charge, 0)) AS must_charge,
+                MAX(COALESCE($actualRevenueExpr, 0)) AS actual_charged,
+                MAX(COALESCE(c.debt_amount, 0)) AS debt_amount
+            FROM contracts AS c
+            LEFT JOIN students AS s ON s.id = c.student_id
+            LEFT JOIN term_student_user AS tsu ON tsu.student_id = c.student_id
+            LEFT JOIN crm_students AS cs ON cs.lms_id = c.student_id
+            LEFT JOIN crm_parents AS cp ON cp.id = cs.parent_id
+            LEFT JOIN products AS pr ON pr.id = c.product_id
+            LEFT JOIN tuition_fee AS tf ON tf.id = c.tuition_fee_id
+            LEFT JOIN branches AS br ON br.id = c.branch_id
+            WHERE $contractCond
+            GROUP BY c.id, staff_id
+            $having
+            ORDER BY created_at DESC, c.id DESC");
+
+        $staffNames = [];
+        foreach ($staffList as $st) {
+            $staffNames[(int)$st->id] = $st->full_name;
+        }
+        $keyword = mb_strtolower(trim((string)$request->input('keyword', '')));
+        $sum = ['contract_count' => 0, 'provisional_revenue' => 0, 'actual_revenue' => 0, 'debt_amount' => 0];
+        $out = [];
+        foreach ($rows as $r) {
+            if ($keyword !== '') {
+                $hay = mb_strtolower(implode(' ', [$r->code, $r->student_name, $r->lms_code, $r->parent_name, $r->parent_mobile, $r->product_name, $r->tuition_fee_name]));
+                if (mb_strpos($hay, $keyword) === false) continue;
+            }
+            $type = (int)$r->type;
+            $typeLabel = $type === 0 ? 'Học thử' : ((int)$r->count_recharge > 0 ? 'Tái tục' : 'Mới');
+            $out[] = [
+                'contract_id' => (int)$r->contract_id,
+                'code' => $r->code,
+                'type_label' => $typeLabel,
+                'created_at' => $r->created_at,
+                'start_date' => $r->start_date,
+                'student_id' => (int)$r->student_id,
+                'student_name' => $r->student_name,
+                'lms_code' => $r->lms_code,
+                'parent_id' => (int)$r->parent_id,
+                'parent_name' => $r->parent_name,
+                'parent_mobile' => $r->parent_mobile,
+                'product_name' => $r->product_name,
+                'tuition_fee_name' => $r->tuition_fee_name,
+                'branch_name' => $r->branch_name,
+                'staff_id' => (int)$r->staff_id,
+                'staff_name' => isset($staffNames[(int)$r->staff_id]) ? $staffNames[(int)$r->staff_id] : '',
+                'must_charge' => (float)$r->must_charge,
+                'actual_charged' => (float)$r->actual_charged,
+                'debt_amount' => (float)$r->debt_amount,
+            ];
+            $sum['contract_count']++;
+            $sum['provisional_revenue'] += (float)$r->must_charge;
+            $sum['actual_revenue'] += (float)$r->actual_charged;
+            $sum['debt_amount'] += (float)$r->debt_amount;
+        }
+        $pg = (object)$request->input('pagination', []);
+        $cpage = isset($pg->cpage) && (int)$pg->cpage > 0 ? (int)$pg->cpage : 1;
+        $limit = isset($pg->limit) ? (int)$pg->limit : 20;
+        $total = count($out);
+        if ($limit > 0) {
+            $paged = array_slice($out, ($cpage - 1) * $limit, $limit);
+            $paging = u::makingPagination($paged, $total, $cpage, $limit)->paging;
+        } else {
+            $paged = $out;
+            $paging = null;
+        }
+        return response()->json(['status' => 1, 'data' => ['rows' => $paged, 'summary' => $sum, 'pagination' => $paging]]);
+    }
+
+    public function overviewReport(Request $request, $detailMode = false)
     {
         $user = Auth::user();
-        if (!ReportAccess::canAny((int)$user->id, ['overview', 'team'])) {
+        if (!ReportAccess::canAny((int)$user->id, $detailMode ? ['overview', 'team', 'overview_contracts'] : ['overview', 'team'])) {
             return response()->json(['status' => 0, 'message' => 'Bạn không có quyền xem báo cáo này.'], 403);
         }
         $scope = $user->getReportScope();
@@ -1586,6 +1687,9 @@ class ReportsController extends Controller
                    OR EXISTS (SELECT 1 FROM contracts ct WHERE (ct.ec_id = u.id OR ct.creator_id = u.id) AND ct.status > 0))
             ORDER BY u.id ASC");
 
+        if (empty($staffList) && $detailMode) {
+            return response()->json(['status' => 1, 'data' => ['rows' => [], 'summary' => ['contract_count' => 0, 'provisional_revenue' => 0, 'actual_revenue' => 0, 'debt_amount' => 0], 'pagination' => null]]);
+        }
         if (empty($staffList)) {
             return response()->json([
                 'status' => 1,
@@ -1720,6 +1824,11 @@ class ReportsController extends Controller
             }
             $contractCond .= " AND EXISTS (SELECT 1 FROM payments p_inv WHERE $payCond) ";
             $actualRevenueExpr = "COALESCE((SELECT SUM(p_inv.amount) FROM payments p_inv WHERE $payCond), 0)";
+        }
+
+        // Chế độ xem chi tiết: trả danh sách hợp đồng cấu thành số liệu báo cáo (cùng bộ lọc)
+        if ($detailMode) {
+            return $this->overviewContractRows($request, $contractCond, $ownerExpr, $actualRevenueExpr, $staffList);
         }
 
         $contractRows = u::query("SELECT

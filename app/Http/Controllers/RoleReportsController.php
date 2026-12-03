@@ -75,7 +75,7 @@ class RoleReportsController extends Controller
     {
         $code = (string)$request->input('code');
         $uid = (int)Auth::user()->id;
-        if (!isset(RA::CATALOG[$code]) || in_array($code, ['overview', 'team', 'business_source', 'business_product'], true)) {
+        if (!isset(RA::CATALOG[$code]) || in_array($code, ['overview', 'overview_contracts', 'team', 'business_source', 'business_product'], true)) {
             return response()->json((object)['status' => 0, 'message' => 'Báo cáo không tồn tại', 'data' => null]);
         }
         if (!RA::can($uid, $code)) {
