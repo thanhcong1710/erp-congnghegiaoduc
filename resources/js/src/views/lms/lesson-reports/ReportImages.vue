@@ -9,7 +9,7 @@
         <i class="fa-solid fa-photo-film"></i>{{ uploading.active ? `Đang tải ${uploading.done + 1}/${uploading.total} (${progressPct}%)...` : 'Thêm ảnh / video' }}
       </button>
       <input ref="file" type="file" accept="image/*,video/*" multiple class="lri-hidden" @change="onPick" />
-      <span class="lri-hint">Chọn được nhiều ảnh/video. Ảnh tự nén ≤ {{ maxSide }}px; video ≤ {{ maxVideoMb }}MB, server tự nén ≤ 1280px · {{ images.length }}/{{ maxImages }} (tối đa {{ maxVideos }} video)</span>
+      <span class="lri-hint">Chọn được nhiều ảnh/video. Ảnh tự nén ≤ {{ maxSide }}px; video ≤ {{ maxVideoMb }}MB (giữ nguyên chất lượng) · {{ images.length }}/{{ maxImages }} (tối đa {{ maxVideos }} video)</span>
     </div>
 
     <div class="lri-drop" :class="{ over: dragOver }" @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="onDrop">

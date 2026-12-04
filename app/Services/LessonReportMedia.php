@@ -8,15 +8,18 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Video buổi học (lesson_report_images.media_type = 'video').
- * - Server có ffmpeg → nén H.264/AAC, cạnh dài ≤ VIDEO_MAX_SIDE, faststart (xem được khi đang tải) + tạo ảnh bìa.
- * - Không có ffmpeg → giữ nguyên file gốc.
- * Chạy nền: php artisan lessonReports:processVideo {id}
+ * - Mặc định KHÔNG nén video (giữ nguyên file gốc); ảnh bìa do trình duyệt tạo, thiếu thì server cắt 1 khung bằng ffmpeg.
+ * - Nén thủ công khi cần (H.264 ≤ VIDEO_MAX_SIDE, faststart): php artisan lessonReports:processVideo {id}
  */
 class LessonReportMedia
 {
     const VIDEO_MAX_SIDE = 1280;
     const VIDEO_CRF = 28;
     const VIDEO_AUDIO_BITRATE = '96k';
+    /** superfast: nhanh hơn veryfast ~1.5–2 lần, file lớn hơn chút (bù bằng CRF) */
+    const VIDEO_PRESET = 'superfast';
+    /** Video H.264 có bitrate ≤ mức này thì giữ nguyên luồng hình (không nén lại) */
+    const COPY_MAX_BITRATE = 4000000;
 
     private static $bin = [];
 
@@ -60,6 +63,48 @@ class LessonReportMedia
         return [(int)$st['width'], (int)$st['height'], isset($json['format']['duration']) ? (int)round($json['format']['duration']) : null];
     }
 
+    /** Thông tin chi tiết để chọn cách xử lý: codec, fps, bitrate, codec âm thanh */
+    public static function probeDetail($file)
+    {
+        $ffprobe = self::bin('ffprobe');
+        if (!$ffprobe) return null;
+        $cmd = $ffprobe . ' -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,pix_fmt:format=duration,bit_rate,format_name -of json ' . escapeshellarg($file) . ' 2>/dev/null';
+        $json = json_decode((string)@shell_exec($cmd), true);
+        if (!$json) return null;
+        $v = null; $a = null;
+        foreach ($json['streams'] ?? [] as $st) {
+            if (($st['codec_type'] ?? '') === 'video' && !$v) $v = $st;
+            if (($st['codec_type'] ?? '') === 'audio' && !$a) $a = $st;
+        }
+        if (!$v) return null;
+        $fps = 0;
+        if (!empty($v['avg_frame_rate']) && strpos($v['avg_frame_rate'], '/') !== false) {
+            list($n, $d) = explode('/', $v['avg_frame_rate']);
+            $fps = (int)$d ? $n / $d : 0;
+        }
+        return [
+            'vcodec' => $v['codec_name'] ?? '', 'pix_fmt' => $v['pix_fmt'] ?? '', 'width' => (int)($v['width'] ?? 0), 'height' => (int)($v['height'] ?? 0),
+            'fps' => $fps, 'acodec' => $a['codec_name'] ?? null, 'bitrate' => (int)($json['format']['bit_rate'] ?? 0),
+            'duration' => (float)($json['format']['duration'] ?? 0),
+        ];
+    }
+
+    /**
+     * Tạo ảnh bìa từ 1 khung hình (giây 1, video quá ngắn thì khung đầu), ≤ 640px. Chỉ cắt 1 khung → nhanh.
+     * Dùng khi trình duyệt không tự tạo được ảnh bìa (vd video HEVC trên Chrome).
+     */
+    public static function makePoster($video, $poster)
+    {
+        $ff = self::bin('ffmpeg');
+        if (!$ff) return false;
+        foreach (['1', '0'] as $ss) {
+            @shell_exec($ff . ' -y -v error -ss ' . $ss . ' -i ' . escapeshellarg($video)
+                . ' -frames:v 1 -vf ' . escapeshellarg("scale='if(gt(iw,ih),min(640,iw),-2)':'if(gt(iw,ih),-2,min(640,ih))'") . ' -q:v 5 ' . escapeshellarg($poster) . ' 2>/dev/null');
+            if (is_file($poster) && filesize($poster) > 0) return true;
+        }
+        return false;
+    }
+
     /** Chạy nén video ở tiến trình nền (không chặn request upload) */
     public static function dispatch($id)
     {
@@ -91,19 +136,41 @@ class LessonReportMedia
         $tmp = $dir . '/' . $base . '_tmp.mp4';
         $poster = $dir . '/' . $base . '_poster.jpg';
         $max = self::VIDEO_MAX_SIDE;
-        // Thu cạnh dài về ≤ $max, giữ tỉ lệ, kích thước chẵn (yêu cầu của H.264)
-        $scale = "scale='if(gt(iw,ih),min($max,iw),-2)':'if(gt(iw,ih),-2,min($max,ih))'";
-        $cmd = self::bin('ffmpeg') . ' -y -v error -i ' . escapeshellarg($src)
-            . ' -vf ' . escapeshellarg($scale) . ' -c:v libx264 -preset veryfast -crf ' . self::VIDEO_CRF . ' -pix_fmt yuv420p'
-            . ' -c:a aac -b:a ' . self::VIDEO_AUDIO_BITRATE . ' -ac 2 -movflags +faststart ' . escapeshellarg($tmp) . ' 2>&1';
+        $ff = self::bin('ffmpeg');
+        $d = self::probeDetail($src);
+
+        // Chỉ 1 video được nén tại 1 thời điểm (server ít CPU) → các video sau xếp hàng
+        $lock = @fopen(storage_path('app/lesson_report_video.lock'), 'c');
+        if ($lock) flock($lock, LOCK_EX);
+
+        // Video đã chuẩn (H.264 8-bit, ≤ $max px, ≤ 31 fps, bitrate vừa phải, âm thanh AAC/không có)
+        // → không mã hoá lại, chỉ đóng gói lại MP4 + faststart: xong trong vài giây
+        $copyOk = $d && $d['vcodec'] === 'h264' && $d['pix_fmt'] === 'yuv420p'
+            && max($d['width'], $d['height']) <= $max && $d['fps'] <= 31
+            && ($d['bitrate'] === 0 || $d['bitrate'] <= self::COPY_MAX_BITRATE)
+            && in_array($d['acodec'], [null, 'aac'], true);
+        if ($copyOk) {
+            $cmd = $ff . ' -y -v error -i ' . escapeshellarg($src) . ' -map 0:v:0 -map 0:a:0? -c copy -movflags +faststart ' . escapeshellarg($tmp) . ' 2>&1';
+        } else {
+            // Thu cạnh dài về ≤ $max, giữ tỉ lệ, kích thước chẵn (yêu cầu của H.264); > 30fps (iPhone 60fps) → 30fps
+            $vf = "scale='if(gt(iw,ih),min($max,iw),-2)':'if(gt(iw,ih),-2,min($max,ih))'";
+            if ($d && $d['fps'] > 31) $vf .= ',fps=30';
+            $cmd = $ff . ' -y -v error -i ' . escapeshellarg($src) . ' -map 0:v:0 -map 0:a:0?'
+                . ' -vf ' . escapeshellarg($vf) . ' -c:v libx264 -preset ' . self::VIDEO_PRESET . ' -crf ' . self::VIDEO_CRF
+                . ' -pix_fmt yuv420p -threads 0 -c:a aac -b:a ' . self::VIDEO_AUDIO_BITRATE . ' -ac 2 -movflags +faststart ' . escapeshellarg($tmp) . ' 2>&1';
+        }
+        $started = microtime(true);
         $log = (string)@shell_exec($cmd);
+        if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
+        Log::info(sprintf('lessonReports:processVideo #%d %s %.1fs (%s %dx%d %.0ffps %.0fs)', $id, $copyOk ? 'copy' : 'x264', microtime(true) - $started,
+            $d['vcodec'] ?? '?', $d['width'] ?? 0, $d['height'] ?? 0, $d['fps'] ?? 0, $d['duration'] ?? 0));
         $ok = is_file($tmp) && filesize($tmp) > 0 && self::probe($tmp);
 
         $final = $src;
         if ($ok) {
             // Bản nén lớn hơn bản gốc mp4 → giữ bản gốc
             $srcIsMp4 = preg_match('/\.mp4$/i', $src);
-            if ($srcIsMp4 && filesize($tmp) >= filesize($src)) {
+            if (!$copyOk && $srcIsMp4 && filesize($tmp) >= filesize($src)) {
                 @unlink($tmp);
             } else {
                 if (is_file($out) && $out !== $src) @unlink($out);
@@ -117,12 +184,7 @@ class LessonReportMedia
         }
 
         // Ảnh bìa: khung hình ở giây thứ 1 (video quá ngắn thì khung đầu)
-        $posterOk = false;
-        foreach (['1', '0'] as $ss) {
-            @shell_exec(self::bin('ffmpeg') . ' -y -v error -ss ' . $ss . ' -i ' . escapeshellarg($final)
-                . ' -frames:v 1 -vf ' . escapeshellarg("scale='if(gt(iw,ih),min(640,iw),-2)':'if(gt(iw,ih),-2,min(640,ih))'") . ' -q:v 5 ' . escapeshellarg($poster) . ' 2>/dev/null');
-            if (is_file($poster) && filesize($poster) > 0) { $posterOk = true; break; }
-        }
+        $posterOk = self::makePoster($final, $poster);
 
         $info = self::probe($final);
         $rel = '/' . ltrim(str_replace(public_path(), '', $final), '/');

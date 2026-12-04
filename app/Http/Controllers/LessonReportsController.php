@@ -1137,8 +1137,8 @@ class LessonReportsController extends Controller
     }
 
     /**
-     * Tải VIDEO theo từng phần (≤ 1.5MB/phần để không vượt upload_max_filesize). Phần cuối → ghép file,
-     * kiểm tra bằng ffprobe, lưu bản ghi (processing=1) và nén nền bằng ffmpeg.
+     * Tải VIDEO theo từng phần (≤ 1.9MB/phần để không vượt upload_max_filesize). Phần cuối → ghép file,
+     * kiểm tra bằng ffprobe (nếu có), lưu bản ghi. Không nén video, giữ nguyên file gốc.
      * Tham số: schedule_id, photo_schedule_id, upload_id, index (0..total-1), total, size (tổng byte), filename, chunk (file)
      */
     public function uploadVideoChunk(Request $request)
@@ -1244,9 +1244,14 @@ class LessonReportsController extends Controller
             $cw = (int)$request->input('width'); $ch = (int)$request->input('height'); $cd = (int)round((float)$request->input('duration'));
             if ($cw > 0 && $ch > 0) $info = [$cw, $ch, $cd > 0 ? $cd : null];
         }
+        // Trình duyệt không tạo được ảnh bìa → server cắt 1 khung hình (nếu có ffmpeg)
+        if (!$posterPath) {
+            $posterName = preg_replace('/_src\.[^.]+$/', '', $name) . '_poster.jpg';
+            if (LessonReportMedia::makePoster($target, $abs . '/' . $posterName)) $posterPath = '/' . $dir . '/' . $posterName;
+        }
         $cnt = $this->mediaCount($reportId);
         $now = date('Y-m-d H:i:s');
-        $transcode = LessonReportMedia::canTranscode();
+        $transcode = false; // Không nén video (giữ file gốc) – theo yêu cầu, tránh tốn CPU server
         $row = (object)[
             'path' => '/' . $dir . '/' . $name, 'schedule_id' => $photoScheduleId, 'media_type' => 'video', 'poster' => $posterPath,
             'width' => $info ? $info[0] : null, 'height' => $info ? $info[1] : null, 'duration' => $info ? $info[2] : null,
