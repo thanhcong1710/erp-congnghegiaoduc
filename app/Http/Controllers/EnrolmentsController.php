@@ -145,7 +145,16 @@ class EnrolmentsController extends Controller
 
         if ($keyword !== '') {
             $kw = DB::getPdo()->quote('%' . addcslashes($keyword, '%_\\') . '%');
-            $cond .= " AND (s.lms_code LIKE $kw OR s.name LIKE $kw OR c.code LIKE $kw) ";
+            $cond .= " AND (s.lms_code LIKE $kw OR s.name LIKE $kw OR c.code LIKE $kw";
+            // Tìm theo SĐT phụ huynh (bỏ khoảng trắng, dấu chấm, gạch ngang khi gõ)
+            $phone = preg_replace('/[^0-9+]/', '', $keyword);
+            if (strlen($phone) >= 3) {
+                $kp = DB::getPdo()->quote('%' . $phone . '%');
+                $cond .= " OR s.gud_mobile1 LIKE $kp OR s.gud_mobile2 LIKE $kp
+                    OR EXISTS (SELECT 1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id
+                        WHERE cs.lms_id = s.id AND (cp.mobile_1 LIKE $kp OR cp.mobile_2 LIKE $kp))";
+            }
+            $cond .= ") ";
         }
         
         $order_by = " ORDER BY s.id DESC ";

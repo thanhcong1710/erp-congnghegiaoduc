@@ -159,6 +159,16 @@
                       <span class="chip-label">CM:</span> {{ item.cm_name }}
                     </span>
                   </div>
+                  <div class="care-box mt-1.5">
+                    <div>
+                      <i class="fa-regular fa-bell mr-1 text-amber-500"></i>Lịch hẹn chăm sóc:
+                      <strong v-if="item.next_care_date" :class="careApptClass(item.next_care_date)">{{ fmtCare(item.next_care_date) }}</strong>
+                      <span v-else class="text-gray-400">Chưa có</span>
+                    </div>
+                    <div v-if="Number(item.care_count) > 0" class="text-gray-500">
+                      <i class="fa-solid fa-headset mr-1"></i>{{ item.care_count }} lần · gần nhất {{ fmtCare(item.last_care_date) }}
+                    </div>
+                  </div>
                 </td>
 
                 <!-- Col 4: Số buổi & Lộ trình -->
@@ -340,6 +350,20 @@
       this.getContracts();
     },
     methods: {
+      fmtCare(d) {
+        if (!d || String(d).startsWith('0000')) return ''
+        const t = String(d)
+        const [y, m, day] = t.substring(0, 10).split('-')
+        const hm = t.substring(11, 16)
+        return `${day}/${m}/${y}` + (hm && hm !== '00:00' ? ` ${hm}` : '')
+      },
+      careApptClass(d) {
+        const now = new Date()
+        const pad = n => String(n).padStart(2, '0')
+        const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+        const day = String(d || '').substring(0, 10)
+        return day < today ? 'care-overdue' : (day === today ? 'care-today' : 'care-upcoming')
+      },
       copyText(text, label = 'mã') {
         if (!text) return;
         if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
@@ -468,6 +492,10 @@
 </script>
 
 <style scoped>
+.care-box { font-size: 13px; color: #475569; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 4px 8px; }
+.care-overdue { color: #dc2626; white-space: nowrap; }
+.care-today { color: #d97706; white-space: nowrap; }
+.care-upcoming { color: #15803d; white-space: nowrap; }
 /* 1. Empty state */
 .empty-state-box {
   padding: 48px 24px;

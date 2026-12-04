@@ -181,6 +181,9 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('delete-file', 'StudentsController@deleteFile');
                 Route::post('delete_files', 'StudentsController@deleteFile');
                 Route::post('validate_lms', 'StudentsController@validateLMS');
+                Route::post('cares', 'StudentCaresController@list');
+                Route::post('cares/add', 'StudentCaresController@add');
+                Route::post('cares/delete', 'StudentCaresController@delete');
             });
 
             Route::post('contracts/load-tuition-fee', 'ContractsController@loadTuitionFee');
@@ -337,6 +340,8 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('plans/delete', 'LessonReportsController@planDelete');
                 Route::get('zalo-recipients/{schedule_id}', 'LessonReportsController@zaloRecipients');
                 Route::post('zalo-send', 'LessonReportsController@zaloSend');
+                Route::post('images/upload', 'LessonReportsController@uploadImage');
+                Route::post('images/delete', 'LessonReportsController@deleteImage');
             });
             Route::prefix('assessments')->group(function () {
                 Route::post('add', 'AssessmentsController@add');

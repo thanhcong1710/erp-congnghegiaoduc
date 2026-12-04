@@ -47,6 +47,19 @@
       </div>
     </div>
 
+    <!-- Ảnh buổi học -->
+    <div class="lrs-section" v-if="imageGroups.length">
+      <div class="lrs-section__title"><i class="fa-solid fa-camera"></i>Hình ảnh buổi học</div>
+      <div v-for="g in imageGroups" :key="'ig' + g.key" class="lrs-photos">
+        <div class="lrs-photos__title" v-if="g.title">{{ g.title }}</div>
+        <div class="lrs-photos__grid">
+          <button v-for="img in g.items" :key="img.id" type="button" class="lrs-photo" @click="openPhoto(img)">
+            <img :src="img.url" loading="lazy" alt="Ảnh buổi học" />
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Bảng học viên -->
     <div class="lrs-section" v-if="!classOnly">
       <div class="lrs-section__title"><i class="fa-solid fa-user-graduate"></i>{{ isSingle ? 'Nhận xét của giáo viên' : 'Nhận xét từng học viên' }}</div>
@@ -93,6 +106,14 @@
       </table>
     </div>
 
+    <div v-if="lightbox" class="lrs-lightbox" @click.self="lightbox = null">
+      <button type="button" class="lrs-lightbox__close" @click="lightbox = null"><i class="fa-solid fa-xmark"></i></button>
+      <button v-if="allImages.length > 1" type="button" class="lrs-lightbox__nav prev" @click="stepPhoto(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+      <img :src="lightbox.url" alt="" />
+      <button v-if="allImages.length > 1" type="button" class="lrs-lightbox__nav next" @click="stepPhoto(1)"><i class="fa-solid fa-chevron-right"></i></button>
+      <div class="lrs-lightbox__count">{{ allImages.indexOf(lightbox) + 1 }} / {{ allImages.length }}</div>
+    </div>
+
     <div class="lrs-footer">
       <img src="@assets/images/logo/stemkey-logo.png" alt="" />
       <span>Cảm ơn Quý phụ huynh đã đồng hành cùng {{ session.branch_name || 'STEMKEY' }}!</span>
@@ -116,7 +137,35 @@ export default {
     // 'class' = link chung của lớp (chỉ nội dung bài), 'student' = link riêng 1 học sinh, '' = nội bộ
     view: { type: String, default: '' }
   },
+  data() {
+    return { lightbox: null }
+  },
   computed: {
+    allImages() {
+      // Sắp theo thứ tự buổi trong tuần
+      const order = this.weekSessions.map(w => w.schedule_id)
+      return (this.report.images || []).slice().sort((a, b) => {
+        const ia = order.indexOf(a.schedule_id), ib = order.indexOf(b.schedule_id)
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+      })
+    },
+    imageGroups() {
+      const groups = []
+      this.allImages.forEach(img => {
+        const key = img.schedule_id || 0
+        let g = groups.find(x => x.key === key)
+        if (!g) {
+          const w = this.weekSessions.find(x => x.schedule_id === key)
+          const m = w ? moment(w.class_date) : null
+          g = { key, title: m && m.isValid() ? `${WEEKDAYS[m.day()]}, ${m.format('DD/MM/YYYY')}` : '', items: [] }
+          groups.push(g)
+        }
+        g.items.push(img)
+      })
+      // Chỉ 1 buổi → không cần tiêu đề ngày
+      if (groups.length === 1) groups[0].title = ''
+      return groups
+    },
     classOnly() { return this.view === 'class' },
     isSingle() { return this.view === 'student' && this.students.length === 1 },
     showStats() { return !this.view && this.session.total_students !== undefined },
@@ -144,6 +193,12 @@ export default {
     }
   },
   methods: {
+    openPhoto(img) { this.lightbox = img },
+    stepPhoto(dir) {
+      const list = this.allImages
+      const i = list.indexOf(this.lightbox)
+      this.lightbox = list[(i + dir + list.length) % list.length]
+    },
     shortDate(d) { const m = moment(d); return m.isValid() ? `${DOW_SHORT[m.day()]} ${m.format('DD/MM')}` : '' },
     att(st, w) {
       const a = st.attendance || {}
@@ -189,6 +244,19 @@ export default {
 
 .lrs-section { padding: 18px 26px; }
 .lrs-section + .lrs-section { padding-top: 4px; }
+.lrs-photos + .lrs-photos { margin-top: 12px; }
+.lrs-photos__title { font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+.lrs-photos__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.lrs-photo { display: block; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #f1f5f9; aspect-ratio: 4 / 3; cursor: zoom-in; }
+.lrs-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+.lrs-photo:hover img { transform: scale(1.04); }
+.lrs-lightbox { position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, .92); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.lrs-lightbox img { max-width: 100%; max-height: 90vh; border-radius: 6px; }
+.lrs-lightbox__close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; cursor: pointer; }
+.lrs-lightbox__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; cursor: pointer; }
+.lrs-lightbox__nav.prev { left: 12px; }
+.lrs-lightbox__nav.next { right: 12px; }
+.lrs-lightbox__count { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: #e2e8f0; font-size: 14px; }
 .lrs-section__title { font-size: 16px; font-weight: 700; color: #dc3545; text-decoration: underline; text-underline-offset: 4px; margin-bottom: 10px; }
 .lrs-section__title i { margin-right: 8px; text-decoration: none; }
 .lrs-rich.ql-editor { padding: 0; font-size: 14px; color: var(--lrs-text); line-height: 1.7; white-space: normal; height: auto; overflow: visible; }
@@ -236,12 +304,16 @@ export default {
   .lrs-table td.c-name { background: #fde3d6 !important; }
   .lrs-table td.c-name::before { display: none; }
   .lrs-stname { font-size: 15px; }
+  .lrs-photos__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 }
 
 /* ---------- In / lưu PDF ---------- */
 @media print {
   .lrs-sheet { box-shadow: none; max-width: none; border-radius: 0; }
   .lrs-table tr { page-break-inside: avoid; }
+  .lrs-photos__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lrs-photo { page-break-inside: avoid; }
+  .lrs-lightbox { display: none; }
   .lrs-title, .lrs-table th, .lrs-table td, .lrs-brand { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>

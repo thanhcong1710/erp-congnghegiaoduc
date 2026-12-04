@@ -143,7 +143,24 @@
           <span class="status-chip-count">{{ st.total }}</span>
         </button>
       </div>
+
+      <!-- Thống kê chăm sóc sau nhập học (bấm để lọc) -->
+      <div class="status-summary-bar">
+        <span class="status-summary-title"><i class="fa-solid fa-headset mr-1"></i>Chăm sóc:</span>
+        <button v-for="c in careChips" :key="'care-' + c.id" type="button" class="status-chip"
+          :class="[c.cls, { 'is-active': searchData.care_filter && searchData.care_filter.id === c.id }]"
+          @click="toggleCareFilter(c.id)">
+          <i :class="c.icon" class="mr-1"></i>{{ c.label }}
+          <span class="status-chip-count">{{ c.total }}</span>
+        </button>
+      </div>
     </vx-card>
+
+    <!-- Popup chăm sóc học sinh -->
+    <vs-popup class="care-popup" :title="carePopup.student ? 'Chăm sóc: ' + carePopup.student.name + (carePopup.student.lms_code ? ' (' + carePopup.student.lms_code + ')' : '') : 'Chăm sóc học sinh'"
+      :active.sync="carePopup.show">
+      <student-cares v-if="carePopup.show && carePopup.student" :student-id="carePopup.student.id" compact @saved="getData(true)" />
+    </vs-popup>
 
     <!-- Table / Content Card -->
     <vx-card no-shadow class="shadow-sm border border-solid border-grey-light rounded-lg compact-table-card">
@@ -278,6 +295,9 @@
               <span class="text-gray-500"><i class="fa-solid fa-headset text-gray-400 mr-1.5"></i>Chăm sóc gần nhất ({{ item.care_count }} lần):</span>
               <div class="care-note mt-0.5">{{ fmtDateTime(item.last_care_date) }} – {{ item.last_care_note || 'Không có ghi chú' }}</div>
             </div>
+            <div v-if="Number(item.care_stale) === 1" class="care-stale">
+              <i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ staleText(item) }}
+            </div>
 
             <!-- Tiến độ buổi học -->
             <div class="pt-1.5" v-if="item.summary_sessions && item.summary_sessions > 0">
@@ -299,6 +319,9 @@
 
           <!-- Footer Action -->
           <div class="pt-2 border-t border-gray-100">
+            <button type="button" class="care-add-btn w-full mb-2" @click="openCare(item)">
+              <i class="fa-solid fa-plus mr-1"></i> Chăm sóc
+            </button>
             <router-link :to="`/lms/students/${item.id}/detail`" class="w-full block">
               <vs-button size="small" color="primary" type="relief" class="w-full flex items-center justify-center font-semibold py-2">
                 <i class="fa-solid fa-eye mr-1.5"></i> Xem chi tiết hồ sơ
@@ -449,9 +472,12 @@
                     <div class="care-note" :title="item.last_care_note">{{ item.last_care_note || 'Không có ghi chú' }}</div>
                   </template>
                   <span v-else class="text-gray-400 italic">Chưa chăm sóc</span>
-                  <div v-if="item.parent_id">
-                    <router-link :to="`/crm/parent/${item.parent_id}/detail`" class="care-link">Xem / thêm chăm sóc <i class="fa-solid fa-arrow-right"></i></router-link>
+                  <div v-if="Number(item.care_stale) === 1" class="care-stale">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ staleText(item) }}
                   </div>
+                  <button type="button" class="care-add-btn mt-1" @click="openCare(item)">
+                    <i class="fa-solid fa-plus mr-1"></i> Chăm sóc
+                  </button>
                 </td>
 
                 <!-- Tiến độ buổi học -->
@@ -523,13 +549,15 @@ import Multiselect from "vue-multiselect";
 import DatePicker from "vue2-datepicker";
 import u from '../../../until/helper.js'
 import RegisteredScheduleTags from '../../../components/RegisteredScheduleTags.vue'
+import StudentCares from './components/studentCares.vue'
 
 export default {
   components: {
     Multiselect,
     DatePicker,
     vSelect,
-    RegisteredScheduleTags
+    RegisteredScheduleTags,
+    StudentCares
   },
   data() {
     return {
@@ -556,7 +584,6 @@ export default {
         { id: 8, label: "Bảo lưu" },
         { id: 9, label: "Hết phí" },
         { id: 10, label: "Đã nghỉ học" },
-        { id: 0, label: "Chưa có hợp đồng" },
       ],
       careFilterOptions: [
         { id: 'today', label: 'Hẹn hôm nay' },
@@ -564,7 +591,11 @@ export default {
         { id: 'week', label: 'Trong 7 ngày tới' },
         { id: 'upcoming', label: 'Có lịch hẹn (từ hôm nay)' },
         { id: 'none', label: 'Chưa có lịch hẹn' },
+        { id: 'stale', label: 'Quá 10 ngày chưa chăm sóc' },
       ],
+      careSummary: { overdue: 0, today: 0, stale: 0 },
+      careWarnDays: 10,
+      carePopup: { show: false, student: null },
       product_list: [],
       statusSummary: {},
       viewMode: 'card',
@@ -604,6 +635,14 @@ export default {
       return this.statusOptions
         .map(o => ({ ...o, total: Number(this.statusSummary[o.id] || 0) }))
         .filter(o => o.total > 0);
+    },
+    careChips() {
+      const s = this.careSummary || {}
+      return [
+        { id: 'overdue', label: 'Quá hạn lịch hẹn', total: Number(s.overdue || 0), cls: 'status-unpaid', icon: 'fa-regular fa-bell' },
+        { id: 'today', label: 'Hẹn hôm nay', total: Number(s.today || 0), cls: 'status-deposit', icon: 'fa-regular fa-calendar-check' },
+        { id: 'stale', label: `Quá ${this.careWarnDays} ngày chưa chăm sóc`, total: Number(s.stale || 0), cls: 'status-inactive', icon: 'fa-solid fa-triangle-exclamation' },
+      ]
     },
     paginationMaxButtons() {
       return this.windowWidth < 640 ? 4 : 7;
@@ -713,6 +752,19 @@ export default {
           return '';
       }
     },
+    openCare(item) {
+      this.carePopup = { show: true, student: item }
+    },
+    staleText(item) {
+      const n = Number(item.care_days_since || 0)
+      return Number(item.care_count) > 0 ? `${n} ngày chưa chăm sóc` : `Chưa chăm sóc từ khi nhập học (${n} ngày)`
+    },
+    toggleCareFilter(id) {
+      const cur = this.searchData.care_filter
+      this.searchData.care_filter = cur && cur.id === id ? null : (this.careFilterOptions.find(o => o.id === id) || null)
+      this.pagination.cpage = 1
+      this.getData()
+    },
     isStatusSelected(id) {
       return this.searchData.arr_status.some(s => s.id === id);
     },
@@ -745,7 +797,7 @@ export default {
         this.getData();
       }
     },
-    getData() {
+    getData(silent = false) {
       const data = {
         keyword: this.searchData.keyword,
         branch_id: this.searchData.arr_branch.map(item => item.id),
@@ -754,12 +806,18 @@ export default {
         care_filter: this.searchData.care_filter ? this.searchData.care_filter.id : '',
         pagination: this.pagination,
       };
-      this.$vs.loading();
+      if (silent !== true) this.$vs.loading();
       axios.p(this.pagination.url || '/api/lms/students/list', data)
         .then((response) => {
           this.$vs.loading.close();
           this.students = response.data.list || [];
           this.statusSummary = response.data.status_summary || {};
+          this.careSummary = response.data.care_summary || { overdue: 0, today: 0, stale: 0 };
+          if (response.data.care_warn_days) {
+            this.careWarnDays = response.data.care_warn_days;
+            const opt = this.careFilterOptions.find(o => o.id === 'stale');
+            if (opt) opt.label = `Quá ${this.careWarnDays} ngày chưa chăm sóc`;
+          }
           if (response.data.paging) {
             this.pagination = response.data.paging;
             this.pagination.url = '/api/lms/students/list';
@@ -784,8 +842,10 @@ export default {
 .care-appt.is-today { color: #d97706; }
 .care-appt.is-upcoming { color: #15803d; }
 .care-note { font-size: 13px; color: #475569; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 240px; }
-.care-link { font-size: 13px; font-weight: 600; color: #7367f0; }
-.care-link:hover { text-decoration: underline; }
+.care-stale { font-size: 13px; font-weight: 600; color: #dc2626; margin-top: 2px; }
+.care-add-btn { display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #7367f0; background: #ffffff; border: 1.5px solid #c7c2fa; border-radius: 6px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.care-add-btn:hover { background: #7367f0; color: #ffffff; border-color: #7367f0; }
+.care-popup >>> .vs-popup { width: 720px; max-width: 96vw; }
 .badge-total-students {
   display: inline-flex;
   align-items: center;

@@ -407,6 +407,7 @@ class LessonReportsController extends Controller
             'homework_deadline' => $report->homework_deadline,
             'status' => $report->status === null ? null : (int)$report->status,
         ];
+        $reportOut->images = $report->id ? $this->reportImages((int)$report->id) : [];
         if (!$forPublic) {
             $reportOut->share_token = $report->share_token;
             $reportOut->sent_at = $report->sent_at;
@@ -507,8 +508,8 @@ class LessonReportsController extends Controller
                     $score = null;
                 } else {
                     $score = str_replace(',', '.', (string)$score);
-                    if (!is_numeric($score) || $score < 0 || $score > 10) {
-                        return response()->json((object)['status' => 0, 'message' => 'Điểm BTVN phải trong khoảng 0 - 10', 'data' => null]);
+                    if (!is_numeric($score) || $score < 0 || $score > 20) {
+                        return response()->json((object)['status' => 0, 'message' => 'Điểm BTVN phải trong khoảng 0 - 20', 'data' => null]);
                     }
                     $score = round((float)$score, 1);
                 }
@@ -1061,6 +1062,141 @@ class LessonReportsController extends Controller
         return response()->json((object)['status' => 1, 'message' => "Đã gửi $ok phụ huynh qua Zalo" . ($failed ? " · $failed chưa gửi được" : ''), 'data' => [
             'sent' => $ok, 'failed' => $failed, 'results' => $results, 'report_status' => $ok ? self::STATUS_SENT : (int)$report->status,
         ]]);
+    }
+
+    /* ======================= Ảnh buổi học ======================= */
+    const IMAGE_MAX_PER_REPORT = 40;
+    const IMAGE_MAX_UPLOAD_BYTES = 15728640; // 15MB / ảnh gốc (trình duyệt đã nén trước khi gửi)
+    const IMAGE_MAX_SIDE = 1600;            // cạnh dài tối đa sau khi nén
+    const IMAGE_JPEG_QUALITY = 78;
+
+    private $imagesReadyCache = null;
+
+    private function imagesReady()
+    {
+        if ($this->imagesReadyCache === null) {
+            $this->imagesReadyCache = Schema::hasTable('lesson_report_images');
+        }
+        return $this->imagesReadyCache;
+    }
+
+    /** Ảnh của phiếu tuần (theo buổi, thứ tự tải lên) */
+    private function reportImages($reportId)
+    {
+        if (!$this->imagesReady() || !$reportId) return [];
+        return array_map(function ($r) {
+            return [
+                'id' => (int)$r->id, 'url' => $r->path, 'schedule_id' => $r->schedule_id ? (int)$r->schedule_id : null,
+                'width' => $r->width ? (int)$r->width : null, 'height' => $r->height ? (int)$r->height : null,
+            ];
+        }, DB::select("SELECT id, path, schedule_id, width, height FROM lesson_report_images
+            WHERE lesson_report_id = ? AND status = 1 ORDER BY sort, id", [(int)$reportId]));
+    }
+
+    /**
+     * Nén ảnh phía server: thu về cạnh dài IMAGE_MAX_SIDE, lưu JPEG chất lượng IMAGE_JPEG_QUALITY.
+     * Server không có GD/JPEG → giữ nguyên file (trình duyệt đã nén). Trả về [binary, ext, width, height].
+     */
+    private function optimizeImage($tmpPath, $type, $w, $h)
+    {
+        $extOf = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];
+        $original = [file_get_contents($tmpPath), $extOf[$type] ?? 'jpg', $w, $h];
+        if (!function_exists('imagecreatetruecolor') || !(imagetypes() & IMG_JPG)) return $original;
+        $readers = [IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_WEBP => 'imagecreatefromwebp'];
+        $reader = $readers[$type] ?? null;
+        if (!$reader || !function_exists($reader)) return $original;
+        $src = @$reader($tmpPath);
+        if (!$src) return $original;
+        $scale = min(1, self::IMAGE_MAX_SIDE / max($w, $h));
+        $nw = max(1, (int)round($w * $scale));
+        $nh = max(1, (int)round($h * $scale));
+        $dst = imagecreatetruecolor($nw, $nh);
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255)); // nền trắng cho ảnh PNG trong suốt
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imageinterlace($dst, true);
+        ob_start();
+        imagejpeg($dst, null, self::IMAGE_JPEG_QUALITY);
+        $bin = ob_get_clean();
+        imagedestroy($src);
+        imagedestroy($dst);
+        // Ảnh gốc đã nhỏ hơn bản nén lại (trình duyệt nén tốt hơn) → giữ ảnh gốc
+        if ($scale >= 1 && $type === IMAGETYPE_JPEG && strlen($bin) >= strlen($original[0])) return $original;
+        return [$bin, 'jpg', $nw, $nh];
+    }
+
+    public function uploadImage(Request $request)
+    {
+        if (!$this->tableReady()) return $this->notReady();
+        if (!$this->imagesReady()) {
+            return response()->json((object)['status' => 0, 'message' => 'Chưa khởi tạo bảng ảnh buổi học (cần chạy migration lesson_report_images).', 'data' => null]);
+        }
+        $sch = $this->getSchedule($request->input('schedule_id'));
+        if (!$sch) {
+            return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy buổi học hoặc bạn không có quyền', 'data' => null]);
+        }
+        $sch = $this->reportScheduleOf($sch);
+        $file = $request->file('image');
+        if (!$file || !$file->isValid()) {
+            return response()->json((object)['status' => 0, 'message' => 'Không nhận được file ảnh (có thể ảnh quá lớn)', 'data' => null]);
+        }
+        if ($file->getSize() > self::IMAGE_MAX_UPLOAD_BYTES) {
+            return response()->json((object)['status' => 0, 'message' => 'Ảnh vượt quá 15MB', 'data' => null]);
+        }
+        $info = @getimagesize($file->getRealPath());
+        $allowed = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF];
+        if (!$info || !in_array($info[2], $allowed, true)) {
+            return response()->json((object)['status' => 0, 'message' => 'Chỉ hỗ trợ ảnh JPG, PNG, WEBP, GIF', 'data' => null]);
+        }
+
+        // Buổi trong tuần mà ảnh thuộc về (mặc định: buổi gắn phiếu)
+        $photoScheduleId = (int)$request->input('photo_schedule_id');
+        $weekIds = array_map(function ($w) { return (int)$w->schedule_id; }, $this->weekSessions($sch->class_id, $sch->class_date));
+        if (!in_array($photoScheduleId, $weekIds, true)) $photoScheduleId = (int)$sch->schedule_id;
+
+        $report = $this->ensureReport($sch);
+        $reportId = (int)$report->id;
+        $count = DB::selectOne("SELECT COUNT(*) AS n, COALESCE(MAX(sort), 0) AS mx FROM lesson_report_images WHERE lesson_report_id = ? AND status = 1", [$reportId]);
+        if ($count && (int)$count->n >= self::IMAGE_MAX_PER_REPORT) {
+            return response()->json((object)['status' => 0, 'message' => 'Mỗi phiếu tuần tối đa ' . self::IMAGE_MAX_PER_REPORT . ' ảnh', 'data' => null]);
+        }
+
+        list($bin, $ext, $w, $h) = $this->optimizeImage($file->getRealPath(), $info[2], (int)$info[0], (int)$info[1]);
+        $dir = 'static/upload/lesson-reports/' . date('Ym');
+        $abs = public_path($dir);
+        if (!is_dir($abs) && !@mkdir($abs, 0775, true) && !is_dir($abs)) {
+            return response()->json((object)['status' => 0, 'message' => 'Không tạo được thư mục lưu ảnh', 'data' => null]);
+        }
+        $name = $reportId . '_' . Str::random(16) . '.' . $ext;
+        if (@file_put_contents($abs . '/' . $name, $bin) === false) {
+            return response()->json((object)['status' => 0, 'message' => 'Không lưu được ảnh', 'data' => null]);
+        }
+        $now = date('Y-m-d H:i:s');
+        $path = '/' . $dir . '/' . $name;
+        $id = DB::table('lesson_report_images')->insertGetId([
+            'lesson_report_id' => $reportId, 'schedule_id' => $photoScheduleId, 'path' => $path,
+            'width' => $w, 'height' => $h, 'size' => strlen($bin), 'sort' => ($count ? (int)$count->mx : 0) + 1,
+            'creator_id' => Auth::user()->id, 'status' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        return response()->json((object)['status' => 1, 'message' => 'Đã tải ảnh lên', 'data' => [
+            'report_id' => $reportId,
+            'image' => ['id' => $id, 'url' => $path, 'schedule_id' => $photoScheduleId, 'width' => $w, 'height' => $h],
+        ]]);
+    }
+
+    public function deleteImage(Request $request)
+    {
+        if (!$this->tableReady() || !$this->imagesReady()) return $this->notReady();
+        $img = DB::selectOne("SELECT i.id, i.path, r.schedule_id FROM lesson_report_images AS i
+            JOIN lesson_reports AS r ON r.id = i.lesson_report_id WHERE i.id = ? AND i.status = 1", [(int)$request->input('id')]);
+        if (!$img || !$this->getSchedule($img->schedule_id)) {
+            return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy ảnh hoặc bạn không có quyền', 'data' => null]);
+        }
+        DB::update("UPDATE lesson_report_images SET status = 0, updated_at = ? WHERE id = ?", [date('Y-m-d H:i:s'), (int)$img->id]);
+        // Xoá file để giải phóng dung lượng (chỉ trong thư mục ảnh buổi học)
+        if (strpos($img->path, '/static/upload/lesson-reports/') === 0 && strpos($img->path, '..') === false) {
+            @unlink(public_path(ltrim($img->path, '/')));
+        }
+        return response()->json((object)['status' => 1, 'message' => 'Đã xoá ảnh', 'data' => null]);
     }
 
     /* ======================= Bản public cho phụ huynh ======================= */

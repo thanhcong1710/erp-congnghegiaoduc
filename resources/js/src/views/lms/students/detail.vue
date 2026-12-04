@@ -125,6 +125,11 @@
             <student-contracts :student_info="student_info" />
           </div>
         </vs-tab>
+        <vs-tab label="Chăm sóc">
+          <div class="tab-content-area" v-if="student_info && student_info.id">
+            <student-cares :student-id="student_info.id" />
+          </div>
+        </vs-tab>
         <vs-tab label="Buổi học">
           <div class="tab-content-area" v-if="student_info && student_info.id">
             <student-sessions :student_info="student_info" />
@@ -172,6 +177,7 @@ import StudentAssessments from "./components/studentAssessments.vue";
 import StudentEvaluations from "./components/studentEvaluations.vue";
 import StudentLogs from "./components/studentLogs.vue";
 import StudentFiles from "./components/studentFiles.vue";
+import StudentCares from "./components/studentCares.vue";
 
 export default {
   components: {
@@ -183,7 +189,8 @@ export default {
     StudentAssessments,
     StudentEvaluations,
     StudentLogs,
-    StudentFiles
+    StudentFiles,
+    StudentCares
   },
   data() {
     return {

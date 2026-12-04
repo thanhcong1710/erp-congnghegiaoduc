@@ -381,15 +381,27 @@ class StudentsController extends Controller
         if (!empty($product_ids)) {
             $cond .= " AND c.product_id IN (" . implode(",", $product_ids) . ")";
         }
-        // Lịch hẹn chăm sóc (crm_parents.next_care_date của phụ huynh liên kết)
-        $nextCareExpr = "(SELECT cp.next_care_date FROM crm_parents AS cp WHERE cp.id = " . self::STUDENT_PARENT_EXPR . ")";
+        // Chăm sóc sau nhập học (lms_student_cares) – tách riêng khỏi chăm sóc CRM
+        $nextCareExpr = StudentCaresController::latestSub('next_care_date');
+        $lastCareExpr = StudentCaresController::latestSub('care_date');
+        $warnDays = StudentCaresController::WARN_DAYS;
+        // Lâu chưa chăm sóc: đã có HĐ, chưa nghỉ học, lần chăm sóc cuối (chưa có thì ngày bắt đầu HĐ) quá $warnDays ngày
+        $careBaseExpr = "COALESCE($lastCareExpr, c.start_date, c.created_at)";
+        $staleExpr = "(c.id IS NOT NULL AND $statusExpr <> 10 AND $careBaseExpr < DATE_SUB(NOW(), INTERVAL $warnDays DAY))";
         $careConds = [
             'today' => "DATE($nextCareExpr) = CURDATE()",
             'overdue' => "DATE($nextCareExpr) < CURDATE()",
             'week' => "DATE($nextCareExpr) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 6 DAY)",
             'upcoming' => "DATE($nextCareExpr) >= CURDATE()",
             'none' => "$nextCareExpr IS NULL",
+            'stale' => $staleExpr,
         ];
+        // Thống kê chăm sóc (theo các bộ lọc khác, chưa áp bộ lọc chăm sóc)
+        $careSummary = u::first("SELECT
+                COUNT(DISTINCT IF(DATE($nextCareExpr) < CURDATE(), s.id, NULL)) AS overdue,
+                COUNT(DISTINCT IF(DATE($nextCareExpr) = CURDATE(), s.id, NULL)) AS today,
+                COUNT(DISTINCT IF($staleExpr, s.id, NULL)) AS stale
+            $from WHERE $cond");
         if (isset($careConds[$care_filter])) {
             $cond .= " AND " . $careConds[$care_filter];
         }
@@ -410,10 +422,11 @@ class StudentsController extends Controller
                 (SELECT r.start_date FROM reserves AS r WHERE r.contract_id = c.id AND r.status = 4 AND r.end_date >= CURRENT_DATE ORDER BY r.start_date LIMIT 1) AS reserve_start_date,
                 (SELECT r.end_date FROM reserves AS r WHERE r.contract_id = c.id AND r.status = 4 AND r.end_date >= CURRENT_DATE ORDER BY r.start_date LIMIT 1) AS reserve_end_date,
                 c.product_id, $scheduleCol AS registered_schedule, $nextCareExpr AS next_care_date,
-                (SELECT COUNT(*) FROM crm_customer_care AS cc WHERE cc.parent_id = $parentExpr AND cc.status = 1) AS care_count,
-                (SELECT cc.care_date FROM crm_customer_care AS cc WHERE cc.parent_id = $parentExpr AND cc.status = 1 ORDER BY cc.care_date DESC, cc.id DESC LIMIT 1) AS last_care_date,
-                (SELECT cc.note FROM crm_customer_care AS cc WHERE cc.parent_id = $parentExpr AND cc.status = 1 ORDER BY cc.care_date DESC, cc.id DESC LIMIT 1) AS last_care_note,
-                (SELECT u2.name FROM crm_customer_care AS cc JOIN users AS u2 ON u2.id = cc.creator_id WHERE cc.parent_id = $parentExpr AND cc.status = 1 ORDER BY cc.care_date DESC, cc.id DESC LIMIT 1) AS last_care_by,
+                " . StudentCaresController::countSub() . " AS care_count,
+                $lastCareExpr AS last_care_date,
+                " . StudentCaresController::latestSub('note') . " AS last_care_note,
+                (SELECT CONCAT(u2.name, ' - ', u2.hrm_id) FROM users AS u2 WHERE u2.id = " . StudentCaresController::latestSub('creator_id') . ") AS last_care_by,
+                IF(c.id IS NULL, NULL, DATEDIFF(NOW(), $careBaseExpr)) AS care_days_since, IF($staleExpr, 1, 0) AS care_stale,
                 $parentExpr AS parent_id,
                 $statusExpr AS student_status, '' AS label_status
             $from
@@ -426,6 +439,13 @@ class StudentsController extends Controller
         $data = u::makingPagination($list, $total_count, $page, $limit);
         $data->total = $total_count;
         $data->status_summary = (object)$status_summary;
+        $data->care_summary = (object)[
+            'overdue' => (int)data_get($careSummary, 'overdue', 0),
+            'today' => (int)data_get($careSummary, 'today', 0),
+            'stale' => (int)data_get($careSummary, 'stale', 0),
+        ];
+        $data->care_warn_days = $warnDays;
+        $data->care_enabled = StudentCaresController::enabled();
         return response()->json($data);
     }
 
@@ -673,6 +693,16 @@ class StudentsController extends Controller
         if (!Auth::user()->canAccessStudent($student_id)) {
             return $this->denyRecordAccess();
         }
+        // Lịch hẹn / lần chăm sóc gần nhất gắn với từng hợp đồng (lms_student_cares)
+        if (StudentCaresController::enabled()) {
+            $lastByContract = function ($col) {
+                return "(SELECT lsc.$col FROM lms_student_cares AS lsc WHERE lsc.contract_id = c.id AND lsc.status = 1 ORDER BY lsc.care_date DESC, lsc.id DESC LIMIT 1)";
+            };
+            $careCols = $lastByContract('next_care_date') . " AS next_care_date, " . $lastByContract('care_date') . " AS last_care_date,
+                (SELECT COUNT(*) FROM lms_student_cares AS lsc WHERE lsc.contract_id = c.id AND lsc.status = 1) AS care_count";
+        } else {
+            $careCols = "NULL AS next_care_date, NULL AS last_care_date, 0 AS care_count";
+        }
         $list = u::query("SELECT c.created_at, c.code, c.total_sessions, c.bonus_sessions, c.debt_amount, c.id AS contract_id, 
                 c.must_charge, c.init_tuition_fee_amount, '' AS label_status, c.status, c.type, c.total_charged, c.summary_sessions,
                 (SELECT name FROM products WHERE id=c.product_id) AS product_name,
@@ -683,7 +713,8 @@ class StudentsController extends Controller
                 (SELECT name FROM branches WHERE id =c.branch_id) AS branch_name,
                 (SELECT cls_name FROM classes WHERE id =c.class_id) AS class_name,
                 c.reserved_sessions, c.reservable_sessions,
-                (SELECT class_date FROM schedule_has_student WHERE contract_id =c.id ORDER BY class_date LIMIT 1 ) AS enrolment_start_date, c.enrolment_last_date
+                (SELECT class_date FROM schedule_has_student WHERE contract_id =c.id ORDER BY class_date LIMIT 1 ) AS enrolment_start_date, c.enrolment_last_date,
+                $careCols
             FROM contracts AS c
             WHERE c.status>0 AND c.student_id= $student_id ORDER BY c.count_recharge DESC");
         foreach ($list as $k => $row) {

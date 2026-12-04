@@ -86,6 +86,13 @@
           </div>
         </div>
 
+        <!-- ============ ẢNH BUỔI HỌC ============ -->
+        <div class="lrd-card">
+          <div class="lrd-card__title"><span><i class="fa-solid fa-camera"></i>Ảnh buổi học <span class="lrd-pill">{{ (report.images || []).length }} ảnh</span></span></div>
+          <report-images :schedule-id="scheduleId" :sessions="weekSessions" :images="report.images || []"
+            @uploaded="onImageUploaded" @deleted="onImageDeleted" />
+        </div>
+
         <!-- ============ BẢNG HỌC VIÊN ============ -->
         <div class="lrd-card">
           <div class="lrd-card__title">
@@ -110,7 +117,7 @@
                   <th class="c-name">Học viên</th>
                   <th class="c-att">Điểm danh <span class="lrd-th-sub">(bấm để đổi)</span></th>
                   <th class="c-hw">BTVN</th>
-                  <th class="c-score">Điểm BTVN</th>
+                  <th class="c-score">Điểm BTVN <span class="lrd-th-sub">(0–20)</span></th>
                   <th>Nhận xét</th>
                 </tr>
               </thead>
@@ -157,10 +164,10 @@
                   <td class="c-score">
                     <input
                       type="text" inputmode="decimal" class="lrd-input lrd-score" :class="{ invalid: st._scoreErr }"
-                      v-model="st.homework_score_text" placeholder="0–10" maxlength="4" :disabled="!weekStarted"
+                      v-model="st.homework_score_text" placeholder="0–20" maxlength="4" :disabled="!weekStarted"
                       @input="onScore(st)"
                     />
-                    <div v-if="st._scoreErr" class="lrd-err">0 – 10</div>
+                    <div v-if="st._scoreErr" class="lrd-err">0 – 20</div>
                   </td>
                   <td class="c-note">
                     <div class="lrd-note-cell">
@@ -299,12 +306,13 @@ import 'quill/dist/quill.core.css'
 import 'quill/dist/quill.snow.css'
 import axios from '../../../http/axios.js'
 import ReportSheet from './ReportSheet.vue'
+import ReportImages from './ReportImages.vue'
 
 const DOW_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 const GENERAL_TEMPLATE = '<p><strong><u>NỘI DUNG BÀI HỌC:</u></strong></p><p><strong>Unit ...: ...</strong></p><p><strong>Lesson ...: ...</strong></p><p>- Từ vựng: ...</p><p>- Chữ cái / Mẫu câu: ...</p><p>- Kỹ năng: ...</p><p><br></p><p><strong><u>BÀI TẬP VỀ NHÀ:</u></strong></p><p>- Hoàn thành ...</p>'
 
 export default {
-  components: { quillEditor, ReportSheet },
+  components: { quillEditor, ReportSheet, ReportImages },
   data() {
     return {
       loaded: false,
@@ -463,7 +471,7 @@ export default {
           return
         }
         this.session = data.session
-        this.report = Object.assign({ general_comment: '' }, data.report, { general_comment: data.report.general_comment || '' })
+        this.report = Object.assign({ general_comment: '' }, data.report, { general_comment: data.report.general_comment || '', images: data.report.images || [] })
         this.students = (data.students || []).map(s => Object.assign(s, {
           attendance: this.normalizeAttendance(s.attendance),
           comment: s.comment || '',
@@ -483,6 +491,19 @@ export default {
         this.loaded = true
         this.$nextTick(() => this.growAll())
       }).catch(() => { this.error = 'Không tải được dữ liệu'; this.loaded = true })
+    },
+
+    /* ---------- Ảnh buổi học ---------- */
+    onImageUploaded(d) {
+      if (!d || !d.image) return
+      if (!this.report.id && d.report_id) {
+        this.report.id = d.report_id
+        if (this.report.status === null || this.report.status === undefined) this.report.status = 0
+      }
+      this.report.images.push(d.image)
+    },
+    onImageDeleted(id) {
+      this.report.images = this.report.images.filter(i => i.id !== id)
     },
 
     /* ---------- Autosave ---------- */
@@ -566,7 +587,7 @@ export default {
       if (t === '') return { ok: true, value: null }
       if (!/^\d{1,2}(\.\d)?$/.test(t)) return { ok: false, value: null }
       const n = parseFloat(t)
-      return n >= 0 && n <= 10 ? { ok: true, value: n } : { ok: false, value: null }
+      return n >= 0 && n <= 20 ? { ok: true, value: n } : { ok: false, value: null }
     },
     onScore(st) {
       // Có điểm thì mặc định đã làm BTVN

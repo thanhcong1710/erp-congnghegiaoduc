@@ -281,7 +281,7 @@
       <div class="enrol-modal-head">
         <div class="enrol-search grow">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="text" class="enrol-search__input" v-model="searchData.keyword" placeholder="Nhập tên, mã học sinh, mã hợp đồng rồi nhấn Enter" @keyup.enter="searchStudents" />
+          <input type="text" class="enrol-search__input" v-model="searchData.keyword" placeholder="Nhập tên, mã học sinh, mã hợp đồng, SĐT phụ huynh rồi nhấn Enter" @keyup.enter="searchStudents" />
         </div>
         <vs-button type="border" icon-pack="fa" icon="fa-magnifying-glass" @click="searchStudents">Tìm kiếm</vs-button>
         <div class="enrol-modal-stats">
