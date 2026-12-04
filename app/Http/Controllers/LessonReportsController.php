@@ -1230,16 +1230,30 @@ class LessonReportsController extends Controller
                 return response()->json((object)['status' => 0, 'message' => 'File không phải video hợp lệ', 'data' => null]);
             }
         }
+        // Ảnh bìa + kích thước do trình duyệt gửi kèm phần cuối (dùng khi server không có ffmpeg)
+        $posterPath = null;
+        $posterFile = $request->file('poster');
+        if ($posterFile && $posterFile->isValid() && $posterFile->getSize() <= 2097152) {
+            $pi = @getimagesize($posterFile->getRealPath());
+            if ($pi && in_array($pi[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+                $posterName = preg_replace('/_src\.[^.]+$/', '', $name) . '_poster.' . ($pi[2] === IMAGETYPE_PNG ? 'png' : ($pi[2] === IMAGETYPE_WEBP ? 'webp' : 'jpg'));
+                if (@copy($posterFile->getRealPath(), $abs . '/' . $posterName)) $posterPath = '/' . $dir . '/' . $posterName;
+            }
+        }
+        if (!$info) {
+            $cw = (int)$request->input('width'); $ch = (int)$request->input('height'); $cd = (int)round((float)$request->input('duration'));
+            if ($cw > 0 && $ch > 0) $info = [$cw, $ch, $cd > 0 ? $cd : null];
+        }
         $cnt = $this->mediaCount($reportId);
         $now = date('Y-m-d H:i:s');
         $transcode = LessonReportMedia::canTranscode();
         $row = (object)[
-            'path' => '/' . $dir . '/' . $name, 'schedule_id' => $photoScheduleId, 'media_type' => 'video', 'poster' => null,
+            'path' => '/' . $dir . '/' . $name, 'schedule_id' => $photoScheduleId, 'media_type' => 'video', 'poster' => $posterPath,
             'width' => $info ? $info[0] : null, 'height' => $info ? $info[1] : null, 'duration' => $info ? $info[2] : null,
             'processing' => $transcode ? 1 : 0,
         ];
         $row->id = DB::table('lesson_report_images')->insertGetId([
-            'lesson_report_id' => $reportId, 'schedule_id' => $photoScheduleId, 'media_type' => 'video', 'path' => $row->path,
+            'lesson_report_id' => $reportId, 'schedule_id' => $photoScheduleId, 'media_type' => 'video', 'path' => $row->path, 'poster' => $posterPath,
             'width' => $row->width, 'height' => $row->height, 'duration' => $row->duration, 'size' => $bytes,
             'processing' => $row->processing, 'sort' => (int)$cnt->mx + 1,
             'creator_id' => Auth::user()->id, 'status' => 1, 'created_at' => $now, 'updated_at' => $now,

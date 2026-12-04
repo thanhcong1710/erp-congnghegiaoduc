@@ -56,6 +56,8 @@
           <button v-for="img in g.items" :key="img.id" type="button" class="lrs-photo" :class="{ 'is-video': img.type === 'video' }" @click="openPhoto(img)">
             <template v-if="img.type === 'video'">
               <img v-if="img.poster" :src="img.poster" loading="lazy" alt="Video buổi học" />
+              <!-- Chưa có ảnh bìa: dùng khung hình đầu của video -->
+              <video v-else class="lrs-photo__frame" :src="img.url + '#t=0.5'" muted playsinline preload="metadata" tabindex="-1"></video>
               <span class="lrs-photo__play"><i class="fa-solid fa-play"></i></span>
               <span v-if="img.duration" class="lrs-photo__dur">{{ fmtDur(img.duration) }}</span>
             </template>
@@ -111,14 +113,7 @@
       </table>
     </div>
 
-    <div v-if="lightbox" class="lrs-lightbox" @click.self="lightbox = null">
-      <button type="button" class="lrs-lightbox__close" @click="lightbox = null"><i class="fa-solid fa-xmark"></i></button>
-      <button v-if="allImages.length > 1" type="button" class="lrs-lightbox__nav prev" @click="stepPhoto(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-      <video v-if="lightbox.type === 'video'" :key="'v' + lightbox.id" :src="lightbox.url" :poster="lightbox.poster || null" controls autoplay playsinline preload="metadata"></video>
-      <img v-else :src="lightbox.url" alt="" />
-      <button v-if="allImages.length > 1" type="button" class="lrs-lightbox__nav next" @click="stepPhoto(1)"><i class="fa-solid fa-chevron-right"></i></button>
-      <div class="lrs-lightbox__count">{{ allImages.indexOf(lightbox) + 1 }} / {{ allImages.length }}</div>
-    </div>
+    <media-viewer v-if="lightbox" :items="viewerItems" :start="viewerStart" @close="lightbox = null" />
 
     <div class="lrs-footer">
       <img src="@assets/images/logo/stemkey-logo.png" alt="" />
@@ -129,6 +124,7 @@
 
 <script>
 import moment from 'moment'
+import MediaViewer from './MediaViewer.vue'
 import 'quill/dist/quill.core.css'
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
@@ -136,6 +132,7 @@ const DOW_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 
 export default {
   name: 'LessonReportSheet',
+  components: { MediaViewer },
   props: {
     session: { type: Object, required: true },
     report: { type: Object, required: true },
@@ -156,6 +153,15 @@ export default {
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
       })
     },
+    viewerItems() {
+      // Chú thích = ngày buổi học của ảnh
+      return this.allImages.map(img => {
+        const w = this.weekSessions.find(x => x.schedule_id === img.schedule_id)
+        const m = w ? moment(w.class_date) : null
+        return Object.assign({}, img, { caption: m && m.isValid() ? `${WEEKDAYS[m.day()]}, ${m.format('DD/MM/YYYY')}` : '' })
+      })
+    },
+    viewerStart() { return Math.max(0, this.allImages.indexOf(this.lightbox)) },
     hasVideo() { return this.allImages.some(i => i.type === 'video') },
     imageGroups() {
       const groups = []
@@ -203,11 +209,6 @@ export default {
   methods: {
     openPhoto(img) { this.lightbox = img },
     fmtDur(s) { s = Number(s) || 0; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
-    stepPhoto(dir) {
-      const list = this.allImages
-      const i = list.indexOf(this.lightbox)
-      this.lightbox = list[(i + dir + list.length) % list.length]
-    },
     shortDate(d) { const m = moment(d); return m.isValid() ? `${DOW_SHORT[m.day()]} ${m.format('DD/MM')}` : '' },
     att(st, w) {
       const a = st.attendance || {}
@@ -259,16 +260,10 @@ export default {
 .lrs-photo { display: block; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #f1f5f9; aspect-ratio: 4 / 3; cursor: zoom-in; }
 .lrs-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
 .lrs-photo:hover img { transform: scale(1.04); }
-.lrs-lightbox { position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, .92); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.lrs-lightbox img, .lrs-lightbox video { max-width: 100%; max-height: 90vh; border-radius: 6px; }
 .lrs-photo.is-video { position: relative; background: #1e293b; }
+.lrs-photo__frame { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
 .lrs-photo__play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(15, 23, 42, .6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; padding-left: 3px; }
 .lrs-photo__dur { position: absolute; left: 6px; bottom: 6px; font-size: 13px; font-weight: 600; color: #fff; background: rgba(15, 23, 42, .7); border-radius: 4px; padding: 0 6px; }
-.lrs-lightbox__close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; cursor: pointer; }
-.lrs-lightbox__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; cursor: pointer; }
-.lrs-lightbox__nav.prev { left: 12px; }
-.lrs-lightbox__nav.next { right: 12px; }
-.lrs-lightbox__count { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: #e2e8f0; font-size: 14px; }
 .lrs-section__title { font-size: 16px; font-weight: 700; color: #dc3545; text-decoration: underline; text-underline-offset: 4px; margin-bottom: 10px; }
 .lrs-section__title i { margin-right: 8px; text-decoration: none; }
 .lrs-rich.ql-editor { padding: 0; font-size: 14px; color: var(--lrs-text); line-height: 1.7; white-space: normal; height: auto; overflow: visible; }
@@ -325,7 +320,6 @@ export default {
   .lrs-table tr { page-break-inside: avoid; }
   .lrs-photos__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lrs-photo { page-break-inside: avoid; }
-  .lrs-lightbox { display: none; }
   .lrs-title, .lrs-table th, .lrs-table td, .lrs-brand { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>

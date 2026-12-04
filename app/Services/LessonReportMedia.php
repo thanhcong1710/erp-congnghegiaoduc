@@ -126,7 +126,7 @@ class LessonReportMedia
 
         $info = self::probe($final);
         $rel = '/' . ltrim(str_replace(public_path(), '', $final), '/');
-        $posterRel = $posterOk ? '/' . ltrim(str_replace(public_path(), '', $poster), '/') : null;
+        $posterRel = $posterOk ? '/' . ltrim(str_replace(public_path(), '', $poster), '/') : ($row->poster ?? null);
         DB::update("UPDATE lesson_report_images SET path = ?, poster = ?, width = ?, height = ?, duration = ?, size = ?, processing = 0, updated_at = ? WHERE id = ?", [
             $rel,
             $posterRel,

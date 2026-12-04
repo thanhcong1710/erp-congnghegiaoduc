@@ -24,17 +24,19 @@
               <div v-if="img.processing" class="lri-video is-processing">
                 <i class="fa-solid fa-spinner fa-spin"></i><span>Đang nén video...</span>
               </div>
-              <a v-else :href="img.url" target="_blank" rel="noopener" class="lri-video">
+              <a v-else href="#" class="lri-video" @click.prevent="openViewer(img)">
                 <img v-if="img.poster" :src="img.poster" loading="lazy" alt="" />
+                <video v-else class="lri-frame" :src="img.url + '#t=0.5'" muted playsinline preload="metadata" tabindex="-1"></video>
                 <span class="lri-play"><i class="fa-solid fa-play"></i></span>
                 <span v-if="img.duration" class="lri-dur">{{ fmtDur(img.duration) }}</span>
               </a>
             </template>
-            <a v-else :href="img.url" target="_blank" rel="noopener"><img :src="img.url" loading="lazy" alt="" /></a>
+            <a v-else href="#" @click.prevent="openViewer(img)"><img :src="img.url" loading="lazy" alt="" /></a>
             <button type="button" class="lri-del" :title="img.type === 'video' ? 'Xoá video' : 'Xoá ảnh'" @click="remove(img)"><i class="fa-solid fa-xmark"></i></button>
           </div>
         </div>
       </div>
+      <media-viewer v-if="viewer.open" :items="viewer.items" :start="viewer.start" @close="viewer.open = false" />
       <div v-if="uploading.active" class="lri-progress"><div :style="{ width: progressPct + '%' }"></div></div>
     </div>
   </div>
@@ -44,6 +46,7 @@
 import moment from 'moment'
 import axios from '../../../http/axios.js'
 import rawAxios from 'axios'
+import MediaViewer from './MediaViewer.vue'
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 const MAX_SIDE = 1600
@@ -88,8 +91,47 @@ function compressImage(file) {
   })
 }
 
+/**
+ * Đọc thông tin video trên trình duyệt + cắt 1 khung hình làm ảnh bìa (JPEG ≤ 640px).
+ * Trình duyệt không giải mã được (vd HEVC trên Chrome) → trả về null, server tự xử lý nếu có ffmpeg.
+ */
+function videoMeta(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file)
+    const v = document.createElement('video')
+    let done = false
+    const finish = r => { if (done) return; done = true; clearTimeout(timer); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); resolve(r) }
+    const timer = setTimeout(() => finish(null), 10000)
+    v.muted = true
+    v.playsInline = true
+    v.setAttribute('playsinline', '')
+    v.preload = 'auto'
+    v.onerror = () => finish(null)
+    v.onloadedmetadata = () => {
+      const d = isFinite(v.duration) ? v.duration : 0
+      // Khung ở giây thứ 1 (video ngắn thì giữa video) để tránh khung đen đầu video
+      try { v.currentTime = Math.min(1, d > 0 ? d / 2 : 0.1) } catch (e) { finish(null) }
+    }
+    v.onseeked = () => {
+      try {
+        const w = v.videoWidth, h = v.videoHeight
+        if (!w || !h) return finish(null)
+        const scale = Math.min(1, 640 / Math.max(w, h))
+        const c = document.createElement('canvas')
+        c.width = Math.round(w * scale)
+        c.height = Math.round(h * scale)
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height)
+        c.toBlob(blob => finish({ poster: blob, width: w, height: h, duration: isFinite(v.duration) ? v.duration : 0 }), 'image/jpeg', 0.75)
+      } catch (e) { finish(null) }
+    }
+    v.src = url
+    v.load()
+  })
+}
+
 export default {
   name: 'ReportImages',
+  components: { MediaViewer },
   props: {
     scheduleId: { type: Number, required: true },
     sessions: { type: Array, default: () => [] },
@@ -102,6 +144,7 @@ export default {
       maxVideoMb: MAX_VIDEO_MB,
       maxVideos: MAX_VIDEOS,
       pollTimer: null,
+      viewer: { open: false, items: [], start: 0 },
       photoScheduleId: null,
       dragOver: false,
       uploading: { active: false, done: 0, total: 0, part: 0 }
@@ -146,6 +189,12 @@ export default {
       const pick = past.length ? past[past.length - 1] : this.sessions[0]
       this.photoScheduleId = pick ? pick.schedule_id : null
     },
+    openViewer(img) {
+      // Xem theo thứ tự hiển thị (nhóm theo buổi), bỏ video đang nén
+      const items = []
+      this.groups.forEach(g => g.items.forEach(i => { if (!i.processing) items.push(Object.assign({}, i, { caption: g.title })) }))
+      this.viewer = { open: true, items, start: Math.max(0, items.findIndex(i => i.id === img.id)) }
+    },
     countText(items) {
       const v = items.filter(i => i.type === 'video').length
       const a = items.length - v
@@ -185,6 +234,7 @@ export default {
     async uploadVideoFile(file) {
       const total = Math.max(1, Math.ceil(file.size / CHUNK))
       const uploadId = randomId()
+      const meta = await videoMeta(file)
       let d = {}
       for (let i = 0; i < total; i++) {
         const fd = new FormData()
@@ -196,6 +246,12 @@ export default {
         fd.append('total', total)
         fd.append('size', file.size)
         fd.append('filename', file.name || 'video.mp4')
+        if (i === total - 1 && meta) {
+          if (meta.poster) fd.append('poster', meta.poster, 'poster.jpg')
+          fd.append('width', meta.width)
+          fd.append('height', meta.height)
+          fd.append('duration', meta.duration)
+        }
         let res = null
         for (let attempt = 0; attempt < 3 && !res; attempt++) {
           try {
@@ -303,6 +359,8 @@ export default {
 .lri-del:hover { background: #dc2626; }
 .lri-video { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: #1e293b; color: #fff; }
 .lri-video.is-processing { flex-direction: column; gap: 6px; font-size: 13px; color: #cbd5e1; background: #334155; text-align: center; padding: 6px; }
+.lri-frame { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.lri-video img { width: 100%; height: 100%; object-fit: cover; }
 .lri-play { position: absolute; width: 38px; height: 38px; border-radius: 50%; background: rgba(15, 23, 42, .6); display: flex; align-items: center; justify-content: center; font-size: 15px; padding-left: 3px; }
 .lri-dur { position: absolute; left: 4px; bottom: 4px; font-size: 13px; font-weight: 600; background: rgba(15, 23, 42, .7); border-radius: 4px; padding: 0 5px; }
 .lri-progress { height: 4px; background: #e2e8f0; border-radius: 4px; margin-top: 10px; overflow: hidden; }
