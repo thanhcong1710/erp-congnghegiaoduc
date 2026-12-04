@@ -368,6 +368,9 @@ class StudentsController extends Controller
                     (SELECT min(count_recharge) FROM contracts WHERE student_id = s.id AND status NOT IN (0, 7)),
                     (SELECT max(count_recharge) FROM contracts WHERE student_id = s.id AND status != 0)) ";
 
+        // Chỉ hiện học sinh đã có hợp đồng
+        $cond .= " AND c.id IS NOT NULL ";
+
         // Thống kê số học sinh theo trạng thái (theo trung tâm/từ khóa, chưa áp filter trạng thái)
         $summaryRows = u::query("SELECT st, count(DISTINCT id) AS total FROM (SELECT s.id, $statusExpr AS st $from WHERE $cond) AS x GROUP BY st");
         $status_summary = [];

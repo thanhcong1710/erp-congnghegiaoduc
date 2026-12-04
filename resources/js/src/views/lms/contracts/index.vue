@@ -77,7 +77,7 @@
             <input
               type="text"
               class="filter-input-text"
-              placeholder="Mã HS, tên HS, mã hợp đồng..."
+              placeholder="Mã HS, tên HS, mã HĐ, SĐT phụ huynh..."
               v-model="searchData.keyword"
               @keyup.enter="getData"
             />
