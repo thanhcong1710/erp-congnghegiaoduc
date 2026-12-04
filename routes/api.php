@@ -342,6 +342,8 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('zalo-send', 'LessonReportsController@zaloSend');
                 Route::post('images/upload', 'LessonReportsController@uploadImage');
                 Route::post('images/delete', 'LessonReportsController@deleteImage');
+                Route::post('images/upload-video', 'LessonReportsController@uploadVideoChunk');
+                Route::post('images/status', 'LessonReportsController@mediaStatus');
             });
             Route::prefix('assessments')->group(function () {
                 Route::post('add', 'AssessmentsController@add');

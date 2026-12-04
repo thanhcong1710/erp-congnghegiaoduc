@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Providers\UtilityServiceProvider as u;
+use App\Services\LessonReportMedia;
 use App\Services\Zalo\ZaloService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -1069,6 +1070,11 @@ class LessonReportsController extends Controller
     const IMAGE_MAX_UPLOAD_BYTES = 15728640; // 15MB / ảnh gốc (trình duyệt đã nén trước khi gửi)
     const IMAGE_MAX_SIDE = 1600;            // cạnh dài tối đa sau khi nén
     const IMAGE_JPEG_QUALITY = 78;
+    const VIDEO_MAX_PER_REPORT = 10;
+    const VIDEO_MAX_BYTES = 524288000;      // 500MB / video gốc (server nén lại sau khi tải)
+    const VIDEO_CHUNK_MAX = 1992294;        // ~1.9MB / phần (dưới upload_max_filesize 2M)
+    const VIDEO_CHUNK_MIN = 524288;         // phần tối thiểu 512KB (giới hạn số phần)
+    const VIDEO_EXTS = ['mp4', 'mov', 'm4v', 'webm', '3gp', 'avi', 'mkv'];
 
     private $imagesReadyCache = null;
 
@@ -1080,17 +1086,192 @@ class LessonReportsController extends Controller
         return $this->imagesReadyCache;
     }
 
-    /** Ảnh của phiếu tuần (theo buổi, thứ tự tải lên) */
+    /** Ảnh / video của phiếu tuần (theo buổi, thứ tự tải lên) */
     private function reportImages($reportId)
     {
         if (!$this->imagesReady() || !$reportId) return [];
-        return array_map(function ($r) {
-            return [
-                'id' => (int)$r->id, 'url' => $r->path, 'schedule_id' => $r->schedule_id ? (int)$r->schedule_id : null,
-                'width' => $r->width ? (int)$r->width : null, 'height' => $r->height ? (int)$r->height : null,
-            ];
-        }, DB::select("SELECT id, path, schedule_id, width, height FROM lesson_report_images
+        $video = LessonReportMedia::videoReady();
+        $cols = $video ? ", media_type, poster, duration, processing" : "";
+        return array_map(function ($r) use ($video) {
+            return $this->imageOut($r, $video);
+        }, DB::select("SELECT id, path, schedule_id, width, height $cols FROM lesson_report_images
             WHERE lesson_report_id = ? AND status = 1 ORDER BY sort, id", [(int)$reportId]));
+    }
+
+    private function imageOut($r, $video = true)
+    {
+        return [
+            'id' => (int)$r->id, 'url' => $r->path, 'schedule_id' => $r->schedule_id ? (int)$r->schedule_id : null,
+            'width' => $r->width ? (int)$r->width : null, 'height' => $r->height ? (int)$r->height : null,
+            'type' => $video && ($r->media_type ?? '') === 'video' ? 'video' : 'image',
+            'poster' => $video ? ($r->poster ?? null) : null,
+            'duration' => $video && isset($r->duration) ? (int)$r->duration : null,
+            'processing' => $video && !empty($r->processing),
+        ];
+    }
+
+    /** Kiểm tra quyền + buổi + số lượng; trả về [sch, reportId, photoScheduleId, countRow] hoặc response lỗi */
+    private function prepareMediaUpload(Request $request)
+    {
+        if (!$this->tableReady()) return $this->notReady();
+        if (!$this->imagesReady()) {
+            return response()->json((object)['status' => 0, 'message' => 'Chưa khởi tạo bảng ảnh buổi học (cần chạy migration lesson_report_images).', 'data' => null]);
+        }
+        $sch = $this->getSchedule($request->input('schedule_id'));
+        if (!$sch) {
+            return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy buổi học hoặc bạn không có quyền', 'data' => null]);
+        }
+        $sch = $this->reportScheduleOf($sch);
+        // Buổi trong tuần mà ảnh/video thuộc về (mặc định: buổi gắn phiếu)
+        $photoScheduleId = (int)$request->input('photo_schedule_id');
+        $weekIds = array_map(function ($w) { return (int)$w->schedule_id; }, $this->weekSessions($sch->class_id, $sch->class_date));
+        if (!in_array($photoScheduleId, $weekIds, true)) $photoScheduleId = (int)$sch->schedule_id;
+        return [$sch, $photoScheduleId];
+    }
+
+    private function mediaCount($reportId)
+    {
+        $video = LessonReportMedia::videoReady() ? "SUM(media_type = 'video')" : "0";
+        return DB::selectOne("SELECT COUNT(*) AS n, $video AS videos, COALESCE(MAX(sort), 0) AS mx
+            FROM lesson_report_images WHERE lesson_report_id = ? AND status = 1", [(int)$reportId]);
+    }
+
+    /**
+     * Tải VIDEO theo từng phần (≤ 1.5MB/phần để không vượt upload_max_filesize). Phần cuối → ghép file,
+     * kiểm tra bằng ffprobe, lưu bản ghi (processing=1) và nén nền bằng ffmpeg.
+     * Tham số: schedule_id, photo_schedule_id, upload_id, index (0..total-1), total, size (tổng byte), filename, chunk (file)
+     */
+    public function uploadVideoChunk(Request $request)
+    {
+        if (!LessonReportMedia::videoReady()) {
+            return response()->json((object)['status' => 0, 'message' => 'Chưa hỗ trợ video (cần chạy migration 2026_12_04_000003).', 'data' => null]);
+        }
+        $prep = $this->prepareMediaUpload($request);
+        if (!is_array($prep)) return $prep;
+        list($sch, $photoScheduleId) = $prep;
+
+        $uploadId = (string)$request->input('upload_id');
+        $index = (int)$request->input('index');
+        $total = (int)$request->input('total');
+        $size = (int)$request->input('size');
+        $ext = strtolower(pathinfo((string)$request->input('filename'), PATHINFO_EXTENSION));
+        if (!preg_match('/^[A-Za-z0-9]{16,40}$/', $uploadId) || $total < 1 || $index < 0 || $index >= $total) {
+            return response()->json((object)['status' => 0, 'message' => 'Dữ liệu tải lên không hợp lệ', 'data' => null]);
+        }
+        if (!in_array($ext, self::VIDEO_EXTS, true)) {
+            return response()->json((object)['status' => 0, 'message' => 'Chỉ hỗ trợ video MP4, MOV, M4V, WEBM, 3GP, AVI, MKV', 'data' => null]);
+        }
+        if ($size > self::VIDEO_MAX_BYTES || $total > ceil(self::VIDEO_MAX_BYTES / self::VIDEO_CHUNK_MIN) + 1) {
+            return response()->json((object)['status' => 0, 'message' => 'Video vượt quá ' . round(self::VIDEO_MAX_BYTES / 1048576) . 'MB', 'data' => null]);
+        }
+        $chunk = $request->file('chunk');
+        if (!$chunk || !$chunk->isValid() || $chunk->getSize() > self::VIDEO_CHUNK_MAX) {
+            return response()->json((object)['status' => 0, 'message' => 'Không nhận được phần dữ liệu video', 'data' => null]);
+        }
+
+        // Phần đầu: kiểm tra giới hạn số lượng trước khi nhận tiếp
+        $report = $this->ensureReport($sch);
+        $reportId = (int)$report->id;
+        if ($index === 0) {
+            $cnt = $this->mediaCount($reportId);
+            if ((int)$cnt->n >= self::IMAGE_MAX_PER_REPORT) {
+                return response()->json((object)['status' => 0, 'message' => 'Mỗi phiếu tuần tối đa ' . self::IMAGE_MAX_PER_REPORT . ' ảnh/video', 'data' => null]);
+            }
+            if ((int)$cnt->videos >= self::VIDEO_MAX_PER_REPORT) {
+                return response()->json((object)['status' => 0, 'message' => 'Mỗi phiếu tuần tối đa ' . self::VIDEO_MAX_PER_REPORT . ' video', 'data' => null]);
+            }
+        }
+
+        if ($index === 0) {
+            // Dọn các lượt tải dở dang quá 1 ngày
+            foreach (glob(storage_path('app/lesson_report_chunks/*'), GLOB_ONLYDIR) ?: [] as $old) {
+                if (filemtime($old) < time() - 86400) $this->cleanDir($old);
+            }
+        }
+        $tmpDir = storage_path('app/lesson_report_chunks/' . Auth::user()->id . '_' . $uploadId);
+        if (!is_dir($tmpDir) && !@mkdir($tmpDir, 0775, true) && !is_dir($tmpDir)) {
+            return response()->json((object)['status' => 0, 'message' => 'Không tạo được thư mục tạm', 'data' => null]);
+        }
+        $chunk->move($tmpDir, sprintf('%05d.part', $index));
+        $parts = glob($tmpDir . '/*.part');
+        if (count($parts) < $total) {
+            return response()->json((object)['status' => 1, 'message' => '', 'data' => ['done' => false, 'received' => count($parts)]]);
+        }
+
+        // Đủ phần → ghép file
+        $dir = 'static/upload/lesson-reports/' . date('Ym');
+        $abs = public_path($dir);
+        if (!is_dir($abs) && !@mkdir($abs, 0775, true) && !is_dir($abs)) {
+            return response()->json((object)['status' => 0, 'message' => 'Không tạo được thư mục lưu video', 'data' => null]);
+        }
+        $name = $reportId . '_' . Str::random(16) . '_src.' . $ext;
+        $target = $abs . '/' . $name;
+        $out = fopen($target, 'wb');
+        for ($i = 0; $i < $total; $i++) {
+            $part = sprintf('%s/%05d.part', $tmpDir, $i);
+            if (!is_file($part)) { fclose($out); @unlink($target); $this->cleanDir($tmpDir); return response()->json((object)['status' => 0, 'message' => 'Thiếu dữ liệu video, vui lòng tải lại', 'data' => null]); }
+            $in = fopen($part, 'rb');
+            stream_copy_to_stream($in, $out);
+            fclose($in);
+        }
+        fclose($out);
+        $this->cleanDir($tmpDir);
+
+        $bytes = filesize($target);
+        if ($bytes > self::VIDEO_MAX_BYTES) {
+            @unlink($target);
+            return response()->json((object)['status' => 0, 'message' => 'Video vượt quá dung lượng cho phép', 'data' => null]);
+        }
+        $info = null;
+        if (LessonReportMedia::bin('ffprobe')) {
+            $info = LessonReportMedia::probe($target);
+            if (!$info) {
+                @unlink($target);
+                return response()->json((object)['status' => 0, 'message' => 'File không phải video hợp lệ', 'data' => null]);
+            }
+        }
+        $cnt = $this->mediaCount($reportId);
+        $now = date('Y-m-d H:i:s');
+        $transcode = LessonReportMedia::canTranscode();
+        $row = (object)[
+            'path' => '/' . $dir . '/' . $name, 'schedule_id' => $photoScheduleId, 'media_type' => 'video', 'poster' => null,
+            'width' => $info ? $info[0] : null, 'height' => $info ? $info[1] : null, 'duration' => $info ? $info[2] : null,
+            'processing' => $transcode ? 1 : 0,
+        ];
+        $row->id = DB::table('lesson_report_images')->insertGetId([
+            'lesson_report_id' => $reportId, 'schedule_id' => $photoScheduleId, 'media_type' => 'video', 'path' => $row->path,
+            'width' => $row->width, 'height' => $row->height, 'duration' => $row->duration, 'size' => $bytes,
+            'processing' => $row->processing, 'sort' => (int)$cnt->mx + 1,
+            'creator_id' => Auth::user()->id, 'status' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        if ($transcode) LessonReportMedia::dispatch($row->id);
+        return response()->json((object)['status' => 1, 'message' => $transcode ? 'Đã tải video, đang nén...' : 'Đã tải video', 'data' => [
+            'done' => true, 'report_id' => $reportId, 'image' => $this->imageOut($row),
+        ]]);
+    }
+
+    /** Trạng thái các video đang nén (FE hỏi lại định kỳ) */
+    public function mediaStatus(Request $request)
+    {
+        if (!LessonReportMedia::videoReady()) return response()->json((object)['status' => 1, 'message' => '', 'data' => []]);
+        $ids = array_values(array_filter(array_map('intval', (array)$request->input('ids', []))));
+        if (!$ids) return response()->json((object)['status' => 1, 'message' => '', 'data' => []]);
+        $rows = DB::select("SELECT i.id, i.path, i.schedule_id, i.width, i.height, i.media_type, i.poster, i.duration, i.processing, r.schedule_id AS report_schedule_id
+            FROM lesson_report_images AS i JOIN lesson_reports AS r ON r.id = i.lesson_report_id
+            WHERE i.id IN (" . implode(',', array_slice($ids, 0, 50)) . ") AND i.status = 1");
+        $out = [];
+        $allowed = [];
+        foreach ($rows as $r) {
+            if (!isset($allowed[$r->report_schedule_id])) $allowed[$r->report_schedule_id] = (bool)$this->getSchedule($r->report_schedule_id);
+            if ($allowed[$r->report_schedule_id]) $out[] = $this->imageOut($r);
+        }
+        return response()->json((object)['status' => 1, 'message' => '', 'data' => $out]);
+    }
+
+    private function cleanDir($dir)
+    {
+        foreach (glob($dir . '/*') ?: [] as $f) @unlink($f);
+        @rmdir($dir);
     }
 
     /**
@@ -1126,15 +1307,9 @@ class LessonReportsController extends Controller
 
     public function uploadImage(Request $request)
     {
-        if (!$this->tableReady()) return $this->notReady();
-        if (!$this->imagesReady()) {
-            return response()->json((object)['status' => 0, 'message' => 'Chưa khởi tạo bảng ảnh buổi học (cần chạy migration lesson_report_images).', 'data' => null]);
-        }
-        $sch = $this->getSchedule($request->input('schedule_id'));
-        if (!$sch) {
-            return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy buổi học hoặc bạn không có quyền', 'data' => null]);
-        }
-        $sch = $this->reportScheduleOf($sch);
+        $prep = $this->prepareMediaUpload($request);
+        if (!is_array($prep)) return $prep;
+        list($sch, $photoScheduleId) = $prep;
         $file = $request->file('image');
         if (!$file || !$file->isValid()) {
             return response()->json((object)['status' => 0, 'message' => 'Không nhận được file ảnh (có thể ảnh quá lớn)', 'data' => null]);
@@ -1148,16 +1323,11 @@ class LessonReportsController extends Controller
             return response()->json((object)['status' => 0, 'message' => 'Chỉ hỗ trợ ảnh JPG, PNG, WEBP, GIF', 'data' => null]);
         }
 
-        // Buổi trong tuần mà ảnh thuộc về (mặc định: buổi gắn phiếu)
-        $photoScheduleId = (int)$request->input('photo_schedule_id');
-        $weekIds = array_map(function ($w) { return (int)$w->schedule_id; }, $this->weekSessions($sch->class_id, $sch->class_date));
-        if (!in_array($photoScheduleId, $weekIds, true)) $photoScheduleId = (int)$sch->schedule_id;
-
         $report = $this->ensureReport($sch);
         $reportId = (int)$report->id;
-        $count = DB::selectOne("SELECT COUNT(*) AS n, COALESCE(MAX(sort), 0) AS mx FROM lesson_report_images WHERE lesson_report_id = ? AND status = 1", [$reportId]);
+        $count = $this->mediaCount($reportId);
         if ($count && (int)$count->n >= self::IMAGE_MAX_PER_REPORT) {
-            return response()->json((object)['status' => 0, 'message' => 'Mỗi phiếu tuần tối đa ' . self::IMAGE_MAX_PER_REPORT . ' ảnh', 'data' => null]);
+            return response()->json((object)['status' => 0, 'message' => 'Mỗi phiếu tuần tối đa ' . self::IMAGE_MAX_PER_REPORT . ' ảnh/video', 'data' => null]);
         }
 
         list($bin, $ext, $w, $h) = $this->optimizeImage($file->getRealPath(), $info[2], (int)$info[0], (int)$info[1]);
@@ -1179,23 +1349,22 @@ class LessonReportsController extends Controller
         ]);
         return response()->json((object)['status' => 1, 'message' => 'Đã tải ảnh lên', 'data' => [
             'report_id' => $reportId,
-            'image' => ['id' => $id, 'url' => $path, 'schedule_id' => $photoScheduleId, 'width' => $w, 'height' => $h],
+            'image' => $this->imageOut((object)['id' => $id, 'path' => $path, 'schedule_id' => $photoScheduleId, 'width' => $w, 'height' => $h], false),
         ]]);
     }
 
     public function deleteImage(Request $request)
     {
         if (!$this->tableReady() || !$this->imagesReady()) return $this->notReady();
-        $img = DB::selectOne("SELECT i.id, i.path, r.schedule_id FROM lesson_report_images AS i
+        $posterCol = LessonReportMedia::videoReady() ? "i.poster" : "NULL AS poster";
+        $img = DB::selectOne("SELECT i.id, i.path, $posterCol, r.schedule_id FROM lesson_report_images AS i
             JOIN lesson_reports AS r ON r.id = i.lesson_report_id WHERE i.id = ? AND i.status = 1", [(int)$request->input('id')]);
         if (!$img || !$this->getSchedule($img->schedule_id)) {
             return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy ảnh hoặc bạn không có quyền', 'data' => null]);
         }
         DB::update("UPDATE lesson_report_images SET status = 0, updated_at = ? WHERE id = ?", [date('Y-m-d H:i:s'), (int)$img->id]);
         // Xoá file để giải phóng dung lượng (chỉ trong thư mục ảnh buổi học)
-        if (strpos($img->path, '/static/upload/lesson-reports/') === 0 && strpos($img->path, '..') === false) {
-            @unlink(public_path(ltrim($img->path, '/')));
-        }
+        LessonReportMedia::deleteFiles($img);
         return response()->json((object)['status' => 1, 'message' => 'Đã xoá ảnh', 'data' => null]);
     }
 

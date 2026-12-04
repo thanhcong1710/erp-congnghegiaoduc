@@ -88,9 +88,9 @@
 
         <!-- ============ ẢNH BUỔI HỌC ============ -->
         <div class="lrd-card">
-          <div class="lrd-card__title"><span><i class="fa-solid fa-camera"></i>Ảnh buổi học <span class="lrd-pill">{{ (report.images || []).length }} ảnh</span></span></div>
+          <div class="lrd-card__title"><span><i class="fa-solid fa-camera"></i>Ảnh &amp; video buổi học <span class="lrd-pill">{{ (report.images || []).length }} file</span></span></div>
           <report-images :schedule-id="scheduleId" :sessions="weekSessions" :images="report.images || []"
-            @uploaded="onImageUploaded" @deleted="onImageDeleted" />
+            @uploaded="onImageUploaded" @deleted="onImageDeleted" @refreshed="onImagesRefreshed" />
         </div>
 
         <!-- ============ BẢNG HỌC VIÊN ============ -->
@@ -501,6 +501,12 @@ export default {
         if (this.report.status === null || this.report.status === undefined) this.report.status = 0
       }
       this.report.images.push(d.image)
+    },
+    onImagesRefreshed(list) {
+      list.forEach(n => {
+        const i = this.report.images.findIndex(x => x.id === n.id)
+        if (i >= 0) this.report.images.splice(i, 1, n)
+      })
     },
     onImageDeleted(id) {
       this.report.images = this.report.images.filter(i => i.id !== id)

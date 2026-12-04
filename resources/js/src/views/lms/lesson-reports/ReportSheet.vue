@@ -49,12 +49,17 @@
 
     <!-- Ảnh buổi học -->
     <div class="lrs-section" v-if="imageGroups.length">
-      <div class="lrs-section__title"><i class="fa-solid fa-camera"></i>Hình ảnh buổi học</div>
+      <div class="lrs-section__title"><i class="fa-solid fa-camera"></i>{{ hasVideo ? 'Hình ảnh & video buổi học' : 'Hình ảnh buổi học' }}</div>
       <div v-for="g in imageGroups" :key="'ig' + g.key" class="lrs-photos">
         <div class="lrs-photos__title" v-if="g.title">{{ g.title }}</div>
         <div class="lrs-photos__grid">
-          <button v-for="img in g.items" :key="img.id" type="button" class="lrs-photo" @click="openPhoto(img)">
-            <img :src="img.url" loading="lazy" alt="Ảnh buổi học" />
+          <button v-for="img in g.items" :key="img.id" type="button" class="lrs-photo" :class="{ 'is-video': img.type === 'video' }" @click="openPhoto(img)">
+            <template v-if="img.type === 'video'">
+              <img v-if="img.poster" :src="img.poster" loading="lazy" alt="Video buổi học" />
+              <span class="lrs-photo__play"><i class="fa-solid fa-play"></i></span>
+              <span v-if="img.duration" class="lrs-photo__dur">{{ fmtDur(img.duration) }}</span>
+            </template>
+            <img v-else :src="img.url" loading="lazy" alt="Ảnh buổi học" />
           </button>
         </div>
       </div>
@@ -109,7 +114,8 @@
     <div v-if="lightbox" class="lrs-lightbox" @click.self="lightbox = null">
       <button type="button" class="lrs-lightbox__close" @click="lightbox = null"><i class="fa-solid fa-xmark"></i></button>
       <button v-if="allImages.length > 1" type="button" class="lrs-lightbox__nav prev" @click="stepPhoto(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-      <img :src="lightbox.url" alt="" />
+      <video v-if="lightbox.type === 'video'" :key="'v' + lightbox.id" :src="lightbox.url" :poster="lightbox.poster || null" controls autoplay playsinline preload="metadata"></video>
+      <img v-else :src="lightbox.url" alt="" />
       <button v-if="allImages.length > 1" type="button" class="lrs-lightbox__nav next" @click="stepPhoto(1)"><i class="fa-solid fa-chevron-right"></i></button>
       <div class="lrs-lightbox__count">{{ allImages.indexOf(lightbox) + 1 }} / {{ allImages.length }}</div>
     </div>
@@ -144,11 +150,13 @@ export default {
     allImages() {
       // Sắp theo thứ tự buổi trong tuần
       const order = this.weekSessions.map(w => w.schedule_id)
-      return (this.report.images || []).slice().sort((a, b) => {
+      // Video đang nén ở server chưa hiển thị
+      return (this.report.images || []).filter(i => !i.processing).sort((a, b) => {
         const ia = order.indexOf(a.schedule_id), ib = order.indexOf(b.schedule_id)
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
       })
     },
+    hasVideo() { return this.allImages.some(i => i.type === 'video') },
     imageGroups() {
       const groups = []
       this.allImages.forEach(img => {
@@ -194,6 +202,7 @@ export default {
   },
   methods: {
     openPhoto(img) { this.lightbox = img },
+    fmtDur(s) { s = Number(s) || 0; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
     stepPhoto(dir) {
       const list = this.allImages
       const i = list.indexOf(this.lightbox)
@@ -251,7 +260,10 @@ export default {
 .lrs-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
 .lrs-photo:hover img { transform: scale(1.04); }
 .lrs-lightbox { position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, .92); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.lrs-lightbox img { max-width: 100%; max-height: 90vh; border-radius: 6px; }
+.lrs-lightbox img, .lrs-lightbox video { max-width: 100%; max-height: 90vh; border-radius: 6px; }
+.lrs-photo.is-video { position: relative; background: #1e293b; }
+.lrs-photo__play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(15, 23, 42, .6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; padding-left: 3px; }
+.lrs-photo__dur { position: absolute; left: 6px; bottom: 6px; font-size: 13px; font-weight: 600; color: #fff; background: rgba(15, 23, 42, .7); border-radius: 4px; padding: 0 6px; }
 .lrs-lightbox__close { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; cursor: pointer; }
 .lrs-lightbox__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; cursor: pointer; }
 .lrs-lightbox__nav.prev { left: 12px; }
