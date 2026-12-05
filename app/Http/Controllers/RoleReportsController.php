@@ -55,7 +55,7 @@ class RoleReportsController extends Controller
             }
         }
         $allBranches = $this->allowedBranchIds(RA::isAdmin($uid));
-        $roleNames = u::query("SELECT r.name FROM role_has_user AS ru JOIN roles AS r ON r.id = ru.role_id WHERE ru.user_id = $uid");
+        $roleNames = u::query("SELECT r.name FROM role_has_user AS ru JOIN roles AS r ON r.id = ru.role_id WHERE ru.user_id = $uid AND ru.role_id IN (".\App\Services\ActiveRole::sqlIn($uid).")");
 
         return response()->json((object)['status' => 1, 'message' => '', 'data' => [
             'is_admin' => RA::isAdmin($uid),

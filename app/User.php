@@ -80,7 +80,7 @@ class User extends Authenticatable implements JWTSubject
         $user_permission = u::first("SELECT pr.permission_id FROM permission_has_role AS pr 
             LEFT JOIN role_has_user AS r ON r.role_id=pr.role_id 
             LEFT JOIN permissions AS p ON p.id = pr.permission_id
-            WHERE r.user_id = ".Auth::user()->id." AND p.name = '$permission'");
+            WHERE r.user_id = ".Auth::user()->id." AND r.role_id IN (".\App\Services\ActiveRole::sqlIn(Auth::user()->id).") AND p.name = '".addslashes($permission)."'");
         
         return empty($user_permission) ? false : true;
     }
@@ -121,10 +121,8 @@ class User extends Authenticatable implements JWTSubject
 
     public function checkRole($role)
     {
-        $user_role = u::first("SELECT r.role_id FROM role_has_user AS r
-            WHERE r.user_id = ".Auth::user()->id." AND r.role_id = '$role'");
-        
-        return empty($user_role) ? false : true;
+        // Tài khoản nhiều role: chỉ tính vai trò đang chọn (App\Services\ActiveRole)
+        return \App\Services\ActiveRole::has(Auth::user()->id, (int)$role);
     }
 
     /**

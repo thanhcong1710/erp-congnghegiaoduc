@@ -447,7 +447,7 @@ class ContractsController extends Controller
             return true;
         }
 
-        $roles = u::query("SELECT r.code, r.name FROM role_has_user ru JOIN roles r ON r.id = ru.role_id WHERE ru.user_id = {$user->id}");
+        $roles = u::query("SELECT r.code, r.name FROM role_has_user ru JOIN roles r ON r.id = ru.role_id WHERE ru.user_id = {$user->id} AND ru.role_id IN (".\App\Services\ActiveRole::sqlIn($user->id).")");
         foreach ($roles as $r) {
             $code = strtolower($r->code ?? '');
             $name = strtolower($r->name ?? '');

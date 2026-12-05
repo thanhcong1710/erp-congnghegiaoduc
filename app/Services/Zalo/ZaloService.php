@@ -125,7 +125,7 @@ class ZaloService
 
     public static function isErpAdmin($userId)
     {
-        return (bool)DB::selectOne("SELECT 1 AS ok FROM role_has_user WHERE user_id = ? AND role_id = ?", [(int)$userId, self::ROLE_ERP_ADMIN]);
+        return in_array((int)self::ROLE_ERP_ADMIN, \App\Services\ActiveRole::roleIds($userId), true);
     }
 
     /** 0 = không có quyền, 1 = nhân viên OA, 2 = quản trị OA (admin ERP luôn là quản trị OA) */

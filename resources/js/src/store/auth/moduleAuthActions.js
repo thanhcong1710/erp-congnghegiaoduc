@@ -56,6 +56,11 @@ export default {
 
             // Update user details
             commit('UPDATE_USER_INFO', response.data.userData, {root: true})
+            // Tài khoản nhiều role: nhớ vai trò đang dùng cho lần đăng nhập sau
+            try {
+              const ud = response.data.userData
+              if (ud.activeRole) localStorage.setItem(`activeRole:${ud.hrm_id}`, ud.activeRole)
+            } catch (e) { /* bỏ qua */ }
 
             resolve(response)
           } else if (response.data && !response.data.status) {

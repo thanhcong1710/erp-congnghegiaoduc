@@ -1,5 +1,7 @@
 function checkPermission(user, permission) {
   if (typeof user.permissions !== 'undefined') {
+    // permission là mảng → có 1 trong các quyền là được
+    if (Array.isArray(permission)) return permission.some(p => user.permissions.indexOf(p) != -1)
     return user.permissions.indexOf(permission) != -1
   } else {
     return false

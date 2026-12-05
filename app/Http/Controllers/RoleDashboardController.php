@@ -39,9 +39,7 @@ class RoleDashboardController extends Controller
 
     private function rolesOf($userId)
     {
-        return array_map(function ($r) {
-            return (int)$r->role_id;
-        }, DB::select("SELECT role_id FROM role_has_user WHERE user_id = ?", [(int)$userId]));
+        return \App\Services\ActiveRole::roleIds($userId); // user đăng nhập: chỉ vai trò đang chọn
     }
 
     private function isAdmin()

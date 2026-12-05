@@ -5,6 +5,19 @@ export default {
     component: () => import('@/layouts/main/Main.vue'),
     children: [
       {
+        path: '/crm/handovers',
+        name: 'crm-handovers',
+        component: () => import('@/views/crm/handovers/index.vue'),
+        meta: {
+          breadcrumb: [
+            { title: 'Home', url: '/' },
+            { title: 'QL bàn giao data', active: true }
+          ],
+          pageTitle: 'QL bàn giao data',
+          rule: 'editor'
+        }
+      },
+      {
         path: '/crm/imports',
         name: 'crm-imports',
         component: () => import('@/views/crm/imports/index.vue'),

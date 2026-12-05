@@ -34,6 +34,7 @@ Route::group(['middleware' => 'api'], function ($router) {
         Route::get('export/import/{import_id}', 'ExportsController@import');
         Route::get('menu', 'MenuController@index');
         Route::post('auth/logout', 'AuthController@logout');
+        Route::post('auth/switch-role', 'AuthController@switchRole'); // đổi vai trò (tài khoản nhiều role)
         Route::prefix('zalo')->namespace('Zalo')->group(function () {
             Route::get('status', 'ZaloOaController@status');
             Route::get('settings', 'ZaloOaController@settings');
@@ -149,6 +150,9 @@ Route::group(['middleware' => 'api'], function ($router) {
             Route::get('students/get_all_data/{parent_id}', 'StudentsController@getAllDataByParent');
             Route::post('students/checkin', 'StudentsController@checkin');
             Route::post('parents/assign_list', 'ParentsController@assignList');
+            // QL bàn giao data: thống kê data mình tạo đã bàn giao + gợi ý chia đều data mới cho Sale
+            Route::post('handovers/data', 'ParentHandoversController@data');
+            Route::post('handovers/assign', 'ParentHandoversController@assign');
             Route::get('ticket/get_all_data/{parent_id}', 'ParentsController@getAllDataTicketByParent');
             Route::post('ticket/add', 'ParentsController@addTicket');
             Route::post('ticket/update', 'ParentsController@updateTicket');

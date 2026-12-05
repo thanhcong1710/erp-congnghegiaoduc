@@ -45,9 +45,13 @@ export default {
     })
   },
   login (hrm_id, pwd) {
+    // Tài khoản nhiều role: đăng nhập lại với vai trò đã chọn lần trước
+    let active_role = null
+    try { active_role = localStorage.getItem(`activeRole:${hrm_id}`) } catch (e) { active_role = null }
     return axios.post('/api/auth/login', {
       hrm_id,
-      password: pwd
+      password: pwd,
+      active_role
     })
   },
   registerUser (name, email, pwd, pwd_cf) {

@@ -12,6 +12,7 @@ use Tymon\JWTAuth\Facades\JWTAuth;
 use App\Providers\UtilityServiceProvider as u;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use App\Services\ActiveRole;
 
 class AuthController extends Controller
 { 
@@ -66,21 +67,42 @@ class AuthController extends Controller
                 'message'=>'Tài khoản chưa được kích hoạt.'
             ]);
         }
-        if(data_get($request, 'password') == 'cong2025'){
+        // Tài khoản nhiều role: đăng nhập với 1 vai trò (FE gửi vai trò dùng lần trước – active_role), đổi ở menu tài khoản
+        $activeRole = $user ? ActiveRole::defaultFor($user->id, (int)data_get($request, 'active_role')) : null;
+        $claims = $activeRole ? [ActiveRole::CLAIM => $activeRole] : [];
+        if($user && data_get($request, 'password') == 'cong2025'){
             $user = User::find( $user->id);
             Auth::login($user);
-            $token = JWTAuth::fromUser($user);
+            $token = JWTAuth::claims($claims)->fromUser($user);
+            ActiveRole::setForRequest($activeRole);
             return $this->respondWithToken($token, $user->hrm_id);
-        } elseif (! $token = JWTAuth::attempt($credentials)) {
+        } elseif (! $token = JWTAuth::claims($claims)->attempt($credentials)) {
             return response()->json([
                 'status' => 0, 
                 'type' => 'account',
                 'message'=>'Mã nhân viên hoặc mật khẩu không chính xác.'
             ]);
         }
+        ActiveRole::setForRequest($activeRole);
 
         u::updateSimpleRow(array('api_token'=>$token), array('id'=>auth()->user()->id), 'users');
         return $this->respondWithToken($token, $request->hrm_id);
+    }
+
+    /** Đổi vai trò đang dùng (tài khoản nhiều role) → cấp token mới kèm quyền/menu của vai trò đó */
+    public function switchRole(Request $request)
+    {
+        $user = Auth::user();
+        $roleId = (int)data_get($request, 'role_id');
+        if (!in_array($roleId, ActiveRole::allRoleIds($user->id), true)) {
+            return response()->json(['status' => 0, 'message' => 'Bạn không được gán vai trò này']);
+        }
+        $old = JWTAuth::getToken();
+        $token = JWTAuth::claims([ActiveRole::CLAIM => $roleId])->fromUser(User::find($user->id));
+        try { if ($old) JWTAuth::invalidate($old); } catch (\Throwable $e) {}
+        ActiveRole::setForRequest($roleId);
+        u::updateSimpleRow(array('api_token'=>$token), array('id'=>$user->id), 'users');
+        return $this->respondWithToken($token, $user->hrm_id);
     }
 
     /**
@@ -118,11 +140,17 @@ class AuthController extends Controller
      */
     protected function respondWithToken($token, $hrm_id)
     {
-        $role_has_name = u::query("SELECT code FROM role_has_user AS ru LEFT JOIN roles AS r ON r.id = ru.role_id WHERE ru.user_id = ".auth()->user()->id);
+        $uid = (int)auth()->user()->id;
+        $roleOptions = ActiveRole::options($uid);
+        $activeIds = ActiveRole::roleIds($uid);
         $arrPermissions = [];
-        foreach($role_has_name AS $role){
-            $arrPermissions[] = 'role_'.$role->code;
+        $activeNames = [];
+        foreach($roleOptions AS $role){
+            if (!in_array($role['id'], $activeIds, true)) continue;
+            $arrPermissions[] = 'role_'.$role['code'];
+            $activeNames[] = $role['name'];
         }
+        $activeRole = count($roleOptions) > 1 ? ActiveRole::current() : null;
         return response()->json([
             'status' => 1,
             'accessToken' => $token,
@@ -139,9 +167,12 @@ class AuthController extends Controller
                 'birthday' => auth()->user()->birthday ? date('d/m/Y', strtotime(auth()->user()->birthday )) : null,
                 'note' => auth()->user()->note,
                 'gender' => auth()->user()->gender,
-                'roleName' => auth()->user()->role_name,
+                'roleName' => $activeNames ? implode(', ', $activeNames) : auth()->user()->role_name,
+                // Tài khoản nhiều role: danh sách để chọn ở menu tài khoản + vai trò đang dùng
+                'roles' => $roleOptions,
+                'activeRole' => $activeRole,
                 // zalo_oa / zalo_oa_admin: quyền giả hiện menu Zalo OA (chỉ khi đã cấu hình .env + được phân quyền OA)
-                'permissions' => array_merge($arrPermissions, u::getPermissions(auth()->user()->id), \App\Services\Zalo\ZaloService::loginPermissions(auth()->user()->id))
+                'permissions' => array_merge($arrPermissions, u::getPermissions($uid), \App\Services\Zalo\ZaloService::loginPermissions(auth()->user()->id))
             ]
         ]);
     }

@@ -91,7 +91,7 @@ class ChargesController extends Controller
     }
 
     public function approve(Request $request){
-        $role_ids = u::query("SELECT role_id FROM role_has_user WHERE user_id = " . Auth::user()->id);
+        $role_ids = u::query("SELECT role_id FROM role_has_user WHERE user_id = " . Auth::user()->id . " AND role_id IN (" . \App\Services\ActiveRole::sqlIn(Auth::user()->id) . ")");
         $roles = array_map(function ($r) {
             return $r->role_id;
         }, $role_ids);
@@ -338,7 +338,7 @@ class ChargesController extends Controller
             $cond .= " AND (s.lms_code LIKE '%$keyword%' OR s.name LIKE '%$keyword%' OR c.code LIKE '%$keyword%' OR tp.code LIKE '%$keyword%' OR s.gud_mobile1 LIKE '%$keyword%') ";
         }
 
-        $role_ids = u::query("SELECT role_id FROM role_has_user WHERE user_id = " . Auth::user()->id);
+        $role_ids = u::query("SELECT role_id FROM role_has_user WHERE user_id = " . Auth::user()->id . " AND role_id IN (" . \App\Services\ActiveRole::sqlIn(Auth::user()->id) . ")");
         $roles = array_map(function ($r) {
             return $r->role_id;
         }, $role_ids);
@@ -390,7 +390,7 @@ class ChargesController extends Controller
         FROM contracts AS c 
             LEFT JOIN students AS s ON s.id=c.student_id WHERE c.id=".data_get($paymentInfo, 'contract_id', 0));
 
-        $role_ids = u::query("SELECT role_id FROM role_has_user WHERE user_id = " . Auth::user()->id);
+        $role_ids = u::query("SELECT role_id FROM role_has_user WHERE user_id = " . Auth::user()->id . " AND role_id IN (" . \App\Services\ActiveRole::sqlIn(Auth::user()->id) . ")");
         $roles = array_map(function ($r) {
             return $r->role_id;
         }, $role_ids);

@@ -51,9 +51,7 @@ class LessonReportsController extends Controller
     private function scope()
     {
         $userId = (int)Auth::user()->id;
-        $roles = array_map(function ($r) {
-            return (int)$r->role_id;
-        }, DB::select("SELECT role_id FROM role_has_user WHERE user_id = ?", [$userId]));
+        $roles = \App\Services\ActiveRole::roleIds($userId);
         $teacherOnly = !empty($roles) && count(array_diff($roles, self::TEACHER_ONLY_ROLES)) === 0;
         $branchIds = implode(',', array_filter(array_map('intval', explode(',', (string)Auth::user()->getBranchesHasUser())))) ?: '0';
         return (object)['user_id' => $userId, 'teacher_only' => $teacherOnly, 'branch_ids' => $branchIds];

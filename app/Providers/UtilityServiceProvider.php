@@ -821,7 +821,7 @@ class UtilityServiceProvider extends ServiceProvider
             FROM role_has_user AS ru 
                 LEFT JOIN permission_has_role AS pr ON pr.role_id=ru.role_id
                 LEFT JOIN permissions AS p ON p.id=pr.permission_id
-            WHERE ru.user_id = $user_id");
+            WHERE ru.user_id = ".(int)$user_id." AND ru.role_id IN (".\App\Services\ActiveRole::sqlIn($user_id).")");
         $arr = [];
         $arr_group = [0];
         foreach ($permissions as $p) {

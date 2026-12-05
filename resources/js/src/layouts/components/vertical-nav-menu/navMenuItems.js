@@ -48,6 +48,14 @@ export default [
         hidePermission: 'crm_parent_own_created', // Marketing chỉ xem KH mình tạo, không chăm sóc
       },
       {
+        url: '/crm/handovers',
+        name: 'QL bàn giao data',
+        icon: 'ShareIcon',
+        slug: 'crm-handovers',
+        // Marketing / Trưởng nhóm Sale / GĐTT / Admin (theo vai trò đang chọn)
+        permission: ['role_70', 'role_69', 'role_686868', 'role_999999'],
+      },
+      {
         url: '/crm/imports',
         name: 'Import',
         icon: 'ArrowUpCircleIcon',

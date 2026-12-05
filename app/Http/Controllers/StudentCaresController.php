@@ -48,8 +48,8 @@ class StudentCaresController extends Controller
 
     private function isAdmin()
     {
-        $row = u::first("SELECT 1 AS ok FROM role_has_user WHERE user_id = " . (int)Auth::user()->id . " AND role_id IN (999999, 99999999) LIMIT 1");
-        return !empty($row);
+        $roles = \App\Services\ActiveRole::roleIds(Auth::user()->id);
+        return in_array(999999, $roles, true) || in_array(99999999, $roles, true);
     }
 
     private function notReady()

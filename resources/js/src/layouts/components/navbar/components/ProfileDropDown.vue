@@ -3,7 +3,7 @@
 
     <div class="text-right leading-tight hidden sm:block">
       <p class="font-semibold">{{ activeUserInfo.displayName }}</p>
-      <small>{{activeUserInfo.roleName}}, Mã: {{activeUserInfo.hrm_id}}</small>
+      <small class="pd-meta">{{activeUserInfo.roleName}}, Mã: {{activeUserInfo.hrm_id}}</small>
     </div>
 
     <vs-dropdown vs-custom-content vs-trigger-click class="cursor-pointer">
@@ -13,7 +13,22 @@
       </div>
 
       <vs-dropdown-menu class="vx-navbar-dropdown">
-        <ul style="min-width: 10rem">
+        <ul style="min-width: 15rem">
+
+          <!-- Tài khoản nhiều role: chọn vai trò đang dùng, menu/quyền/dữ liệu đi theo vai trò đó -->
+          <template v-if="roleOptions.length > 1">
+            <li class="pd-role-title">Vai trò đang dùng</li>
+            <li
+              v-for="r in roleOptions"
+              :key="r.id"
+              class="pd-role-item"
+              :class="{ 'is-active': r.id === activeRoleId, 'is-busy': switching }"
+              @click="switchRole(r)">
+              <feather-icon :icon="r.id === activeRoleId ? 'CheckCircleIcon' : 'CircleIcon'" svgClasses="w-4 h-4" />
+              <span class="ml-2">{{ r.name }}</span>
+            </li>
+            <vs-divider class="m-1" />
+          </template>
 
           <li
             class="flex py-2 px-4 cursor-pointer hover:bg-primary hover:text-white"
@@ -42,15 +57,43 @@ import axios from './../../../../http/axios.js'
 export default {
   data () {
     return {
-
+      switching: false
     }
   },
   computed: {
     activeUserInfo () {
       return this.$store.state.AppActiveUser
+    },
+    roleOptions () {
+      return Array.isArray(this.activeUserInfo.roles) ? this.activeUserInfo.roles : []
+    },
+    activeRoleId () {
+      return Number(this.activeUserInfo.activeRole) || null
     }
   },
   methods: {
+    switchRole (role) {
+      if (this.switching || role.id === this.activeRoleId) return
+      this.switching = true
+      this.$vs.loading()
+      axios.p('/api/auth/switch-role', { role_id: role.id }).then((response) => {
+        const res = response.data || {}
+        if (!res.status || !res.accessToken) {
+          this.$vs.loading.close()
+          this.switching = false
+          this.$vs.notify({ title: 'Không đổi được vai trò', text: res.message || 'Vui lòng thử lại', color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' })
+          return
+        }
+        localStorage.setItem('accessToken', res.accessToken)
+        this.$store.commit('UPDATE_USER_INFO', res.userData)
+        try { localStorage.setItem(`activeRole:${res.userData.hrm_id}`, role.id) } catch (e) { /* bỏ qua */ }
+        // Tải lại toàn bộ để menu, quyền và dữ liệu theo vai trò mới
+        window.location.href = '/'
+      }).catch(() => {
+        this.$vs.loading.close()
+        this.switching = false
+      })
+    },
     logout () {
       axios.p('/api/auth/logout',{
         token: localStorage.getItem('accessToken')
@@ -74,3 +117,25 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.pd-meta { font-size: 13px; }
+.pd-role-title {
+  padding: 8px 16px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}
+.pd-role-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-role-item:hover { background: rgba(115, 103, 240, 0.1); color: #7367f0; }
+.pd-role-item.is-active { color: #7367f0; font-weight: 600; }
+.pd-role-item.is-busy { cursor: wait; opacity: 0.7; }
+</style>
