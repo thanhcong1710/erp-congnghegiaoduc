@@ -440,7 +440,19 @@
                       <td style="padding: 6px; border: 1px solid #cbd5e1; text-align: center;">{{ m.quantity }}</td>
                       <td style="padding: 6px; border: 1px solid #cbd5e1; text-align: right;">{{ m.original_price | formatNumber }} đ</td>
                       <td style="padding: 6px; border: 1px solid #cbd5e1; text-align: center;">{{ m.discount_percent }}%</td>
-                      <td style="padding: 6px; border: 1px solid #cbd5e1; text-align: right; font-weight: bold;">{{ m.final_price | formatNumber }} đ</td>
+                      <td style="padding: 6px; border: 1px solid #cbd5e1; text-align: right; font-weight: bold;">
+                        <template v-if="isCustomMaterial(m)">
+                          <input
+                            class="custom-book-price"
+                            type="text"
+                            inputmode="numeric"
+                            placeholder="Nhập số tiền"
+                            :value="m.final_price ? formatMoneyInput(m.final_price) : ''"
+                            @input="onCustomBookPrice(m, $event)"
+                          /> đ
+                        </template>
+                        <template v-else>{{ m.final_price | formatNumber }} đ</template>
+                      </td>
                       <td style="padding: 6px; border: 1px solid #cbd5e1; text-align: center;">
                         <vs-button color="danger" type="flat" size="small" icon-pack="feather" icon="icon-trash" @click="removeMaterial(idx)"></vs-button>
                       </td>
@@ -948,6 +960,22 @@
           });
           return;
         }
+        if (this.isCustomMaterial(item)) {
+          // Tiền sách tự điền: không chiết khấu, người lên HĐ nhập số tiền ở cột Thành tiền
+          this.contract.materials.push({
+            material_id: item.id,
+            material_name: item.name,
+            material_code: item.code,
+            quantity: 1,
+            package_months: Number(this.contract.number_of_months) || 0,
+            original_price: 0,
+            discount_percent: 0,
+            final_price: 0
+          });
+          this.html.materials.item = '';
+          this.caculatorSession();
+          return;
+        }
         let discountRate = 0;
         const months = Number(this.contract.number_of_months) || Number(item.package_months) || 3;
         if (months >= 24) discountRate = 20;
@@ -971,6 +999,19 @@
         });
 
         this.html.materials.item = '';
+        this.caculatorSession();
+      },
+      isCustomMaterial(m) {
+        return !!m && (m.material_code === 'BK_CUSTOM' || m.code === 'BK_CUSTOM');
+      },
+      formatMoneyInput(v) {
+        return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      },
+      onCustomBookPrice(m, e) {
+        const amount = Number(String(e.target.value || '').replace(/\D/g, '')) || 0;
+        m.original_price = amount;
+        m.final_price = amount;
+        e.target.value = amount ? this.formatMoneyInput(amount) : '';
         this.caculatorSession();
       },
       removeMaterial(index) {
@@ -1231,6 +1272,10 @@
           mess += " - Vui lòng nhập lý do giảm trừ khác<br/>";
           resp = false;
         }
+        if ((this.contract.materials || []).some(m => this.isCustomMaterial(m) && !(Number(m.final_price) > 0))) {
+          mess += " - Vui lòng nhập số tiền cho mục Tiền sách (tự điền)<br/>";
+          resp = false;
+        }
         if (!resp) {
           this.alert.color = 'danger'
           this.alert.body = mess;
@@ -1326,4 +1371,21 @@
     font-size: 13px;
     color: #16a34a;
   }
+
+.custom-book-price {
+  width: 130px;
+  padding: 4px 8px;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: right;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: text;
+}
+.custom-book-price:focus {
+  outline: none;
+  border: 2px solid #7367f0;
+  box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15);
+}
 </style>

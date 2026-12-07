@@ -85,6 +85,7 @@ Tất cả API nằm trong `Route::group(['middleware'=>'api'])`, phần cần �
 - **HĐ 0đ** (`type>0`, `must_charge=0`, khoá tặng kèm để xếp lớp): không tính số HĐ/doanh số/tái phí/tỷ lệ chốt ở Báo cáo & Dashboard – dùng `App\Services\ContractScope::paid()` (HĐ) / `::bought()` (KH đã mua); sĩ số/HS đang học vẫn tính.
 - Lịch học đăng ký: `contracts.registered_schedule` (mã ca `T2-1,T7-2,CN-1`, migration `2026_12_02_000002`, cột log ở `log_contracts` – `000003`; thiếu cột thì bỏ qua), danh sách ca `until/registeredSchedule.js`, nhập `components/RegisteredScheduleInput.vue`, hiển thị `RegisteredScheduleTags.vue`. Bảng `shifts` 02/12/2026: 32/34/36/38/39 đổi tên theo ca chuẩn, 33/35/37 `status=0` (backup `storage/app/import_batches/shift_row39_backup.json`).
 - Điểm danh `schedule_has_student.attendance_status`: 0 chưa, 1 đi học, 2 nghỉ, 3 học bù (cũ), **4 bảo lưu** (chỉ đánh dấu, không đổi phí); màn Điểm danh có chế độ "Tất cả tháng" (`date_select=all`).
+- Sách mua kèm HĐ: `materials` (theo `product_id` + `package_months`, chiết khấu theo số tháng ở FE `addMaterial`) → `contract_materials`. Gói STM 1 tháng: `BK_UCREA_01`/`BK_IG_01` 100k (07/12/2026); mục `BK_CUSTOM` "Tiền sách (tự điền)" luôn hiện mọi khoá, nhập số tiền tay, không chiết khấu.
 - Đặt cọc vs Chờ xếp lớp: duyệt phiếu thu thiếu → `u::contractStatusByCharged()` (thu ≥ `config('app.deposit_min_rate')`=30% `must_charge` → status 3, dưới → 2); xử lý bù: `php artisan contracts:recalcDepositStatus [--run]`.
 
 ## 6. Cron (`app/Console/Kernel.php`)

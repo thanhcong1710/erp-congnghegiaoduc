@@ -39,8 +39,8 @@ class ContractsController extends Controller
 
     public function loadMaterials(Request $request)
     {
-        $product_id = $request->product_id;
-        $package_months = $request->package_months;
+        $product_id = (int) $request->product_id;
+        $package_months = (int) $request->package_months;
         $cond = " status = 1 ";
         if (!empty($product_id)) {
             $cond .= " AND product_id = $product_id ";
@@ -48,7 +48,9 @@ class ContractsController extends Controller
         if (!empty($package_months)) {
             $cond .= " AND (package_months = $package_months OR package_months IS NULL) ";
         }
-        $data = u::query("SELECT * FROM materials WHERE $cond ORDER BY package_months ASC, id ASC");
+        // Mục "Tiền sách (tự điền)" dùng chung mọi khoá học, luôn hiển thị cuối danh sách
+        $data = u::query("SELECT * FROM materials WHERE ($cond) OR (status = 1 AND code = 'BK_CUSTOM')
+            ORDER BY (code = 'BK_CUSTOM') ASC, package_months ASC, id ASC");
         return response()->json($data);
     }
 
