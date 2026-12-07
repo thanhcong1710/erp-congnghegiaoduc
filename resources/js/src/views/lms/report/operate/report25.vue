@@ -134,6 +134,8 @@
               <th style="min-width:120px" class="text-center">XN Kế toán</th>
               <th style="min-width:150px" class="text-center">Tháng tính lương</th>
               <th style="min-width:140px" class="text-right">Lương sale</th>
+              <th style="min-width:180px">Team đào tạo</th>
+              <th style="min-width:140px" class="text-right">Lương Team ĐT</th>
             </tr>
           </thead>
           <tbody>
@@ -179,9 +181,11 @@
                 <span v-else>{{ row.salary_month || '—' }}</span>
               </td>
               <td class="text-right money-cell font-bold">{{ fmtMoney(row.luong_sale) }}</td>
+              <td>{{ row.training_team_name || '—' }}</td>
+              <td class="text-right money-cell font-bold">{{ fmtMoney(row.luong_team_dt) }}</td>
             </tr>
             <tr v-if="datas.length === 0">
-              <td :colspan="(user_role.is_admin || user_role.is_accountant) ? 25 : 24" class="text-center py-8">Không có dữ liệu · Nhấn Tìm kiếm để tải</td>
+              <td :colspan="(user_role.is_admin || user_role.is_accountant) ? 27 : 26" class="text-center py-8">Không có dữ liệu · Nhấn Tìm kiếm để tải</td>
             </tr>
           </tbody>
           <tfoot v-if="datas.length > 0">
@@ -200,6 +204,8 @@
               <td style="background: #eef2ff; border-top: 2px solid #4f46e5;"></td>
               <td style="background: #eef2ff; border-top: 2px solid #4f46e5;"></td>
               <td class="text-right money-cell font-bold" style="background: #eef2ff; border-top: 2px solid #4f46e5;">{{ fmtMoney(totalLuongSale) }}</td>
+              <td style="background: #eef2ff; border-top: 2px solid #4f46e5;"></td>
+              <td class="text-right money-cell font-bold" style="background: #eef2ff; border-top: 2px solid #4f46e5;">{{ fmtMoney(totalLuongTeamDt) }}</td>
             </tr>
           </tfoot>
         </table>
@@ -334,6 +340,9 @@
       },
       totalDebtAmount() {
         return (this.datas || []).filter(i => !i.is_no_salary).reduce((sum, i) => sum + (parseFloat(i.debt_amount) || 0), 0)
+      },
+      totalLuongTeamDt() {
+        return (this.datas || []).filter(i => !i.is_no_salary).reduce((sum, i) => sum + (parseFloat(i.luong_team_dt) || 0), 0)
       },
       totalLuongSale() {
         return (this.datas || []).filter(i => !i.is_no_salary).reduce((sum, i) => sum + (parseFloat(i.luong_sale) || 0), 0)

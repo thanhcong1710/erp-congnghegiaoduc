@@ -390,6 +390,17 @@
                     @input="saveGroupType"
                 ></vue-select>
             </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Team đào tạo</label>
+              <vue-select
+                    label="label"
+                    placeholder="Chọn team đào tạo (có thể bỏ trống)"
+                    :options="trainingTeams"
+                    v-model="agreement.training_team_obj"
+                    :searchable="false"
+                    @input="saveTrainingTeam"
+                ></vue-select>
+            </div>
             <div class="vx-col w-full mb-4">
               <label>Ghi chú</label>
               <textarea class="vs-inputx vs-input--input normal" v-model="agreement.note"></textarea>
@@ -505,6 +516,7 @@
 
   import select from 'vue-select'
   import axios from '../../../http/axios.js'
+  import { TRAINING_TEAMS } from '../../../until/trainingTeams.js'
   import u from '../../../until/helper.js'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
@@ -516,6 +528,7 @@
     },
     data() {
       return {
+        trainingTeams: TRAINING_TEAMS,
         datepickerOptions: {
           closed: true,
           value: "",
@@ -616,6 +629,8 @@
           contract_receive_obj: {label: 'Có nhận', value: 1},
           group_type: 0,
           group_type_obj: {label: 'Không', value: 0},
+          training_team_id: null,
+          training_team_obj: null,
         },
         classInfo: null,
         alert:{
@@ -869,6 +884,9 @@
           this.agreement.contract_receive = 0
         }
       },
+      saveTrainingTeam(data = null){
+        this.agreement.training_team_id = (data && typeof data === 'object') ? data.value : null
+      },
       saveGroupType(data = null){
         if (data && typeof data === 'object') {
           this.agreement.group_type = data.value
@@ -1079,6 +1097,7 @@
           book_receive_address: this.agreement.book_receive_address,
           contract_receive: this.agreement.contract_receive,
           group_type: this.agreement.group_type,
+          training_team_id: this.agreement.training_team_id,
         };
 
         this.$vs.loading()

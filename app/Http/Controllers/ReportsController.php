@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TrainingTeam;
 use App\User;
 use App\Http\Controllers\Controller;
 use App\Models\LogStudents;
@@ -2460,6 +2461,7 @@ class ReportsController extends Controller
                 $select_discount,
                 a.first_8th_session_date AS due_date,
                 a.debt_amount,
+                a.training_team_id,
                 a.id AS agreement_id,
                 $select_salary_month,
                 $select_truy_thu
@@ -2504,10 +2506,37 @@ class ReportsController extends Controller
                 $doanh_so = ((float) $row->must_charge - (float) $row->discount) - $row->truy_thu_doanh_so;
                 $row->luong_sale = $doanh_so * $rate;
             }
+
+            // Có Team đào tạo → sale 50% hoa hồng, Team ĐT 50%
+            list($row->luong_sale, $row->luong_team_dt) = TrainingTeam::splitCommission($row->luong_sale, $row->training_team_id);
+            $row->training_team_name = TrainingTeam::name($row->training_team_id);
         }
 
         $data = u::makingPagination($list, $totalCount, $page, $limit);
         return response()->json($data);
+    }
+
+    /**
+     * Khởi tạo dòng báo cáo lương cho 3 Team đào tạo (BC20 – report30)
+     */
+    private function initTrainingTeamRows()
+    {
+        $rows = [];
+        foreach (TrainingTeam::TEAMS as $id => $team) {
+            $rows[$id] = [
+                'ec_name' => $team['name'],
+                'is_training_team' => 1,
+                'so_don_chua_tach' => 0,
+                'so_don_da_tach' => 0,
+                'doanh_thu' => 0,
+                'luong_sale' => 0,
+                'luong_cung' => 0,
+                'thuong_lead' => 0,
+                'thuong_team' => 0,
+                'tong_luong' => 0,
+            ];
+        }
+        return $rows;
     }
 
     public function report30(Request $request)
@@ -2655,6 +2684,7 @@ class ReportsController extends Controller
                 $select_truy_thu_separated,
                 a.debt_amount,
                 a.ec_id,
+                a.training_team_id,
                 s.source_id,
                 $select_truy_thu,
                 a.id AS agreement_id
@@ -2667,6 +2697,7 @@ class ReportsController extends Controller
 
         $list = u::query($query);
         $grouped = [];
+        $training_rows = $this->initTrainingTeamRows();
         $total_luong_sale = 0;
         $total_so_don_chua_tach = 0;
         $total_so_don_da_tach = 0;
@@ -2691,6 +2722,9 @@ class ReportsController extends Controller
                 $luong_sale = $doanh_so * $rate;
             }
 
+            // Có Team đào tạo → sale 50% hoa hồng, Team ĐT 50%
+            list($luong_sale, $luong_team_dt) = TrainingTeam::splitCommission($luong_sale, $row->training_team_id);
+
             $chua_tach = 1;
             $da_tach = (float) $row->separated_sales - (float) $row->truy_thu_separated;
             $doanh_thu = $doanh_so;
@@ -2714,6 +2748,16 @@ class ReportsController extends Controller
             $grouped[$ec_name]['doanh_thu'] += $doanh_thu;
             $grouped[$ec_name]['luong_sale'] += $luong_sale;
             $total_luong_sale += $luong_sale;
+
+            // Cộng dồn cho Team ĐT (số đơn, doanh thu chỉ để tham khảo, không cộng vào tổng)
+            if (TrainingTeam::isValid($row->training_team_id)) {
+                $team_dt = &$training_rows[(int) $row->training_team_id];
+                $team_dt['so_don_chua_tach'] += $chua_tach;
+                $team_dt['so_don_da_tach'] += $da_tach;
+                $team_dt['doanh_thu'] += $doanh_thu;
+                $team_dt['luong_sale'] += $luong_team_dt;
+                unset($team_dt);
+            }
             $total_so_don_chua_tach += $chua_tach;
             $total_so_don_da_tach += $da_tach;
             $total_doanh_thu += $doanh_thu;
@@ -2729,6 +2773,15 @@ class ReportsController extends Controller
         usort($final_list, function ($a, $b) {
             return $b['tong_luong'] <=> $a['tong_luong'];
         });
+
+        // 3 Team đào tạo luôn hiển thị cuối bảng (ẩn khi đang lọc theo 1 sale cụ thể)
+        if ($ec_id == 0) {
+            foreach ($training_rows as $t) {
+                $t['tong_luong'] = $t['luong_sale'];
+                $final_list[] = $t;
+                $total_luong_sale += $t['luong_sale'];
+            }
+        }
 
         $summary = [
             'total_so_don_chua_tach' => $total_so_don_chua_tach,

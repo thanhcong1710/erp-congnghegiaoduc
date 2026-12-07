@@ -302,6 +302,17 @@
                 ></vue-select>
             </div>
             <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Team đào tạo</label>
+              <vue-select
+                    label="label"
+                    placeholder="Chọn team đào tạo (có thể bỏ trống)"
+                    :options="trainingTeams"
+                    v-model="agreement.training_team_obj"
+                    :searchable="false"
+                    @input="saveTrainingTeam"
+                ></vue-select>
+            </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
               <label>Số tiền giảm trừ (VNĐ)</label>
               <input
                 class="vs-inputx vs-input--input normal"
@@ -651,6 +662,7 @@
 
   import select from 'vue-select'
   import axios from '../../../http/axios.js'
+  import { TRAINING_TEAMS, findTrainingTeam } from '../../../until/trainingTeams.js'
   import u from '../../../until/helper.js'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
@@ -664,6 +676,7 @@
     },
     data() {
       return {
+        trainingTeams: TRAINING_TEAMS,
         datepickerOptions: {
           closed: true,
           value: "",
@@ -763,6 +776,8 @@
           contract_receive_obj: null,
           group_type: 0,
           group_type_obj: null,
+          training_team_id: null,
+          training_team_obj: null,
           point_toeic: '',
           ec_id: '',
           ec_leader_id: '',
@@ -1027,6 +1042,8 @@
           this.agreement.book_delivered_date = response.data.book_delivered_date || null
           this.agreement.contract_receive = response.data.contract_receive || 0
           this.agreement.group_type = response.data.group_type || 0
+          this.agreement.training_team_id = response.data.training_team_id || null
+          this.agreement.training_team_obj = findTrainingTeam(this.agreement.training_team_id)
           
           // Set các obj cho vue-select
           if (this.agreement.book_receive > 0) {
@@ -1155,6 +1172,9 @@
         }else{
           this.agreement.contract_receive = 0
         }
+      },
+      saveTrainingTeam(data = null){
+        this.agreement.training_team_id = (data && typeof data === 'object') ? data.value : null
       },
       saveGroupType(data = null){
         if (data && typeof data === 'object') {

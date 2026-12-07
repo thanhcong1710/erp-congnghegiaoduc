@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\SystemCode;
+use App\Enums\TrainingTeam;
 use App\User;
 use App\Http\Controllers\Controller;
 use App\Models\LogClassStudent;
@@ -356,6 +357,7 @@ class ContractsController extends Controller
             'book_receive_address' => data_get($request, 'book_receive_address', ''),
             'contract_receive' => data_get($request, 'contract_receive', 0),
             'group_type' => data_get($request, 'group_type', 0),
+            'training_team_id' => TrainingTeam::normalize(data_get($request, 'training_team_id')),
             'count_recharge' => $count_recharge,
             'is_first_package' => $is_first_package,
             'first_8th_session_date' => $first_8th,
@@ -599,6 +601,7 @@ class ContractsController extends Controller
             'book_receive_address' => data_get($request, 'book_receive_address', ''),
             'contract_receive' => data_get($request, 'contract_receive', 0),
             'group_type' => data_get($request, 'group_type', 0),
+            'training_team_id' => TrainingTeam::normalize(data_get($request, 'training_team_id')),
             'count_recharge' => $count_recharge2,
             'is_first_package' => $is_first_package2,
             'first_8th_session_date' => $first_8th2,
@@ -1392,6 +1395,7 @@ class ContractsController extends Controller
                     'book_receive_address' => data_get($request, 'book_receive_address', ''),
                     'contract_receive' => data_get($request, 'contract_receive', 0),
                     'group_type' => data_get($request, 'group_type', 0),
+                    'training_team_id' => TrainingTeam::normalize(data_get($request, 'training_team_id')),
                     'status' => $current_total_charged == 0 ? 1 : ($new_debt_amount > 0 ? 2 : 3),
                     'updated_at' => date('Y-m-d H:i:s'),
                     'updator_id' => Auth::user()->id,
@@ -1623,6 +1627,7 @@ class ContractsController extends Controller
                     'book_receive_address' => data_get($request, 'book_receive_address', ''),
                     'contract_receive' => data_get($request, 'contract_receive', 0),
                     'group_type' => data_get($request, 'group_type', 0),
+                    'training_team_id' => TrainingTeam::normalize(data_get($request, 'training_team_id')),
                     'status' => $current_total_charged == 0 ? 1 : ($new_debt_amount > 0 ? 2 : 3),
                     'updated_at' => date('Y-m-d H:i:s'),
                     'updator_id' => Auth::user()->id,

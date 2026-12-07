@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TrainingTeam;
 use App\Providers\UtilityServiceProvider as u;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as x;
 use PhpOffice\PhpSpreadsheet\Exception;
@@ -3141,6 +3142,7 @@ class ExportsController extends Controller
                 $select_discount,
                 a.first_8th_session_date AS due_date,
                 a.debt_amount,
+                a.training_team_id,
                 $select_salary_month,
                 a.id AS agreement_id,
                 $select_truy_thu
@@ -3160,15 +3162,15 @@ class ExportsController extends Controller
 
         $title = 'BÁO CÁO DOANH SỐ CHI TIẾT THEO TEAM';
         $sheet->setCellValue('A1', $title);
-        $sheet->mergeCells('A1:X1');
+        $sheet->mergeCells('A1:Z1');
         $sheet->getStyle('A1')->applyFromArray([
             'font' => ['bold' => true, 'size' => 13],
             'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
         ]);
         $sheet->getRowDimension(1)->setRowHeight(28);
 
-        $headers = ['STT', 'Ngày tạo', 'Trạng thái đăng ký', 'Khoá học đăng kí', 'Họ và tên', 'Link Facebook', 'Sđt', 'Team kinh doanh', 'Nhân viên sale', 'Lớp học', 'ĐỊA CHỈ NHẬN SÁCH', 'Giá khoá học', 'Truy thu doanh số', 'DK chung', 'Học phí đợt 1', 'Ngày CK 1', 'Học phí đợt 2', 'Ngày CK 2', 'Giảm trừ', 'Hạn thanh toán', 'Công nợ', 'XN Kế toán', 'Tháng tính lương', 'Lương sale'];
-        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X'];
+        $headers = ['STT', 'Ngày tạo', 'Trạng thái đăng ký', 'Khoá học đăng kí', 'Họ và tên', 'Link Facebook', 'Sđt', 'Team kinh doanh', 'Nhân viên sale', 'Lớp học', 'ĐỊA CHỈ NHẬN SÁCH', 'Giá khoá học', 'Truy thu doanh số', 'DK chung', 'Học phí đợt 1', 'Ngày CK 1', 'Học phí đợt 2', 'Ngày CK 2', 'Giảm trừ', 'Hạn thanh toán', 'Công nợ', 'XN Kế toán', 'Tháng tính lương', 'Lương sale', 'Team đào tạo', 'Lương Team ĐT'];
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
 
         $hStyle = [
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
@@ -3180,10 +3182,10 @@ class ExportsController extends Controller
         foreach ($headers as $i => $h) {
             $sheet->setCellValue($cols[$i] . '3', $h);
         }
-        $sheet->getStyle('A3:X3')->applyFromArray($hStyle);
+        $sheet->getStyle('A3:Z3')->applyFromArray($hStyle);
         $sheet->getRowDimension(3)->setRowHeight(24);
 
-        $widths = [8, 14, 16, 22, 22, 30, 14, 16, 16, 22, 22, 16, 16, 12, 16, 14, 16, 14, 14, 14, 16, 14, 16, 16];
+        $widths = [8, 14, 16, 22, 22, 30, 14, 16, 16, 22, 22, 16, 16, 12, 16, 14, 16, 14, 14, 14, 16, 14, 16, 16, 22, 16];
         foreach ($cols as $i => $c) {
             $sheet->getColumnDimension($c)->setWidth($widths[$i]);
         }
@@ -3222,6 +3224,9 @@ class ExportsController extends Controller
                 $luong_sale = $doanh_so * $rate;
             }
 
+            // Có Team đào tạo → sale 50% hoa hồng, Team ĐT 50%
+            list($luong_sale, $luong_team_dt) = TrainingTeam::splitCommission($luong_sale, $item->training_team_id);
+
             $sheet->setCellValue('A' . $rowIdx, $idx + 1);
             $sheet->setCellValue('B' . $rowIdx, $item->date_0);
             $sheet->setCellValue('C' . $rowIdx, $item->status_register);
@@ -3246,8 +3251,12 @@ class ExportsController extends Controller
             $sheet->setCellValue('V' . $rowIdx, $xn_ketoan);
             $sheet->setCellValue('W' . $rowIdx, $is_no_salary ? 'Không tính lương' : ($item->salary_month ?? '—'));
             $sheet->setCellValue('X' . $rowIdx, (float) $luong_sale);
+            $sheet->setCellValue('Y' . $rowIdx, TrainingTeam::name($item->training_team_id) ?: '—');
+            $sheet->setCellValue('Z' . $rowIdx, (float) $luong_team_dt);
 
-            $sheet->getStyle("A$rowIdx:X$rowIdx")->applyFromArray($borderStyle);
+            $sheet->getStyle("A$rowIdx:Z$rowIdx")->applyFromArray($borderStyle);
+            $sheet->getStyle("Z$rowIdx")->applyFromArray($rightAlign);
+            $sheet->getStyle("Z$rowIdx")->getNumberFormat()->setFormatCode($moneyFmt);
             $sheet->getStyle("A$rowIdx:C$rowIdx")->applyFromArray($centerAlign);
             $sheet->getStyle("D$rowIdx:K$rowIdx")->applyFromArray($leftAlign);
             $sheet->getStyle("L$rowIdx:M$rowIdx")->applyFromArray($rightAlign);
@@ -3291,7 +3300,7 @@ class ExportsController extends Controller
                 $grayBg = [
                     'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E0E0E0']],
                 ];
-                $sheet->getStyle("A$rowIdx:X$rowIdx")->applyFromArray($grayBg);
+                $sheet->getStyle("A$rowIdx:Z$rowIdx")->applyFromArray($grayBg);
                 $sheet->getStyle("W$rowIdx")->getFont()->setItalic(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF999999'));
             }
 
@@ -3497,6 +3506,7 @@ class ExportsController extends Controller
                 $select_separated_sales,
                 $select_truy_thu_separated,
                 a.debt_amount,
+                a.training_team_id,
                 s.source_id,
                 $select_truy_thu,
                 a.id AS agreement_id
@@ -3509,6 +3519,10 @@ class ExportsController extends Controller
 
         $list = u::query($query);
         $grouped = [];
+        $training_rows = [];
+        foreach (TrainingTeam::TEAMS as $tid => $team) {
+            $training_rows[$tid] = ['ec_name' => $team['name'], 'so_don_chua_tach' => 0, 'so_don_da_tach' => 0, 'doanh_thu' => 0, 'luong_sale' => 0, 'luong_cung' => 0, 'thuong_lead' => 0, 'thuong_team' => 0, 'tong_luong' => 0];
+        }
 
         foreach ($list as &$row) {
             // Gói phí có giảm trừ >= 30% giá trị gói → không tính lương
@@ -3529,6 +3543,9 @@ class ExportsController extends Controller
                 $luong_sale = $doanh_so * $rate;
             }
 
+            // Có Team đào tạo → sale 50% hoa hồng, Team ĐT 50%
+            list($luong_sale, $luong_team_dt) = TrainingTeam::splitCommission($luong_sale, $row->training_team_id);
+
             $chua_tach = 1;
             $da_tach = (float) $row->separated_sales - (float) $row->truy_thu_separated;
             $doanh_thu = $doanh_so;
@@ -3547,7 +3564,19 @@ class ExportsController extends Controller
                 ];
             }
 
+            $grouped[$ec_name]['so_don_chua_tach'] += $chua_tach;
+            $grouped[$ec_name]['so_don_da_tach'] += $da_tach;
+            $grouped[$ec_name]['doanh_thu'] += $doanh_thu;
             $grouped[$ec_name]['luong_sale'] += $luong_sale;
+
+            if (TrainingTeam::isValid($row->training_team_id)) {
+                $team_dt = &$training_rows[(int) $row->training_team_id];
+                $team_dt['so_don_chua_tach'] += $chua_tach;
+                $team_dt['so_don_da_tach'] += $da_tach;
+                $team_dt['doanh_thu'] += $doanh_thu;
+                $team_dt['luong_sale'] += $luong_team_dt;
+                unset($team_dt);
+            }
         }
 
         $final_list = [];
@@ -3569,6 +3598,16 @@ class ExportsController extends Controller
         usort($final_list, function($a, $b) {
             return $b['tong_luong'] <=> $a['tong_luong'];
         });
+
+        // 3 Team đào tạo ở cuối bảng: chỉ cộng lương vào tổng (số đơn/doanh thu đã tính ở dòng sale)
+        if ($ec_id == 0) {
+            foreach ($training_rows as $t) {
+                $t['tong_luong'] = $t['luong_sale'];
+                $final_list[] = $t;
+                $sumSale += $t['luong_sale'];
+                $sumTong += $t['tong_luong'];
+            }
+        }
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();

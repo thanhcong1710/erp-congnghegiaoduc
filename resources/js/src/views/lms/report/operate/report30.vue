@@ -92,7 +92,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr class="rpt-row" v-for="(row, idx) in datas" :key="idx">
+            <tr class="rpt-row" :class="{ 'row-training-team': row.is_training_team }" v-for="(row, idx) in datas" :key="idx">
               <td class="text-center">{{ idx + 1 + (pagination.cpage - 1) * pagination.limit }}</td>
               <td class="student-name">{{ row.ec_name }}</td>
               <td class="text-center num-cell">{{ row.so_don_chua_tach }}</td>
@@ -306,6 +306,9 @@
 
 .money-cell  { font-weight:600; color:#374151; }
 .num-cell    { font-weight:600; color:#374151; }
+
+/* Dòng Team đào tạo (hưởng 50% hoa hồng các HĐ có Team ĐT) */
+.row-training-team td { background:#ecfdf5; color:#065f46; }
 
 .multiselect { z-index:999; }
 </style>

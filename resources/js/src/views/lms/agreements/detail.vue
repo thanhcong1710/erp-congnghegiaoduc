@@ -198,6 +198,15 @@
                 disabled="true"
               />
             </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Team đào tạo</label>
+              <input
+                class="vs-inputx vs-input--input normal"
+                type="text"
+                :value="getTrainingTeamLabel(agreement.training_team_id)"
+                disabled="true"
+              />
+            </div>
             <div class="vx-col w-full mb-4">
               <label>Ghi chú</label>
               <textarea class="vs-inputx vs-input--input normal" v-model="agreement.note"  disabled="true"></textarea>
@@ -352,6 +361,7 @@
 
   import select from 'vue-select'
   import axios from '../../../http/axios.js'
+  import { findTrainingTeam } from '../../../until/trainingTeams.js'
   import u from '../../../until/helper.js'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
@@ -562,6 +572,10 @@
           3: 'Đã nhận (sale đưa trực tiếp cho học viên)'
         };
         return labels[value] || 'Chưa điền';
+      },
+      getTrainingTeamLabel(value) {
+        const team = findTrainingTeam(value)
+        return team ? team.label : 'Không'
       },
       getGroupTypeLabel(value) {
         const labels = {
