@@ -80,40 +80,16 @@ class LeaveRequestController extends Controller
                 }
             }
 
-            $startDate = Carbon::parse($request->start_date);
-            $endDate = Carbon::parse($request->end_date);
-            if ($endDate->lt($startDate)) {
-                return response()->json(['status' => 0, 'message' => 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!']);
-            }
-
-            // Buổi nghỉ: full (cả ngày) / morning (nghỉ sáng) / afternoon (nghỉ chiều)
-            $dayPart = in_array($request->day_part, ['morning', 'afternoon'], true)
-                ? $request->day_part
-                : 'full';
-            if ($dayPart !== 'full' && !$startDate->isSameDay($endDate)) {
-                return response()->json(['status' => 0, 'message' => 'Nghỉ buổi Sáng/Chiều chỉ áp dụng cho 1 ngày!']);
-            }
-            // Nửa ngày: server tự đặt 0.5, không tin số FE gửi lên
-            $durationDays = $dayPart !== 'full'
-                ? 0.5
-                : (float)($request->duration_days ?: ($startDate->diffInDays($endDate) + 1));
-            if ($durationDays <= 0) {
-                $durationDays = $startDate->diffInDays($endDate) + 1;
+            $period = $this->resolveLeavePeriod($request);
+            if (isset($period['error'])) {
+                return response()->json(['status' => 0, 'message' => $period['error']]);
             }
 
             $leave = new HrmLeaveRequest();
             $leave->user_id = $userId;
             $empProfile = HrmEmployeeProfile::where('user_id', $userId)->first();
             $leave->employee_id = $request->employee_id ?: ($empProfile ? $empProfile->id : null);
-            $leave->leave_type_id = $request->leave_type_id ?: null;
-            $leave->type = $request->request_category ?: 'leave';
-            $leave->request_category = $request->request_category ?: 'leave'; // leave, shift_change, off_to_onl
-            $leave->start_date = $request->start_date;
-            $leave->end_date = $request->end_date;
-            $leave->duration_days = $durationDays;
-            $leave->day_part = $dayPart;
-            $leave->target_shift_info = $request->target_shift_info ?: null;
-            $leave->reason = $request->reason;
+            $this->fillLeaveDetails($leave, $request, $period);
             $leave->status = 0; // Chờ duyệt
             $leave->save();
 
@@ -127,6 +103,80 @@ class LeaveRequestController extends Controller
                 'message' => 'Lỗi: ' . $e->getMessage()
             ]);
         }
+    }
+
+    /**
+     * Sửa đơn: chỉ áp dụng với đơn đang Chờ duyệt (đơn đã duyệt/từ chối muốn sửa thì xóa và tạo lại)
+     */
+    public function update(Request $request, $id)
+    {
+        try {
+            $leave = HrmLeaveRequest::findOrFail((int)$id);
+            $denied = $this->checkManagePermission(Auth::user(), $leave);
+            if ($denied) {
+                return $denied;
+            }
+            if ((int)$leave->status !== 0) {
+                return response()->json(['status' => 0, 'message' => 'Chỉ sửa được đơn đang Chờ duyệt!']);
+            }
+
+            $period = $this->resolveLeavePeriod($request);
+            if (isset($period['error'])) {
+                return response()->json(['status' => 0, 'message' => $period['error']]);
+            }
+            $this->fillLeaveDetails($leave, $request, $period);
+            $leave->save();
+
+            return response()->json(['status' => 1, 'message' => 'Cập nhật đơn #' . $leave->id . ' thành công!']);
+        } catch (\Exception $e) {
+            return response()->json(['status' => 0, 'message' => 'Lỗi: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Kiểm tra khoảng ngày + buổi nghỉ, tính số ngày nghỉ (nửa ngày server tự đặt 0.5, không tin số FE gửi lên)
+     */
+    private function resolveLeavePeriod(Request $request)
+    {
+        if (!$request->start_date || !$request->end_date) {
+            return ['error' => 'Vui lòng chọn ngày bắt đầu và kết thúc!'];
+        }
+        $startDate = Carbon::parse($request->start_date);
+        $endDate = Carbon::parse($request->end_date);
+        if ($endDate->lt($startDate)) {
+            return ['error' => 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu!'];
+        }
+
+        // Buổi nghỉ: full (cả ngày) / morning (nghỉ sáng) / afternoon (nghỉ chiều)
+        $dayPart = in_array($request->day_part, ['morning', 'afternoon'], true) ? $request->day_part : 'full';
+        if ($dayPart !== 'full' && !$startDate->isSameDay($endDate)) {
+            return ['error' => 'Nghỉ buổi Sáng/Chiều chỉ áp dụng cho 1 ngày!'];
+        }
+        $durationDays = $dayPart !== 'full'
+            ? 0.5
+            : (float)($request->duration_days ?: ($startDate->diffInDays($endDate) + 1));
+        if ($durationDays <= 0) {
+            $durationDays = $startDate->diffInDays($endDate) + 1;
+        }
+
+        return ['day_part' => $dayPart, 'duration_days' => $durationDays];
+    }
+
+    /**
+     * Gán các trường nội dung đơn từ request (dùng chung cho tạo mới và sửa)
+     */
+    private function fillLeaveDetails(HrmLeaveRequest $leave, Request $request, array $period)
+    {
+        $category = $request->request_category ?: 'leave'; // leave, shift_change, off_to_onl
+        $leave->leave_type_id = $request->leave_type_id ?: null;
+        $leave->type = $category;
+        $leave->request_category = $category;
+        $leave->start_date = $request->start_date;
+        $leave->end_date = $request->end_date;
+        $leave->duration_days = $period['duration_days'];
+        $leave->day_part = $period['day_part'];
+        $leave->target_shift_info = $request->target_shift_info ?: null;
+        $leave->reason = $request->reason;
     }
 
     /**

@@ -535,6 +535,7 @@ Route::group(['middleware' => 'api'], function ($router) {
             Route::prefix('leaves')->group(function () {
                 Route::post('list', 'Hrm\LeaveRequestController@list');
                 Route::post('add', 'Hrm\LeaveRequestController@add');
+                Route::post('update/{id}', 'Hrm\LeaveRequestController@update');
                 Route::post('approve/{id}', 'Hrm\LeaveRequestController@approve');
                 Route::post('reject/{id}', 'Hrm\LeaveRequestController@reject');
                 Route::post('delete/{id}', 'Hrm\LeaveRequestController@delete');

@@ -386,6 +386,9 @@
                           <vx-tooltip text="Từ chối">
                             <button type="button" class="hrm-icon-btn is-danger" @click="openRejectPopup(tr)"><i class="fa-solid fa-xmark"></i></button>
                           </vx-tooltip>
+                          <vx-tooltip text="Sửa đơn">
+                            <button type="button" class="hrm-icon-btn is-primary" @click="openEditPopup(tr)"><i class="fa-solid fa-pen"></i></button>
+                          </vx-tooltip>
                         </template>
                         <vx-tooltip text="Xóa đơn">
                           <button type="button" class="hrm-icon-btn is-danger" @click="confirmDeleteLeave(tr)"><i class="fa-solid fa-trash"></i></button>
@@ -677,7 +680,7 @@
     <!-- ========================================== -->
     <!-- POPUP 3: TẠO ĐƠN XIN NGHỈ (HIỆN CÓ) -->
     <!-- ========================================== -->
-    <vs-popup class="hrm-popup" title="TẠO ĐƠN XIN NGHỈ / ĐỔI CA" :active.sync="popupActive">
+    <vs-popup class="hrm-popup" :title="editingLeaveId ? 'SỬA ĐƠN #' + editingLeaveId : 'TẠO ĐƠN XIN NGHỈ / ĐỔI CA'" :active.sync="popupActive">
       <div class="p-4">
         <div class="vx-row mb-4">
           <div class="vx-col w-full">
@@ -754,7 +757,7 @@
 
         <div class="vx-row mt-6">
           <div class="vx-col w-full flex justify-end">
-            <vs-button @click="saveData()" color="success" type="filled" class="p-2.5 px-4 mr-2"><i class="fa-solid fa-paper-plane mr-1"></i> Gửi Đơn</vs-button>
+            <vs-button @click="saveData()" color="success" type="filled" class="p-2.5 px-4 mr-2"><i :class="editingLeaveId ? 'fa-solid fa-floppy-disk mr-1' : 'fa-solid fa-paper-plane mr-1'"></i> {{ editingLeaveId ? 'Lưu thay đổi' : 'Gửi Đơn' }}</vs-button>
             <button class="btn-close-modal" @click="popupActive = false">Hủy</button>
           </div>
         </div>
@@ -1136,6 +1139,7 @@ export default {
 
       // Popup Tạo đơn
       popupActive: false,
+      editingLeaveId: null, // Có giá trị khi popup đang ở chế độ Sửa đơn
       form: {
         user_id: null,
         request_category: 'leave',
@@ -1599,6 +1603,28 @@ export default {
         target_shift_info: '',
         reason: ''
       };
+      this.editingLeaveId = null;
+      this.popupActive = true;
+    },
+
+    // Mở popup ở chế độ Sửa: chỉ áp dụng cho đơn Chờ duyệt
+    openEditPopup(leave) {
+      if (leave.status !== 0) {
+        this.$vs.notify({ title: 'Cảnh báo', text: 'Chỉ sửa được đơn đang Chờ duyệt!', color: 'warning' });
+        return;
+      }
+      this.form = {
+        user_id: leave.user_id,
+        request_category: leave.request_category || leave.type || 'leave',
+        leave_type_id: leave.leave_type_id,
+        start_date: leave.start_date,
+        end_date: leave.end_date,
+        duration_days: Number(leave.duration_days) || 1,
+        day_part: leave.day_part || 'full',
+        target_shift_info: leave.target_shift_info || '',
+        reason: leave.reason || ''
+      };
+      this.editingLeaveId = leave.id;
       this.popupActive = true;
     },
 
@@ -1630,7 +1656,8 @@ export default {
         return;
       }
       this.calculateDays();
-      axios.p('/api/hrm/leaves/add', this.form).then(res => {
+      const url = this.editingLeaveId ? `/api/hrm/leaves/update/${this.editingLeaveId}` : '/api/hrm/leaves/add';
+      axios.p(url, this.form).then(res => {
         if (res.data.status === 1) {
           this.$vs.notify({ title: 'Thành công', text: res.data.message, color: 'success' });
           this.popupActive = false;
