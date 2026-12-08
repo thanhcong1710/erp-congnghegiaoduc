@@ -154,7 +154,15 @@
           <button type="button" class="btn-back-list" @click="backFromContracts">
             <i class="fa fa-arrow-left mr-1"></i> Quay lại {{ contractBackTo === 'team' ? 'Báo cáo 02' : 'Báo cáo 01' }}
           </button>
-          <span>Đang xem hợp đồng của: <strong>{{ contractStaffName || 'Tất cả nhân viên' }}</strong></span>
+          <span>Đang xem {{ contractMode === 'debt' ? 'phiếu thu nợ' : 'hợp đồng' }} của: <strong>{{ contractStaffName || 'Tất cả nhân viên' }}</strong></span>
+        </div>
+        <div v-if="activeReport === 'overview_contracts'" class="cd-mode-tabs">
+          <button type="button" class="cd-mode-tab" :class="{ active: contractMode !== 'debt' }" @click="switchContractMode('contracts')">
+            <i class="fa fa-file-contract mr-1"></i> Hợp đồng trong kỳ
+          </button>
+          <button type="button" class="cd-mode-tab" :class="{ active: contractMode === 'debt' }" @click="switchContractMode('debt')">
+            <i class="fa fa-money-bill-wave mr-1"></i> Phiếu thu nợ (HĐ cũ)
+          </button>
         </div>
         <div class="filter-grid-overview">
           <div v-if="activeReport === 'overview_contracts'" class="filter-cell">
@@ -162,7 +170,7 @@
               v-model="contractKeyword"
               type="text"
               class="erp-control"
-              placeholder="Mã HĐ, học sinh, phụ huynh, SĐT, sản phẩm..."
+              :placeholder="contractMode === 'debt' ? 'Mã phiếu thu, mã HĐ, học sinh, phụ huynh, SĐT...' : 'Mã HĐ, học sinh, phụ huynh, SĐT, sản phẩm...'"
               @keyup.enter="onSearchOverview"
             />
           </div>
@@ -346,8 +354,78 @@
           </div>
         </div>
 
+        <!-- Báo cáo 01B – chế độ Phiếu thu nợ: phiếu thu trong kỳ của HĐ tạo trước kỳ -->
+        <template v-if="activeReport === 'overview_contracts' && contractMode === 'debt'">
+          <div class="cd-summary">
+            <div class="cd-card"><div class="cd-card-label">Số phiếu thu</div><div class="cd-card-value">{{ formatNumber(debtSummary.payment_count) }}</div></div>
+            <div class="cd-card"><div class="cd-card-label">Số hợp đồng cũ</div><div class="cd-card-value">{{ formatNumber(debtSummary.contract_count) }}</div></div>
+            <div class="cd-card"><div class="cd-card-label">Doanh số Thu nợ</div><div class="cd-card-value text-warning">{{ formatNumber(debtSummary.debt_collection) }}</div></div>
+          </div>
+          <div class="cd-note">Phiếu thu đã duyệt có ngày thu trong kỳ, thuộc hợp đồng tạo trước "Từ ngày". Cột riêng, không cộng vào Doanh số thực thu / KPI.</div>
+          <div class="report-table-container">
+            <table class="report-dark-header-table">
+              <thead>
+                <tr>
+                  <th class="col-stt">STT</th>
+                  <th>Mã phiếu thu</th>
+                  <th>Ngày thu</th>
+                  <th>Mã HĐ</th>
+                  <th>Ngày tạo HĐ</th>
+                  <th>Học sinh</th>
+                  <th>Phụ huynh</th>
+                  <th>Sản phẩm</th>
+                  <th>Cơ sở</th>
+                  <th>Nhân viên Sale</th>
+                  <th class="col-num">Số tiền thu</th>
+                  <th class="col-num">HĐ còn nợ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="loading">
+                  <td colspan="12" class="td-empty"><i class="fa fa-spinner fa-spin mr-2"></i> Đang tải dữ liệu báo cáo...</td>
+                </tr>
+                <tr v-else-if="debtRows.length === 0">
+                  <td colspan="12" class="td-empty">{{ debtMessage || 'Không có phiếu thu nợ phù hợp với bộ lọc đã chọn.' }}</td>
+                </tr>
+                <tr v-else v-for="(d, i) in debtRows" :key="d.payment_id + '-' + d.staff_id">
+                  <td class="col-stt">{{ i + 1 + (pagination.cpage - 1) * pagination.limit }}</td>
+                  <td class="cd-nowrap">{{ d.payment_code || ('#' + d.payment_id) }}</td>
+                  <td class="cd-nowrap">{{ formatDateVi(d.charge_date) }}</td>
+                  <td class="cd-nowrap">
+                    <router-link :to="`/lms/contracts/${d.contract_id}/detail`" target="_blank" class="drill-link">
+                      {{ d.contract_code || ('#' + d.contract_id) }}
+                    </router-link>
+                  </td>
+                  <td class="cd-nowrap">{{ formatDateVi(d.contract_created_at) }}</td>
+                  <td>
+                    <div class="font-semibold">{{ d.student_name || '-' }}</div>
+                    <div v-if="d.lms_code" class="cd-sub">{{ d.lms_code }}</div>
+                  </td>
+                  <td>
+                    <router-link v-if="d.parent_id" :to="`/crm/parent/${d.parent_id}/detail`" target="_blank" class="drill-link">{{ d.parent_name || '-' }}</router-link>
+                    <span v-else>-</span>
+                    <div v-if="d.parent_mobile" class="cd-sub">{{ d.parent_mobile }}</div>
+                  </td>
+                  <td>{{ d.product_name || '-' }}</td>
+                  <td class="cd-nowrap cd-branch">{{ d.branch_name || '-' }}</td>
+                  <td class="cd-nowrap">{{ d.staff_name || '-' }}</td>
+                  <td class="col-num text-warning font-semibold">{{ formatNumber(d.amount) }}</td>
+                  <td class="col-num" :class="{ 'text-danger': d.debt_amount > 0 }">{{ formatNumber(d.debt_amount) }}</td>
+                </tr>
+              </tbody>
+              <tfoot v-if="debtRows.length > 0">
+                <tr class="summary-total-row">
+                  <td colspan="10" class="col-staff font-bold">Tổng ({{ formatNumber(debtSummary.payment_count) }} phiếu thu)</td>
+                  <td class="col-num font-bold">{{ formatNumber(debtSummary.debt_collection) }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </template>
+
         <!-- Bảng dữ liệu Báo cáo 01B: chi tiết hợp đồng -->
-        <template v-if="activeReport === 'overview_contracts'">
+        <template v-else-if="activeReport === 'overview_contracts'">
           <div class="cd-summary">
             <div class="cd-card"><div class="cd-card-label">Số hợp đồng</div><div class="cd-card-value">{{ formatNumber(contractSummary.contract_count) }}</div></div>
             <div class="cd-card"><div class="cd-card-label">Doanh số tạm tính</div><div class="cd-card-value">{{ formatNumber(contractSummary.provisional_revenue) }}</div></div>
@@ -435,6 +513,7 @@
                 <th class="col-num">Doanh số thực thu</th>
                 <th class="col-num">Doanh số thực thu/data</th>
                 <th class="col-num">Tổng nợ cần thu</th>
+                <th class="col-num" title="Phiếu thu trong kỳ của hợp đồng tạo trước kỳ (không cộng vào thực thu/KPI)">Doanh số Thu nợ</th>
                 <!-- 3 cột cuối bảng khi xem Báo cáo 02 - Đội nhóm -->
                 <th v-if="activeReport === 'team'" class="col-num col-kpi-header">Chỉ tiêu</th>
                 <th v-if="activeReport === 'team'" class="col-num col-kpi-header">Thực đạt</th>
@@ -443,12 +522,12 @@
             </thead>
             <tbody>
               <tr v-if="loading">
-                <td :colspan="activeReport === 'team' ? 11 : 8" class="td-empty">
+                <td ":colspan="activeReport === 'team' ? 12 : 9" class="td-empty">
                   <i class="fa fa-spinner fa-spin mr-2"></i> Đang tải dữ liệu báo cáo...
                 </td>
               </tr>
               <tr v-else-if="overviewData.rows.length === 0">
-                <td :colspan="activeReport === 'team' ? 11 : 8" class="td-empty">
+                <td ":colspan="activeReport === 'team' ? 12 : 9" class="td-empty">
                   Không có dữ liệu phù hợp với bộ lọc đã chọn.
                 </td>
               </tr>
@@ -480,6 +559,10 @@
                   <a v-if="row.contract_count > 0" class="drill-link" @click="goContractReport(row)">{{ formatNumber(row.debt_amount) }}</a>
                   <span v-else>{{ formatNumber(row.debt_amount) }}</span>
                 </td>
+                <td class="col-num font-semibold">
+                  <a v-if="row.debt_collection > 0" class="drill-link text-warning" title="Xem chi tiết phiếu thu nợ" @click="goContractReport(row, 'debt')">{{ formatNumber(row.debt_collection) }}</a>
+                  <span v-else>0</span>
+                </td>
 
                 <!-- 3 cột cuối của Báo cáo Đội nhóm -->
                 <td v-if="activeReport === 'team'" class="col-num font-semibold text-primary">
@@ -509,6 +592,10 @@
                 <td class="col-num font-bold">{{ formatNumber(overviewData.summary.actual_revenue) }}</td>
                 <td class="col-num font-bold">{{ formatNumber(overviewData.summary.revenue_per_data) }}</td>
                 <td class="col-num font-bold">{{ formatNumber(overviewData.summary.debt_amount) }}</td>
+                <td class="col-num font-bold">
+                  <a v-if="overviewData.summary.debt_collection > 0" class="drill-link text-warning" title="Xem chi tiết toàn bộ phiếu thu nợ" @click="goContractReport(null, 'debt')">{{ formatNumber(overviewData.summary.debt_collection) }}</a>
+                  <span v-else>0</span>
+                </td>
                 <td v-if="activeReport === 'team'" class="col-num font-bold text-primary">
                   {{ formatNumber(overviewData.summary.target_amount) }}
                 </td>
@@ -1042,6 +1129,10 @@ export default {
       contractRows: [],
       contractSummary: { contract_count: 0, provisional_revenue: 0, actual_revenue: 0, debt_amount: 0 },
       contractBackTo: null, // 'overview' | 'team' khi mở từ báo cáo 01/02
+      contractMode: 'contracts', // 'contracts' | 'debt' (phiếu thu nợ của HĐ cũ)
+      debtRows: [],
+      debtSummary: { payment_count: 0, contract_count: 0, debt_collection: 0 },
+      debtMessage: '',
       contractStaffName: '',
       contractPrevOwnerId: 0,
       defaultStartDate: firstDayOfMonth,
@@ -1294,6 +1385,7 @@ export default {
       this.pagination.cpage = 1
       if (reportCode === 'overview_contracts') {
         this.contractBackTo = null
+        this.contractMode = 'contracts'
         this.fetchContractReport()
       } else if (reportCode === 'overview') {
         if (this.filterMeta.scope === 'all') {
@@ -1389,8 +1481,9 @@ export default {
     },
 
     // Bấm số liệu ở Báo cáo 01/02 → chuyển sang Báo cáo 01B, giữ nguyên bộ lọc, lọc theo nhân viên của dòng
-    goContractReport(row) {
+    goContractReport(row, mode) {
       if (!this.reportCatalog.some(r => r.code === 'overview_contracts')) return
+      this.contractMode = mode === 'debt' ? 'debt' : 'contracts'
       this.contractBackTo = this.activeReport
       this.contractPrevOwnerId = this.overviewFilters.owner_id
       if (row) this.overviewFilters.owner_id = row.user_id
@@ -1410,7 +1503,41 @@ export default {
       this.fetchOverviewReport()
     },
 
+    switchContractMode(mode) {
+      if (this.contractMode === mode) return
+      this.contractMode = mode
+      this.pagination.cpage = 1
+      this.fetchContractReport()
+    },
+
+    async fetchDebtReport(limit) {
+      const isExport = limit === 0
+      if (!isExport) this.loading = true
+      try {
+        const res = await axios.p('/api/lms/reports/overview-debt-payments', {
+          ...this.buildOverviewPayload(),
+          keyword: this.contractKeyword,
+          pagination: isExport ? { cpage: 1, limit: 0 } : this.pagination
+        })
+        if (!(res && res.data && res.data.status === 1)) return null
+        const d = res.data.data
+        if (isExport) return d.rows || []
+        this.debtRows = d.rows || []
+        this.debtSummary = d.summary || this.debtSummary
+        this.debtMessage = res.data.message || ''
+        this.pagination = d.pagination
+          ? { ...this.pagination, ...d.pagination, init: 1 }
+          : { ...this.pagination, total: 0, init: 1 }
+      } catch (e) {
+        console.error('Lỗi tải chi tiết doanh số thu nợ:', e)
+      } finally {
+        if (!isExport) this.loading = false
+      }
+      return null
+    },
+
     async fetchContractReport(limit) {
+      if (this.contractMode === 'debt') return this.fetchDebtReport(limit)
       const isExport = limit === 0
       if (!isExport) this.loading = true
       try {
@@ -1620,7 +1747,15 @@ export default {
       let rows = []
       let filename = `bao-cao-${this.activeReport}-${new Date().toISOString().slice(0, 10)}.csv`
 
-      if (this.activeReport === 'overview_contracts') {
+      if (this.activeReport === 'overview_contracts' && this.contractMode === 'debt') {
+        const all = (await this.fetchDebtReport(0)) || []
+        filename = `bao-cao-thu-no-${new Date().toISOString().slice(0, 10)}.csv`
+        headers = ['STT', 'Mã phiếu thu', 'Ngày thu', 'Mã HĐ', 'Ngày tạo HĐ', 'Học sinh', 'Mã HS', 'Phụ huynh', 'SĐT phụ huynh', 'Sản phẩm', 'Cơ sở', 'Nhân viên Sale', 'Số tiền thu', 'HĐ còn nợ']
+        all.forEach((d, idx) => {
+          rows.push([idx + 1, d.payment_code, this.formatDateVi(d.charge_date), d.contract_code, this.formatDateVi(d.contract_created_at), d.student_name, d.lms_code,
+            d.parent_name, d.parent_mobile, d.product_name, d.branch_name, d.staff_name, d.amount, d.debt_amount])
+        })
+      } else if (this.activeReport === 'overview_contracts') {
         const all = (await this.fetchContractReport(0)) || []
         headers = ['STT', 'Mã HĐ', 'Ngày tạo', 'Loại', 'Học sinh', 'Mã HS', 'Phụ huynh', 'SĐT phụ huynh', 'Sản phẩm', 'Gói phí', 'Cơ sở', 'Nhân viên Sale', 'Tạm tính', 'Thực thu', 'Còn nợ']
         all.forEach((c, idx) => {
@@ -1637,7 +1772,8 @@ export default {
           'Doanh số tạm tính',
           'Doanh số thực thu',
           'Doanh số thực thu/data',
-          'Tổng nợ cần thu'
+          'Tổng nợ cần thu',
+          'Doanh số Thu nợ'
         ]
         if (this.activeReport === 'team') {
           headers.push('Chỉ tiêu', 'Thực đạt', 'Phần trăm hoàn thành (%)')
@@ -1652,7 +1788,8 @@ export default {
             r.provisional_revenue,
             r.actual_revenue,
             r.revenue_per_data,
-            r.debt_amount
+            r.debt_amount,
+            r.debt_collection || 0
           ]
           if (this.activeReport === 'team') {
             line.push(r.target_amount, r.actual_achieved, `${this.formatPercent(r.completion_percent)}%`)
@@ -2499,6 +2636,11 @@ export default {
 .cd-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; background: #f8fafc; }
 .cd-card-label { font-size: 13px; color: #64748b; }
 .cd-card-value { font-size: 18px; font-weight: 700; color: #1e293b; }
+.cd-mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.cd-mode-tab { font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #475569; cursor: pointer; white-space: nowrap; }
+.cd-mode-tab:hover { border-color: #7367f0; color: #7367f0; }
+.cd-mode-tab.active { border: 1.5px solid #7367f0; background: #7367f0; color: #ffffff; }
+.cd-note { font-size: 13px; color: #64748b; margin: -6px 0 12px; }
 .cd-sub { font-size: 13px; color: #64748b; }
 .cd-nowrap { white-space: nowrap !important; }
 .cd-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap !important; }

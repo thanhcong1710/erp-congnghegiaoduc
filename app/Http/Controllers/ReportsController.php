@@ -1507,6 +1507,107 @@ class ReportsController extends Controller
         return $this->overviewReport($request, true);
     }
 
+    /**
+     * Chi tiết Doanh số Thu nợ (BC 01/02): phiếu thu trong kỳ của HĐ tạo trước kỳ, cùng bộ lọc.
+     */
+    public function overviewDebtPayments(Request $request)
+    {
+        return $this->overviewReport($request, 'debt');
+    }
+
+    private function overviewDebtRows(Request $request, $debtCond, $ownerExpr, $staffList)
+    {
+        $empty = ['rows' => [], 'summary' => ['payment_count' => 0, 'contract_count' => 0, 'debt_collection' => 0], 'pagination' => null];
+        if ($debtCond === null) {
+            return response()->json(['status' => 1, 'data' => $empty, 'message' => 'Chọn Từ ngày để xem Doanh số Thu nợ.']);
+        }
+        $staffId = (int)$request->input('staff_id', 0);
+        $having = $staffId > 0 ? " HAVING staff_id = $staffId " : "";
+        $rows = u::query("SELECT
+                p_debt.id AS payment_id,
+                MAX(p_debt.code) AS payment_code,
+                MAX(p_debt.charge_date) AS charge_date,
+                MAX(COALESCE(p_debt.amount, 0)) AS amount,
+                MAX(p_debt.note) AS note,
+                c.id AS contract_id,
+                MAX(c.code) AS contract_code,
+                MAX(c.created_at) AS contract_created_at,
+                MAX(COALESCE(c.must_charge, 0)) AS must_charge,
+                MAX(COALESCE(c.debt_amount, 0)) AS debt_amount,
+                MAX(s.name) AS student_name,
+                MAX(s.lms_code) AS lms_code,
+                MAX(cp.id) AS parent_id,
+                MAX(cp.name) AS parent_name,
+                MAX(cp.mobile_1) AS parent_mobile,
+                MAX(pr.name) AS product_name,
+                MAX(br.name) AS branch_name,
+                ($ownerExpr) AS staff_id
+            FROM payments AS p_debt
+            JOIN contracts AS c ON c.id = p_debt.contract_id
+            LEFT JOIN students AS s ON s.id = c.student_id
+            LEFT JOIN term_student_user AS tsu ON tsu.student_id = c.student_id
+            LEFT JOIN crm_students AS cs ON cs.lms_id = c.student_id
+            LEFT JOIN crm_parents AS cp ON cp.id = cs.parent_id
+            LEFT JOIN products AS pr ON pr.id = c.product_id
+            LEFT JOIN branches AS br ON br.id = c.branch_id
+            WHERE $debtCond
+            GROUP BY p_debt.id, c.id, staff_id
+            $having
+            ORDER BY charge_date DESC, payment_id DESC");
+
+        $staffNames = [];
+        foreach ($staffList as $st) {
+            $staffNames[(int)$st->id] = $st->full_name;
+        }
+        $keyword = mb_strtolower(trim((string)$request->input('keyword', '')));
+        $sum = ['payment_count' => 0, 'contract_count' => 0, 'debt_collection' => 0];
+        $contractIds = [];
+        $out = [];
+        foreach ($rows as $r) {
+            if ($keyword !== '') {
+                $hay = mb_strtolower(implode(' ', [$r->payment_code, $r->contract_code, $r->student_name, $r->lms_code, $r->parent_name, $r->parent_mobile, $r->product_name]));
+                if (mb_strpos($hay, $keyword) === false) continue;
+            }
+            $out[] = [
+                'payment_id' => (int)$r->payment_id,
+                'payment_code' => $r->payment_code,
+                'charge_date' => $r->charge_date,
+                'amount' => (float)$r->amount,
+                'note' => $r->note,
+                'contract_id' => (int)$r->contract_id,
+                'contract_code' => $r->contract_code,
+                'contract_created_at' => $r->contract_created_at,
+                'must_charge' => (float)$r->must_charge,
+                'debt_amount' => (float)$r->debt_amount,
+                'student_name' => $r->student_name,
+                'lms_code' => $r->lms_code,
+                'parent_id' => (int)$r->parent_id,
+                'parent_name' => $r->parent_name,
+                'parent_mobile' => $r->parent_mobile,
+                'product_name' => $r->product_name,
+                'branch_name' => $r->branch_name,
+                'staff_id' => (int)$r->staff_id,
+                'staff_name' => isset($staffNames[(int)$r->staff_id]) ? $staffNames[(int)$r->staff_id] : '',
+            ];
+            $sum['payment_count']++;
+            $sum['debt_collection'] += (float)$r->amount;
+            $contractIds[(int)$r->contract_id] = 1;
+        }
+        $sum['contract_count'] = count($contractIds);
+        $pg = (object)$request->input('pagination', []);
+        $cpage = isset($pg->cpage) && (int)$pg->cpage > 0 ? (int)$pg->cpage : 1;
+        $limit = isset($pg->limit) ? (int)$pg->limit : 20;
+        $total = count($out);
+        if ($limit > 0) {
+            $paged = array_slice($out, ($cpage - 1) * $limit, $limit);
+            $paging = u::makingPagination($paged, $total, $cpage, $limit)->paging;
+        } else {
+            $paged = $out;
+            $paging = null;
+        }
+        return response()->json(['status' => 1, 'data' => ['rows' => $paged, 'summary' => $sum, 'pagination' => $paging]]);
+    }
+
     private function overviewContractRows(Request $request, $contractCond, $ownerExpr, $actualRevenueExpr, $staffList)
     {
         $staffId = (int)$request->input('staff_id', 0);
@@ -1703,6 +1804,7 @@ class ReportsController extends Controller
                         'actual_revenue' => 0,
                         'revenue_per_data' => 0,
                         'debt_amount' => 0,
+                        'debt_collection' => 0,
                         'target_amount' => 0,
                         'actual_achieved' => 0,
                         'completion_percent' => 0,
@@ -1771,13 +1873,8 @@ class ReportsController extends Controller
         $sourceExpr = "COALESCE(NULLIF(cp.source_id, 0), NULLIF(s.source_id, 0), 0)";
         $sourceDetailExpr = "COALESCE(NULLIF(cp.source_detail_id, 0), NULLIF(s.source_detail_id, 0), 0)";
 
+        // $contractCond lúc đầu = bộ lọc chung (không gồm ngày tạo HĐ) → dùng lại cho Doanh số Thu nợ ($baseContractCond)
         $contractCond = " c.status > 0 AND c.status != 7 AND " . ContractScope::paid() . " AND ($ownerExpr) IN ($staffIdsStr) ";
-        if ($startDate !== '') {
-            $contractCond .= " AND c.created_at >= '" . addslashes($startDate) . " 00:00:00' ";
-        }
-        if ($endDate !== '') {
-            $contractCond .= " AND c.created_at <= '" . addslashes($endDate) . " 23:59:59' ";
-        }
         if (!empty($branchId)) {
             $bIds = is_array($branchId) ? array_filter(array_map('intval', $branchId)) : [(int)$branchId];
             if (!empty($bIds)) {
@@ -1810,6 +1907,31 @@ class ReportsController extends Controller
             $contractCond .= " AND (c.type = 0 OR cs.checkin_at IS NOT NULL) ";
         } elseif ($trialStatus === '0') {
             $contractCond .= " AND c.type > 0 AND cs.checkin_at IS NULL ";
+        }
+        $baseContractCond = $contractCond;
+        if ($startDate !== '') {
+            $contractCond .= " AND c.created_at >= '" . addslashes($startDate) . " 00:00:00' ";
+        }
+        if ($endDate !== '') {
+            $contractCond .= " AND c.created_at <= '" . addslashes($endDate) . " 23:59:59' ";
+        }
+
+        // Doanh số Thu nợ: phiếu thu (payments – đã duyệt) có ngày thu trong kỳ nhưng thuộc HĐ tạo TRƯỚC kỳ.
+        // Kỳ thu = Ngày hóa đơn nếu có lọc, không thì = Khoảng ngày; mốc "HĐ cũ" = Từ ngày (không có thì Từ ngày hóa đơn).
+        $debtCond = null;
+        $debtFrom = $invoiceStartDate !== '' ? $invoiceStartDate : $startDate;
+        $debtTo = $invoiceEndDate !== '' ? $invoiceEndDate : $endDate;
+        $debtCutoff = $startDate !== '' ? $startDate : $invoiceStartDate;
+        if ($debtCutoff !== '' && $debtFrom !== '') {
+            $debtCond = $baseContractCond
+                . " AND c.created_at < '" . addslashes($debtCutoff) . " 00:00:00' "
+                . " AND p_debt.charge_date >= '" . addslashes($debtFrom) . " 00:00:00' ";
+            if ($debtTo !== '') {
+                $debtCond .= " AND p_debt.charge_date <= '" . addslashes($debtTo) . " 23:59:59' ";
+            }
+        }
+        if ($detailMode === 'debt') {
+            return $this->overviewDebtRows($request, $debtCond, $ownerExpr, $staffList);
         }
 
         // Lọc theo ngày hóa đơn (charge_date trên bảng payments) nếu người dùng nhập Từ ngày hóa đơn / Đến ngày hóa đơn
@@ -1859,6 +1981,27 @@ class ReportsController extends Controller
             $contractsByStaff[(int)$cr->staff_id] = $cr;
         }
 
+        // Doanh số Thu nợ theo nhân viên (cột riêng, không cộng vào Thực thu / KPI)
+        $debtByStaff = [];
+        if ($debtCond !== null) {
+            $debtRows = u::query("SELECT staff_id, SUM(amount) AS debt_collection
+                FROM (
+                    SELECT p_debt.id, ($ownerExpr) AS staff_id, MAX(COALESCE(p_debt.amount, 0)) AS amount
+                    FROM payments AS p_debt
+                    JOIN contracts AS c ON c.id = p_debt.contract_id
+                    LEFT JOIN students AS s ON s.id = c.student_id
+                    LEFT JOIN term_student_user AS tsu ON tsu.student_id = c.student_id
+                    LEFT JOIN crm_students AS cs ON cs.lms_id = c.student_id
+                    LEFT JOIN crm_parents AS cp ON cp.id = cs.parent_id
+                    WHERE $debtCond
+                    GROUP BY p_debt.id, staff_id
+                ) AS sub
+                GROUP BY staff_id");
+            foreach ($debtRows as $dr) {
+                $debtByStaff[(int)$dr->staff_id] = (float)$dr->debt_collection;
+            }
+        }
+
         // 4. Lấy Chỉ tiêu KPI (sale_targets) của tháng đang xem
         $targetRows = u::query("SELECT user_id, SUM(target_amount) AS target_amount
             FROM sale_targets
@@ -1876,6 +2019,7 @@ class ReportsController extends Controller
         $sumProvisional = 0;
         $sumActual = 0;
         $sumDebt = 0;
+        $sumDebtCollection = 0;
         $sumTarget = 0;
 
         foreach ($staffList as $idx => $st) {
@@ -1887,6 +2031,7 @@ class ReportsController extends Controller
             $actRev = $cObj ? (float)$cObj->actual_revenue : 0;
             $debtAmt = $cObj ? (float)$cObj->debt_amount : 0;
             $targetAmt = isset($targetsByStaff[$uid]) ? (float)$targetsByStaff[$uid] : 0;
+            $debtCollect = isset($debtByStaff[$uid]) ? $debtByStaff[$uid] : 0;
 
             $convRate = $dCount > 0 ? round(($cCount / $dCount) * 100, 2) : ($cCount > 0 ? 100.0 : 0.0);
             $revPerData = $dCount > 0 ? round($actRev / $dCount) : 0;
@@ -1915,6 +2060,7 @@ class ReportsController extends Controller
                 'actual_revenue' => $actRev,
                 'revenue_per_data' => $revPerData,
                 'debt_amount' => $debtAmt,
+                'debt_collection' => $debtCollect,
                 'target_amount' => $targetAmt,
                 'actual_achieved' => $actRev,
                 'completion_percent' => $completionPct,
@@ -1925,6 +2071,7 @@ class ReportsController extends Controller
             $sumProvisional += $provRev;
             $sumActual += $actRev;
             $sumDebt += $debtAmt;
+            $sumDebtCollection += $debtCollect;
             $sumTarget += $targetAmt;
         }
 
@@ -1932,6 +2079,9 @@ class ReportsController extends Controller
         usort($rows, function ($a, $b) {
             if ($b['actual_revenue'] != $a['actual_revenue']) {
                 return $b['actual_revenue'] <=> $a['actual_revenue'];
+            }
+            if ($b['debt_collection'] != $a['debt_collection']) {
+                return $b['debt_collection'] <=> $a['debt_collection'];
             }
             if ($b['provisional_revenue'] != $a['provisional_revenue']) {
                 return $b['provisional_revenue'] <=> $a['provisional_revenue'];
@@ -1973,6 +2123,7 @@ class ReportsController extends Controller
                     'actual_revenue' => $sumActual,
                     'revenue_per_data' => $totalRevPerData,
                     'debt_amount' => $sumDebt,
+                    'debt_collection' => $sumDebtCollection,
                     'target_amount' => $sumTarget,
                     'actual_achieved' => $sumActual,
                     'completion_percent' => $totalCompletionPct,

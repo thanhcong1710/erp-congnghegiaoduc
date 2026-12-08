@@ -367,6 +367,7 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('init-filters', 'ReportsController@initFilters');
                 Route::post('overview', 'ReportsController@overviewReport');
                 Route::post('overview-contracts', 'ReportsController@overviewContracts');
+                Route::post('overview-debt-payments', 'ReportsController@overviewDebtPayments');
                 Route::post('business', 'ReportsController@businessReport');
                 Route::post('save-targets', 'ReportsController@saveTargets');
                 // Báo cáo theo vai trò (05+) – phân quyền tại App\Services\ReportAccess
