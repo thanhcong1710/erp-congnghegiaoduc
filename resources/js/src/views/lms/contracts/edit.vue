@@ -1,6 +1,6 @@
 <template>
 
-  <div id="page-users-list">
+  <div id="page-users-list" class="contract-form">
     <vx-card no-shadow class="mt-5">
       <div class="vx-row">
         <div class="vx-col md:w-1/2 w-full item-first">
@@ -147,6 +147,20 @@
                 v-model="contract.ceo_branch_name"
                 disabled="true"
               />
+            </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Nguồn khách hàng <span class="text-danger"> (*)</span></label>
+              <select class="vs-inputx vs-input--input normal" v-model="contract.source_id" @change="loadSourceDetails('')">
+                <option value="">Chọn nguồn khách hàng</option>
+                <option v-for="src in html.sources" :key="src.id" :value="src.id">{{ src.name }}</option>
+              </select>
+            </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Kênh nguồn ngách</label>
+              <select class="vs-inputx vs-input--input normal" v-model="contract.source_detail_id" :disabled="!contract.source_id">
+                <option value="">{{ html.source_details.length ? 'Chọn kênh nguồn ngách' : 'Không có kênh nguồn ngách' }}</option>
+                <option v-for="sd in html.source_details" :key="sd.id" :value="sd.id">{{ sd.name }}</option>
+              </select>
             </div>
           </div>
         </div>
@@ -740,6 +754,8 @@
           }
         },
         html:{
+          sources: [],
+          source_details: [],
           ecs: {
             list: [],
             ec: null,
@@ -843,6 +859,10 @@
         .then(response => {
         this.html.branches.list = response.data
       })
+      axios.g(`/api/system/sources`)
+        .then(response => {
+          this.html.sources = response.data || []
+        })
       await axios.g(`/api/system/products`)
         .then(response => {
         this.html.products.list = response.data
@@ -918,6 +938,9 @@
           this.contract.can_edit_all = (response.data.can_edit_all !== undefined) ? response.data.can_edit_all : true;
           this.contract.receipts = response.data.receipts || [];
           this.$set(this.contract, 'transfer_student_owner', false);
+          this.$set(this.contract, 'source_id', response.data.source_id ? Number(response.data.source_id) : '');
+          this.$set(this.contract, 'source_detail_id', '');
+          this.loadSourceDetails(response.data.source_detail_id ? Number(response.data.source_detail_id) : '');
           this.origin_ec_id = Number(response.data.ec_id) || 0;
           this.origin_ec_leader_id = Number(response.data.ec_leader_id) || 0;
           if (this.contract.can_edit_all) this.loadEcs(response.data);
@@ -929,6 +952,18 @@
           this.loadB2BCampaign();
           this.caculatorSession();
         })
+      },
+      loadSourceDetails(selectedId) {
+        this.contract.source_detail_id = ''
+        this.html.source_details = []
+        if (!this.contract.source_id) return
+        axios.g(`/api/system/source_detail?source_id=${this.contract.source_id}`)
+          .then(response => {
+            this.html.source_details = response.data || []
+            if (selectedId && this.html.source_details.some(x => Number(x.id) === Number(selectedId))) {
+              this.contract.source_detail_id = selectedId
+            }
+          })
       },
       loadEcs(info) {
         axios.g(`/api/system/ecs/${Number(info.branch_id) || 0}`).then(res => {
@@ -1397,6 +1432,10 @@
           mess += " - Vui lòng nhập số tiền cho mục Tiền sách (tự điền)<br/>";
           resp = false;
         }
+        if (!this.contract.source_id) {
+          mess += " - Nguồn khách hàng không được để trống<br/>";
+          resp = false;
+        }
         if (!resp) {
           this.alert.color = 'danger'
           this.alert.body = mess;
@@ -1424,6 +1463,7 @@
     },
   }
 </script>
+<style src="./contractForm.css"></style>
 <style>
   .ec-transfer-note {
     font-size: 13px;

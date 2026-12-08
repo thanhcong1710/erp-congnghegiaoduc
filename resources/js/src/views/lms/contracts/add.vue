@@ -1,6 +1,6 @@
 <template>
 
-  <div id="page-users-list">
+  <div id="page-users-list" class="contract-form">
     <vx-card no-shadow class="mt-5">
       <div class="vx-row">
         <div class="vx-col md:w-1/2 w-full item-first">
@@ -1353,6 +1353,7 @@
   }
 </script>
 
+<style src="./contractForm.css"></style>
 <style scoped>
 .src-select { font-size: 14px; background: #ffffff; border: 1.5px solid #cbd5e1; cursor: pointer; }
 .src-select:focus { border-color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); }

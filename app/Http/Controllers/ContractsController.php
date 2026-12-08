@@ -541,10 +541,16 @@ class ContractsController extends Controller
             (SELECT CONCAT(name,'-',hrm_id) FROM users WHERE id= c.creator_id) AS creator_name,
             (SELECT title FROM b2b_campaigns WHERE id= c.b2b_campaign_id) AS b2b_campaign_title,
             c.b2b_campaign_id,c.b2b_amount, c.b2b_bonus_session,
-            (SELECT count(id) FROM students WHERE gud_mobile1 = s.gud_mobile1 AND s.id != id) AS count_sibling
+            (SELECT count(id) FROM students WHERE gud_mobile1 = s.gud_mobile1 AND s.id != id) AS count_sibling,
+            COALESCE(NULLIF((SELECT cp.source_id FROM crm_students cs JOIN crm_parents cp ON cp.id = cs.parent_id WHERE cs.lms_id = c.student_id ORDER BY cs.id DESC LIMIT 1), 0), NULLIF(s.source_id, 0)) AS source_id,
+            COALESCE(NULLIF((SELECT cp.source_detail_id FROM crm_students cs JOIN crm_parents cp ON cp.id = cs.parent_id WHERE cs.lms_id = c.student_id ORDER BY cs.id DESC LIMIT 1), 0), NULLIF(s.source_detail_id, 0)) AS source_detail_id
         FROM contracts AS c 
             LEFT JOIN students AS s ON s.id=c.student_id WHERE c.id=$contract_id $saleCond");
         if ($data) {
+            $srcRow = (int)$data->source_id > 0 ? u::first("SELECT name FROM sources WHERE id = " . (int)$data->source_id) : null;
+            $srcDetailRow = (int)$data->source_detail_id > 0 ? u::first("SELECT name FROM source_detail WHERE id = " . (int)$data->source_detail_id) : null;
+            $data->source_name = $srcRow ? $srcRow->name : '';
+            $data->source_detail_name = $srcDetailRow ? $srcDetailRow->name : '';
             $data->materials = u::query("SELECT cm.*, m.name AS material_name, m.code AS material_code 
                 FROM contract_materials AS cm 
                 JOIN materials AS m ON m.id = cm.material_id 
@@ -577,6 +583,9 @@ class ContractsController extends Controller
         }
 
         $can_edit_all = $this->isManagerOrAccountant();
+
+        // Nguồn KH + Kênh nguồn ngách (Sale & quản lý đều sửa được) → ghi về khách hàng / học sinh
+        $this->syncStudentSource((int)data_get($pre_update_contract_info, 'student_id'), (int)data_get($request, 'source_id'), (int)data_get($request, 'source_detail_id'));
 
         // 1. Cập nhật Sách & Học liệu mua kèm (Áp dụng cho cả Sale và Ban Giám đốc / Kế toán)
         $materials = data_get($request, 'materials', []);

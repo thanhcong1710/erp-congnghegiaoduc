@@ -1,6 +1,6 @@
 <template>
 
-  <div id="page-users-list">
+  <div id="page-users-list" class="contract-form">
     <vx-card no-shadow class="mt-5">
       <div class="vx-row">
         <div class="vx-col md:w-1/2 w-full item-first">
@@ -113,6 +113,24 @@
                 type="text"
                 name="title"
                 v-model="contract_info.ceo_branch_name"
+                disabled="true"
+              />
+            </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Nguồn khách hàng</label>
+              <input
+                class="vs-inputx vs-input--input normal"
+                type="text"
+                :value="contract_info.source_name || '-'"
+                disabled="true"
+              />
+            </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Kênh nguồn ngách</label>
+              <input
+                class="vs-inputx vs-input--input normal"
+                type="text"
+                :value="contract_info.source_detail_name || '-'"
                 disabled="true"
               />
             </div>
@@ -610,6 +628,7 @@
     },
   }
 </script>
+<style src="./contractForm.css"></style>
 <style>
   th{
     text-align: center;

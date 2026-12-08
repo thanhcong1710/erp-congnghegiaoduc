@@ -1,0 +1,44 @@
+/* Form hợp đồng (thêm / sửa / chi tiết): input, select thường, vue-select, datepicker cùng chiều cao 38px */
+.contract-form input.vs-input--input,
+.contract-form select.vs-input--input,
+.contract-form .mx-input {
+  height: 38px !important;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 36px;
+  font-size: 14px !important;
+}
+.contract-form select.vs-input--input {
+  padding-left: 10px !important;
+  padding-right: 28px !important;
+}
+.contract-form .v-select .vs__dropdown-toggle {
+  height: 38px;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 0 0 2px;
+  align-items: center;
+}
+.contract-form .v-select .vs__selected-options {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  align-items: center;
+  padding: 0 2px;
+}
+.contract-form .v-select .vs__selected,
+.contract-form .v-select .vs__search,
+.contract-form .v-select .vs__search::placeholder {
+  font-size: 14px !important;
+  margin-top: 0;
+  margin-bottom: 0;
+  line-height: 34px;
+  white-space: nowrap;
+}
+.contract-form .v-select .vs__actions {
+  padding: 0 8px 0 4px;
+}
+.contract-form label {
+  font-size: 14px;
+}
