@@ -27,7 +27,7 @@ class RoleDashboardController extends Controller
         'system' => ['label' => 'Toàn hệ thống', 'icon' => 'public', 'roles' => [999999], 'leaders' => []],
         'ceo' => ['label' => 'Giám đốc trung tâm', 'icon' => 'store', 'roles' => [686868], 'leaders' => []],
         'sale' => ['label' => 'Sale', 'icon' => 'shopping_cart', 'roles' => [68, 69], 'leaders' => [69]],
-        'marketing' => ['label' => 'Marketing', 'icon' => 'campaign', 'roles' => [70], 'leaders' => []],
+        'marketing' => ['label' => 'Marketing', 'icon' => 'record_voice_over', 'roles' => [70], 'leaders' => []],
         'cm' => ['label' => 'Chăm sóc khách hàng', 'icon' => 'favorite', 'roles' => [55, 56], 'leaders' => [56]],
         'teacher' => ['label' => 'Giáo viên', 'icon' => 'school', 'roles' => [36, 37, 54], 'leaders' => [37]],
         'accountant' => ['label' => 'Kế toán', 'icon' => 'account_balance_wallet', 'roles' => [1000002], 'leaders' => []],

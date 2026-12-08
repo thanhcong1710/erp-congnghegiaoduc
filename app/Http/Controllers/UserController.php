@@ -114,7 +114,7 @@ class UserController extends Controller
         $user_id = u::insertSimpleRow(array(
             'name' => $request->name,
             'phone' => $request->phone,
-            'email' => $request->email,
+            'email' => (string)$request->email,
             'hrm_id' => $request->hrm_id,
             'password' => Hash::make($request->password),
             'menuroles' => 'user',
@@ -203,7 +203,7 @@ class UserController extends Controller
         u::updateSimpleRow(array(
             'name' => $request->name,
             'phone' => $request->phone,
-            'email' => $request->email,
+            'email' => (string)$request->email,
             'hrm_id' => $request->hrm_id,
             'status' => $request->status,
             'manager_hrm_id' => $manager_hrm_info ? $manager_hrm_info->hrm_id : $request->manager_hrm_id,

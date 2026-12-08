@@ -184,7 +184,7 @@ export default {
 
 .db-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 2px solid #e2e8f0; }
 .db-tab { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 10px 14px; font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; font-family: inherit; }
-.db-tab .material-icons { font-size: 18px; }
+.db-tab .material-icons { font-size: 18px; width: 18px; overflow: hidden; }
 .db-tab:hover { color: #7367f0; }
 .db-tab.active { color: #7367f0; border-bottom-color: #7367f0; }
 

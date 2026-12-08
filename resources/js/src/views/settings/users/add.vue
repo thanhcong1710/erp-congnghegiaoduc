@@ -19,13 +19,13 @@
             </div>
           </div>
           <div class="mb-6">
-            <label>Điện thoại <span class="text-danger"> (*)</span></label>
+            <label>Điện thoại</label>
             <div class=w-full>
               <input type="text" v-model="user_info.phone" class="vs-inputx vs-input--input normal">
             </div>
           </div>
           <div class="mb-6">
-            <label>Email <span class="text-danger"> (*)</span></label>
+            <label>Email</label>
             <div class=w-full>
               <input type="text" v-model="user_info.email" class="vs-inputx vs-input--input normal">
             </div>
@@ -138,15 +138,7 @@
           mess += " - Họ tên không được để trống<br/>";
           resp = false;
         }
-        if (this.user_info.email == "") {
-          mess += " - Email không được để trống<br/>";
-          resp = false;
-        }
-        if (this.user_info.phone == "") {
-          mess += " - Số điện thoại không được để trống<br/>";
-          resp = false;
-        }
-        if (this.user_info.phone != "" && !helper.vld.phone(this.user_info.phone)) {
+        if (this.user_info.phone && !helper.vld.phone(this.user_info.phone)) {
           mess += " - Số điện thoại không đúng định dạng<br/>";
           resp = false;
         }
