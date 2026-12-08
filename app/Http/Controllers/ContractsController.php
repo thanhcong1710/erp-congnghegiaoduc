@@ -130,6 +130,7 @@ class ContractsController extends Controller
             return $this->denyRecordAccess();
         }
         $student_info = u::getObject(['student_id'=>data_get($request, 'student_id'), 'status' => 1], 'term_student_user');
+        $sale = $this->parentOwnerSale(data_get($request, 'student_id'), $student_info);
         $coupon_amount = data_get($request,'coupon_code_check') == 1 ? data_get($request, 'coupon_amount') : 0;
         $sibling_discount = data_get($request, 'sibling_discount') ? data_get($request, 'sibling_discount') : 0;
         $total_discount = (int)$coupon_amount + (int)data_get($request, 'discount_code_amount') + (int)data_get($request,'b2b_amount') + (int)$sibling_discount + $this->otherDiscountAmount($request);
@@ -141,8 +142,8 @@ class ContractsController extends Controller
            'student_id' => data_get($request, 'student_id'), 
            'branch_id' => data_get($student_info, 'branch_id'),
            'ceo_branch_id' => data_get($student_info, 'ceo_branch_id'),
-           'ec_id' => data_get($student_info, 'ec_id'),
-           'ec_leader_id' => data_get($student_info, 'ec_leader_id'),
+           'ec_id' => $sale['ec_id'],
+           'ec_leader_id' => $sale['ec_leader_id'],
            'cm_id' => data_get($student_info, 'cm_id'),
            'cm_leader_id' => data_get($student_info, 'cm_leader_id'),
            'product_id' => data_get($request, 'product_id'),
@@ -369,6 +370,24 @@ class ContractsController extends Controller
     /**
      * Giảm trừ khác (nhập tay để khớp số tiền thu thực tế).
      */
+    /**
+     * Sale của HĐ mới = người phụ trách khách hàng (crm_parents.owner_id) của học sinh,
+     * EC leader = quản lý trực tiếp của người đó. Không xác định được thì dùng term_student_user.
+     */
+    private function parentOwnerSale($studentId, $studentInfo)
+    {
+        $owner = u::first("SELECT u.id, u.manager_id
+            FROM crm_students AS cs
+                JOIN crm_parents AS p ON p.id = cs.parent_id
+                JOIN users AS u ON u.id = p.owner_id
+            WHERE cs.lms_id = " . (int)$studentId . " AND p.owner_id > 0
+            ORDER BY cs.id DESC LIMIT 1");
+        if ($owner) {
+            return ['ec_id' => (int)$owner->id, 'ec_leader_id' => $owner->manager_id ?: null];
+        }
+        return ['ec_id' => data_get($studentInfo, 'ec_id'), 'ec_leader_id' => data_get($studentInfo, 'ec_leader_id')];
+    }
+
     private function otherDiscountAmount($request)
     {
         return max(0, (int) data_get($request, 'other_discount_amount', 0));
