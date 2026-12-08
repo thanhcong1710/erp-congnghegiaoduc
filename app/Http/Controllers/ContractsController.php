@@ -124,6 +124,45 @@ class ContractsController extends Controller
         return response()->json($result);
     }
 
+    /**
+     * Nhập học: Sale chọn Nguồn KH + Kênh nguồn ngách ở form thêm HĐ → cập nhật về khách hàng (crm_parents)
+     * và học sinh (students) để báo cáo theo nguồn khớp; chỉ ghi khi khác giá trị cũ, có log.
+     */
+    private function syncStudentSource($studentId, $sourceId, $sourceDetailId)
+    {
+        if ($studentId <= 0 || $sourceId <= 0) return;
+        if (!u::first("SELECT id FROM sources WHERE id = $sourceId")) return;
+        if ($sourceDetailId > 0 && !u::first("SELECT id FROM source_detail WHERE id = $sourceDetailId AND source_id = $sourceId")) {
+            $sourceDetailId = 0;
+        }
+        $detailVal = $sourceDetailId > 0 ? $sourceDetailId : null;
+        $nameOf = function ($table, $id) {
+            $r = (int)$id > 0 ? u::first("SELECT name FROM $table WHERE id = " . (int)$id) : null;
+            return $r ? $r->name : '(trống)';
+        };
+        $newText = $nameOf('sources', $sourceId) . ' / ' . ($sourceDetailId > 0 ? $nameOf('source_detail', $sourceDetailId) : '(trống)');
+        $userId = Auth::user()->id;
+
+        $parent = u::first("SELECT cp.id, cp.source_id, cp.source_detail_id FROM crm_students cs JOIN crm_parents cp ON cp.id = cs.parent_id WHERE cs.lms_id = $studentId ORDER BY cs.id DESC LIMIT 1");
+        if ($parent && ((int)$parent->source_id !== $sourceId || (int)$parent->source_detail_id !== $sourceDetailId)) {
+            $oldText = $nameOf('sources', $parent->source_id) . ' / ' . $nameOf('source_detail', $parent->source_detail_id);
+            u::updateSimpleRow(['source_id' => $sourceId, 'source_detail_id' => $detailVal], ['id' => (int)$parent->id], 'crm_parents');
+            u::insertSimpleRow([
+                'parent_id' => (int)$parent->id,
+                'content' => "Cập nhật nguồn khi nhập học: từ `$oldText` thành `$newText`",
+                'creator_id' => $userId,
+                'created_at' => date('Y-m-d H:i:s'),
+                'status' => 1,
+            ], 'crm_parent_logs');
+        }
+        $student = u::first("SELECT id, source_id, source_detail_id FROM students WHERE id = $studentId");
+        if ($student && ((int)$student->source_id !== $sourceId || (int)$student->source_detail_id !== $sourceDetailId)) {
+            $oldText = $nameOf('sources', $student->source_id) . ' / ' . $nameOf('source_detail', $student->source_detail_id);
+            u::updateSimpleRow(['source_id' => $sourceId, 'source_detail_id' => $detailVal], ['id' => $studentId], 'students');
+            LogStudents::logAdd($studentId, "Cập nhật nguồn khi nhập học: từ `$oldText` thành `$newText`", $userId);
+        }
+    }
+
     public function add(Request $request)
     {
         if (!Auth::user()->canAccessStudent(data_get($request, 'student_id'))) {
@@ -226,6 +265,7 @@ class ContractsController extends Controller
         $contract_code = config('app.prefix_contract_code').$contract_code;
         u::updateSimpleRow(array('code'=>$contract_code), array('id'=>$contract_id), 'contracts');
         u::addLogContracts($contract_id);
+        $this->syncStudentSource((int)data_get($request, 'student_id'), (int)data_get($request, 'source_id'), (int)data_get($request, 'source_detail_id'));
         $text_mess = $count_recharge > 0 ? 'tái phí' : 'nhập học';
         LogStudents::logAdd(data_get($student_info, 'student_id'), 'Thêm mới hợp đồng '.$text_mess.' - '.$contract_code, Auth::user()->id);
 

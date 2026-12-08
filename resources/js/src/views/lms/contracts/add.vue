@@ -126,6 +126,20 @@
                 disabled="true"
               />
             </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Nguồn khách hàng <span class="text-danger"> (*)</span></label>
+              <select class="vs-inputx vs-input--input normal src-select" v-model="contract.source_id" :disabled="!contract.student_id" @change="onSourceChange">
+                <option value="">Chọn nguồn khách hàng</option>
+                <option v-for="src in html.sources" :key="src.id" :value="src.id">{{ src.name }}</option>
+              </select>
+            </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Kênh nguồn ngách</label>
+              <select class="vs-inputx vs-input--input normal src-select" v-model="contract.source_detail_id" :disabled="!contract.source_id">
+                <option value="">{{ html.source_details.length ? 'Chọn kênh nguồn ngách' : 'Không có kênh nguồn ngách' }}</option>
+                <option v-for="sd in html.source_details" :key="sd.id" :value="sd.id">{{ sd.name }}</option>
+              </select>
+            </div>
           </div>
         </div>
         <div class="vx-col md:w-1/2 w-full item-last">
@@ -652,6 +666,8 @@
           }
         },
         html:{
+          sources: [],
+          source_details: [],
           branches: {
             item: '',
             list: []
@@ -729,6 +745,8 @@
           initial_payment_method: 1,
           initial_payment_date: moment().format('YYYY-MM-DD'),
           initial_payment_note: 'Lên phiếu thu lần 1 khi nhập học',
+          source_id: '',
+          source_detail_id: '',
         },
         has_first_receipt: false,
         student_info:{
@@ -765,6 +783,10 @@
       axios.g(`/api/system/products`)
         .then(response => {
           this.html.products.list = response.data
+        })
+      axios.g(`/api/system/sources`)
+        .then(response => {
+          this.html.sources = response.data || []
         })
     },
     methods: {
@@ -838,6 +860,23 @@
         this.contract.type =''
         this.temp_min_date = new Date(student.last_start_date)
         this.temp_last_start_date = student.last_start_date
+        this.contract.source_id = student.source_id ? Number(student.source_id) : ''
+        this.loadSourceDetails(student.source_detail_id ? Number(student.source_detail_id) : '')
+      },
+      onSourceChange() {
+        this.loadSourceDetails('')
+      },
+      loadSourceDetails(selectedId) {
+        this.contract.source_detail_id = ''
+        this.html.source_details = []
+        if (!this.contract.source_id) return
+        axios.g(`/api/system/source_detail?source_id=${this.contract.source_id}`)
+          .then(response => {
+            this.html.source_details = response.data || []
+            if (selectedId && this.html.source_details.some(x => Number(x.id) === Number(selectedId))) {
+              this.contract.source_detail_id = selectedId
+            }
+          })
       },
       saveBranch(data = null){
         if (data && typeof data === 'object') {
@@ -848,6 +887,9 @@
         }
         this.student_info = {}
         this.contract.student_id=""
+        this.contract.source_id = ''
+        this.contract.source_detail_id = ''
+        this.html.source_details = []
       },
       saveProduct(data = null){
         if (data && typeof data === 'object') {
@@ -1248,6 +1290,10 @@
           mess += " - Học sinh không được để trống<br/>";
           resp = false;
         }
+        if (this.contract.student_id != "" && !this.contract.source_id) {
+          mess += " - Nguồn khách hàng không được để trống<br/>";
+          resp = false;
+        }
         if (this.contract.type == "") {
           mess += " - Loại hợp đồng không được để trống<br/>";
           resp = false;
@@ -1308,6 +1354,9 @@
 </script>
 
 <style scoped>
+.src-select { font-size: 14px; background: #ffffff; border: 1.5px solid #cbd5e1; cursor: pointer; }
+.src-select:focus { border-color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); }
+.src-select:disabled { background: #f1f5f9; border: 1px dashed #cbd5e1; color: #94a3b8; cursor: not-allowed; }
   .discount-mode-box {
     display: flex;
     flex-wrap: wrap;

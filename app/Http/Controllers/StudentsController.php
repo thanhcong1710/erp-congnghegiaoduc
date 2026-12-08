@@ -652,7 +652,9 @@ class StudentsController extends Controller
                 (SELECT start_date FROM contracts WHERE student_id=s.id AND status!=0 ORDER BY id DESC LIMIT 1) AS last_start_date,
                 (SELECT count(id) FROM contracts WHERE student_id=s.id AND  (type=0 AND status!=7)) AS disabled_trial,
                 (SELECT enrolment_last_date FROM contracts WHERE student_id=s.id AND type=0 AND status=7 ORDER BY id DESC LIMIT 1) AS trial_enrolment_last_date,
-                (SELECT enrolment_start_date FROM contracts WHERE student_id=s.id AND type=0 AND status=7 ORDER BY id DESC LIMIT 1) AS trial_enrolment_start_date
+                (SELECT enrolment_start_date FROM contracts WHERE student_id=s.id AND type=0 AND status=7 ORDER BY id DESC LIMIT 1) AS trial_enrolment_start_date,
+                COALESCE(NULLIF((SELECT cp.source_id FROM crm_students cs JOIN crm_parents cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), 0), NULLIF(s.source_id, 0)) AS source_id,
+                COALESCE(NULLIF((SELECT cp.source_detail_id FROM crm_students cs JOIN crm_parents cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), 0), NULLIF(s.source_detail_id, 0)) AS source_detail_id
             FROM students AS s LEFT JOIN term_student_user AS t ON t.student_id=s.id AND t.status=1 
                 WHERE $where $cond");
         foreach ($data as $k => $row) {
