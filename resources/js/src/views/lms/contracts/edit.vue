@@ -1,6 +1,6 @@
 <template>
 
-  <div id="page-users-list" class="contract-form">
+  <div id="page-users-list">
     <vx-card no-shadow class="mt-5">
       <div class="vx-row">
         <div class="vx-col md:w-1/2 w-full item-first">
@@ -1463,7 +1463,6 @@
     },
   }
 </script>
-<style src="./contractForm.css"></style>
 <style>
   .ec-transfer-note {
     font-size: 13px;

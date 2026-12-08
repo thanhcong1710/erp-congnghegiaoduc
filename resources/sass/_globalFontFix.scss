@@ -445,3 +445,57 @@ footer,
   display: inline-flex !important;
   align-items: center;
 }
+
+// 11. Đồng bộ chiều cao 38px cho mọi form (giống .mx-input): ô nhập Vuesax, select thường, vue-select 1 lựa chọn
+//     → ô chọn không còn cao/thấp hơn ô nhập bên cạnh. Bỏ qua select multiple, input size small/large, vue-select compact.
+//     vue-select: độ ưu tiên (0,3,0) – thắng CSS gốc Vuexy, nhưng hoà với CSS riêng từng màn (vd `.lp-page .v-select ...` 40px)
+//     → CSS màn nạp sau vẫn thắng; chỉ dùng min-height để không chặn chiều cao riêng.
+input.vs-input--input:not(.small):not(.large),
+select.vs-input--input:not([multiple]) {
+  box-sizing: border-box !important;
+  height: 38px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+select.vs-input--input:not([multiple]) {
+  line-height: 36px !important;
+  padding-left: 10px !important;
+  padding-right: 28px !important;
+}
+
+.vs--single:not(.form-vselect-compact) {
+  .vs__dropdown-toggle {
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 0 0 0 2px;
+    align-items: center;
+  }
+
+  .vs__selected-options {
+    flex-wrap: nowrap;
+    min-width: 0;
+    align-items: center;
+    padding: 0 2px;
+  }
+
+  .vs__selected {
+    margin-top: 0;
+    margin-bottom: 0;
+    line-height: 34px;
+    white-space: nowrap;
+  }
+
+  .vs__search {
+    line-height: 34px;
+  }
+
+  .vs__actions {
+    padding: 0 8px 0 4px;
+  }
+}
+
+.v-select.vs--multiple .vs__dropdown-toggle {
+  min-height: 38px;
+  box-sizing: border-box;
+}
