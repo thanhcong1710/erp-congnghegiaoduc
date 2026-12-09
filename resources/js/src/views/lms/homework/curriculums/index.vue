@@ -1,5 +1,5 @@
 <template>
-  <div id="page-homework-curriculums">
+  <div id="page-homework-curriculums" class="hw-module">
     <vx-card no-shadow class="mt-5">
       <div class="vx-row mb-4">
         <div class="vx-col sm:w-1/4 w-full mb-2">
@@ -160,3 +160,13 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* Cỡ chữ tối thiểu 13px cho module bài tập về nhà */
+.hw-module { font-size: 14px; color: #3a3a4a; }
+.hw-module table th { font-size: 14px; font-weight: 600; color: #6b6b80; background: #fafafc; }
+.hw-module table td { font-size: 14px; padding: 10px 8px; }
+.hw-module .vs-chip { font-size: 13px; }
+.hw-module h4 { font-size: 20px; font-weight: 700; color: #2b2b3c; }
+.hw-module .text-grey { font-size: 14px; }
+</style>

@@ -5,7 +5,7 @@
       <div class="pane">
         <div class="pane-head">
           <span>Bài làm</span>
-          <span class="text-grey text-sm">Nộp lúc {{ sub.submitted_at }}</span>
+          <span class="text-grey sub-time">Nộp lúc {{ sub.submitted_at }}</span>
         </div>
         <div v-if="sub.material_url" class="mb-3">
           <a :href="sub.material_url" target="_blank"><feather-icon icon="FileTextIcon" svgClasses="h-4 w-4" /> Xem đề bài buổi {{ sub.lesson_no }}</a>
@@ -44,7 +44,7 @@
             {{ sub.status === 'reviewed' ? 'Cập nhật nhận xét' : 'Lưu & trả bài' }}
           </vs-button>
         </div>
-        <p class="text-xs text-grey mt-2">Sau khi lưu, học viên mở link sẽ thấy nhận xét này.</p>
+        <p class="text-grey mt-2 sub-time">💡 Sau khi lưu, học viên mở link sẽ thấy nhận xét này.</p>
       </div>
     </div>
   </vs-popup>
@@ -111,14 +111,15 @@ export default {
 <style scoped>
 .review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 900px) { .review-grid { grid-template-columns: 1fr; } }
-.pane { background: #fafafa; border-radius: 10px; padding: 16px; max-height: 78vh; overflow-y: auto; }
-.pane-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 12px; font-size: 1.05rem; }
+.pane { font-size: 14px; color: #3a3a4a; background: #fafafc; border: 1px solid #ececf3; border-radius: 10px; padding: 16px; max-height: 78vh; overflow-y: auto; }
+.pane-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 12px; font-size: 15px; }
 .media-box video, .media-box audio { width: 100%; border-radius: 8px; background: #000; }
 .media-box audio { background: transparent; }
-.essay { white-space: pre-wrap; background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 12px; line-height: 1.6; margin-bottom: 10px; }
+.essay { font-size: 15px; white-space: pre-wrap; background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 12px; line-height: 1.6; margin-bottom: 10px; }
 .answer-card { margin-bottom: 14px; }
-.q-label { font-weight: 600; color: #7367f0; font-size: .85rem; }
-.q-prompt { font-size: .85rem; color: #777; margin: 4px 0 6px; white-space: pre-wrap; }
+.q-label { font-weight: 600; color: #7367f0; font-size: 13px; }
+.q-prompt { font-size: 13px; color: #777; margin: 4px 0 6px; white-space: pre-wrap; }
+.sub-time { font-size: 13px; font-weight: 500; }
 .score-input { width: 80px; }
 .score-input-lg { width: 120px; }
 .gap-2 { gap: 8px; }
