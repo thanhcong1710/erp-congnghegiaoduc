@@ -1,0 +1,30 @@
+{
+    "items": [
+        {
+            "type": "essay",
+            "title": "Question 8",
+            "prompt": "CÂU 8: Hoàn thành bài sau (bằng tiếng Việt)\nHướng dẫn: học viên cần trình bày như một bài luận hoàn chỉnh - bao gồm đủ 3 phần: mở bài thân bài kết bài (tối thiểu cần 300 từ). Thân bài cần nêu luận điểm - giải thích - ví dụ như một đoạn body hoàn chỉnh.\nViết bằng tiếng Việt để giáo viên sửa tư duy và cách triển khai bài",
+            "keywords": "",
+            "image_index": 0,
+            "answer_hint": "Viết bài luận hoàn chỉnh",
+            "max_score": 5
+        },
+        {
+            "type": "section",
+            "title": "Bài mẫu tham khảo",
+            "prompt": "BÀI MẪU\nMở bài\nTrong cuộc sống hiện đại, mỗi người có một cách nhìn khác nhau về công việc. Một số người gắn bó với một công việc trong nhiều năm, trong khi những người khác lại thích thay đổi công việc thường xuyên. Theo tôi, làm một công việc trong thời gian dài là lựa chọn tốt hơn, vì hai lý do chính: nó giúp chúng ta trở thành chuyên gia thực sự và mang lại sự ổn định cho cuộc sống.\nThân bài 1\nGắn bó lâu dài giúp phát triển chuyên môn sâu. Khi làm một công việc trong nhiều năm, chúng ta hiểu rõ mọi khía cạnh của nó. Chúng ta học từ những sai lầm của mình, tích lũy kinh nghiệm và dần dần giải quyết được cả những vấn đề khó nhất. Ngược lại, người thay đổi công việc liên tục phải bắt đầu lại từ đầu mỗi lần, và họ chỉ biết một chút về nhiều thứ chứ không giỏi sâu về điều gì. Ví dụ, chú tôi làm kỹ sư cho cùng một công ty xây dựng suốt mười lăm năm. Nhờ kinh nghiệm đó, chú được thăng chức lên trưởng phòng và bây giờ đào tạo lại các nhân viên mới. Nếu chú đổi việc mỗi hai năm, chú sẽ không bao giờ đạt được vị trí đó.\nThân bài 2\nSự ổn định mang lại lợi ích về tài chính và tinh thần. Ở lại lâu trong một công ty giúp chúng ta có mức lương tăng đều, được hưởng các chế độ phúc lợi và có mối quan hệ tốt với đồng nghiệp. Điều này rất quan trọng khi chúng ta muốn lập gia đình hoặc vay tiền mua nhà. Người đổi việc thường xuyên có thể kiếm được nhiều tiền hơn trong ngắn hạn, nhưng họ luôn phải lo lắng về tương lai. Ví dụ, một người bạn của tôi đã đổi bốn công ty trong ba năm. Mỗi lần, anh ấy đều căng thẳng vì phải làm quen với sếp mới và môi trường mới. Cuối cùng, anh ấy nói rằng anh chỉ muốn tìm một nơi để ở lại lâu dài.\nKết bài\nTóm lại, tôi tin rằng làm một công việc trong thời gian dài tốt hơn. Nó giúp chúng ta trở nên giỏi thực sự trong lĩnh vực của mình và xây dựng một cuộc sống ổn định. Tất nhiên, nếu công việc không còn phù hợp, chúng ta vẫn nên thay đổi, nhưng không nên thay đổi quá thường xuyên.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        }
+    ],
+    "images": [
+        "https://docs.google.com/docs-images-rt/AIpPl2DltTE6Q95NLCKa2eqMsbKU1iGr1whFsoif29zuJBbF_JhfbMZ6DD_j3qBMhL8WEHKQqvJNRNOqUHLfal1v6qZNoDKf1nvUrPvgvpFgLJpKoYoEMsTfx8h8liZwf6JnvlzSKVzlKniRG1x_B48_inuergPEC8jPZw=s800"
+    ],
+    "usage": {
+        "input_tokens": 1299,
+        "output_tokens": 741,
+        "total_tokens": 2040
+    }
+}

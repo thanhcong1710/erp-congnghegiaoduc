@@ -136,7 +136,8 @@ class ClassHomeworkController extends Controller
             return $this->fail('Không tìm thấy bài nộp');
         }
         $sub->media_url = $sub->media_key ? $storage->presignDownload($sub->media_key) : null;
-        $sub->questions = u::query("SELECT * FROM hw_questions WHERE lesson_id = {$sub->lesson_id} ORDER BY part_no, question_no, id");
+        $sub->questions = $storage->decorateQuestions(u::query("SELECT * FROM hw_questions
+            WHERE lesson_id = {$sub->lesson_id} ORDER BY sort_order, part_no, question_no, id"));
         $sub->answers = u::query("SELECT * FROM hw_answers WHERE submission_id = {$sub->id} ORDER BY part_no, question_no, id");
 
         return response()->json((object) ['status' => 1, 'data' => $sub]);

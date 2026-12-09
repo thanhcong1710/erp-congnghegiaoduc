@@ -1,0 +1,28 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "VIẾT BÀI ESSAY ĐẦY ĐỦ BẰNG TIẾNG ANH",
+            "prompt": "Directions: Read the question below. You need to plan, write, and revise your essay. Typically, an effective response will contain a minimum of 300 words.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "essay",
+            "title": "Question",
+            "prompt": "Question: Some workers prefer to start their day early in the morning, while others prefer to start their day a little later. Which do you prefer?",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết bài luận tối thiểu 300 từ",
+            "max_score": 5
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 787,
+        "output_tokens": 229,
+        "total_tokens": 1016
+    }
+}

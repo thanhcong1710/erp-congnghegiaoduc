@@ -117,6 +117,48 @@ class GeminiService
     }
 
     /**
+     * Gọi Gemini và yêu cầu trả về JSON (dùng cho trích xuất dữ liệu có cấu trúc)
+     *
+     * @param string $prompt Nội dung yêu cầu
+     * @param float $temperature Nhiệt độ thấp để kết quả ổn định
+     * @return array ['data' => mảng JSON đã decode, 'usage' => token usage]
+     */
+    public function generateJson(string $prompt, float $temperature = 0.1, int $maxTokens = 32768): array
+    {
+        set_time_limit(300);
+        $payload = [
+            'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+            'generationConfig' => [
+                'temperature' => $temperature,
+                'maxOutputTokens' => $maxTokens,
+                'responseMimeType' => 'application/json',
+            ],
+        ];
+        $headers = ['x-goog-api-key' => $this->apiKey];
+        if (!empty($this->proxyKey)) {
+            $headers['Authorization'] = "Bearer {$this->proxyKey}";
+        }
+        $http = Http::timeout(240)->withHeaders($headers);
+        if (!empty($this->httpProxy)) {
+            $http = $http->withOptions(['proxy' => $this->httpProxy]);
+        }
+
+        $response = $http->post("{$this->apiUrl}/models/{$this->model}:generateContent?key={$this->apiKey}", $payload);
+        if (!$response->successful()) {
+            throw new \Exception('Gemini API Error: ' . $response->status() . ' ' . mb_substr($response->body(), 0, 500));
+        }
+        $result = $this->parseResponse($response->json());
+        // Bỏ khung ```json nếu có
+        $text = preg_replace('/^```(?:json)?\s*|\s*```$/', '', trim($result['content'] ?? ''));
+        $data = json_decode($text, true, 512, JSON_INVALID_UTF8_SUBSTITUTE);
+        if (!is_array($data)) {
+            $finish = $response->json()['candidates'][0]['finishReason'] ?? '';
+            throw new \Exception('Gemini trả về JSON không hợp lệ (' . json_last_error_msg() . ", finish=$finish)");
+        }
+        return ['data' => $data, 'usage' => $result['usage'] ?? []];
+    }
+
+    /**
      * Convert messages từ format chuẩn sang format Gemini
      */
     protected function formatMessages(array $messages)

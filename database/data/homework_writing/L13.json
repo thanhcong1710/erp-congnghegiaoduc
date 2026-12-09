@@ -1,0 +1,19 @@
+{
+    "items": [
+        {
+            "type": "essay",
+            "title": "Question 8",
+            "prompt": "Question 8: Write an opinion essay\nDirections: In this part of the test, you will write an essay in response to a question that asks you to state, explain, and support your opinion on an issue. Typically, an effective essay will contain a minimum of 300 words.\nYour response will be scored on\n. whether your opinion is supported with reasons and/or examples,\n. grammar,\n. vocabulary,\n. and organization.\nYou will have 30 minutes to plan, write, and revise your essay.\nDirections: Read the question below. You have 30 minutes to plan, write, and revise your essay. Typically, an effective response will contain a minimum of 300 words.\nQuestion 8\nSome people use public transportation (buses and subways) to get around a\ncity. Others use private cars. Which do you prefer? Support your answer with specific\nreasons and examples.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết bài luận tối thiểu 300 từ",
+            "max_score": 5
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 896,
+        "output_tokens": 287,
+        "total_tokens": 1183
+    }
+}

@@ -1,0 +1,188 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "BÀI 1",
+            "prompt": "BÀI 1",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 1",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 0,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 2",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 1,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 3",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 2,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 4",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 3,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 5",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 4,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "section",
+            "title": "ACTUAL TEST 1",
+            "prompt": "ACTUAL TEST 1",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 1 · Tranh 1",
+            "prompt": "",
+            "keywords": "review / colleague",
+            "image_index": 5,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 1 · Tranh 2",
+            "prompt": "",
+            "keywords": "Hold / write",
+            "image_index": 6,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 1 · Tranh 3",
+            "prompt": "",
+            "keywords": "ATM / money",
+            "image_index": 7,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 1 · Tranh 4",
+            "prompt": "",
+            "keywords": "Arm / apart",
+            "image_index": 8,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 1 · Tranh 5",
+            "prompt": "",
+            "keywords": "Fall / block",
+            "image_index": 9,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "section",
+            "title": "ACTUAL TEST 2",
+            "prompt": "ACTUAL TEST 2",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 2 · Tranh 1",
+            "prompt": "",
+            "keywords": "Man / bicycle",
+            "image_index": 10,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 2 · Tranh 2",
+            "prompt": "",
+            "keywords": "Food / very",
+            "image_index": 11,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 2 · Tranh 3",
+            "prompt": "",
+            "keywords": "Ticket / so",
+            "image_index": 12,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 2 · Tranh 4",
+            "prompt": "",
+            "keywords": "While / lunch",
+            "image_index": 13,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "ACTUAL TEST 2 · Tranh 5",
+            "prompt": "",
+            "keywords": "When / arrive",
+            "image_index": 14,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        }
+    ],
+    "images": [
+        "https://docs.google.com/docs-images-rt/AIpPl2BmOnQFFTBGu19Zgm1oc5Km7yCdDw0okaCdJabf_OhOTBaCv3-gmXtrD2nSjSzGswT23QEarXzLGsbsplOmc5nkAC8GSao860lgKAkByEKhl6aEaihncbZNQurIZ6k_aDGJppdbRAWB9CTAFLOk6fo7qiVpmoH_0Q=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2C48Kpfk7XZwNX54gNlluWCLagFmP0kmYbZtCmKwaBAJctSNTTGgRVsL02IrGdMLXjZVmJ1sFXHqtfSU8l7ivJsYukQVK1pNiKZDkrd4Ab4Hwg5aFS2wvn5sniOVwSmpDNeAdqEjaoxNlD6x8PJ0GoyimJLSVQ=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2BTuGCmxh62M9hidUSeJCnEqWL0aqmC5ahWUYKeWv_-2z0NEgP8ZcsCbv7r0MEVbC38CfuHj6X8VBShRfznXQuhU1oisIUDIvLRS71kMB_anTsydd2O83oSE9D51nNrJEpPo_31x6Ej6iusLKXRYeEcgsWT_28bLw=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2D12jMj-DY8cSfuEt2SgImCkiS3f_T0RHgFyWNSnHiHvq9Bc_jFIXe0BiSlkB47drtol6oOLQmlb168wMZ51xUpP0JV0TysWQCIfkjeeoO9yF_yUZlwCia5qoORNixCNcs_LSFSub302aKCA0HmIHTCRPwii8c=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2Dhe-hqTW55X3jhIbz0Biv34MOZjiILVaq8IYVompODG95li6I62GzaHbp3BN8l1EK4YpfDxl3f_wPfV8BaVHlNm-MJNLMEX_IKEOijakfCfDZNHaue3km-NaTWLDAPf6STYlLV7N3su54bejlbydBoaK8ILQ1t6w=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2CTwRJ5_TZAZKHj4Fmf8fArKV8VNkbCWRJS9XLrvHE_fnjC87M4dOeSllZIANr-PStNlX787mSv7-711ScVGs9aWurzHDykieNE0N3z76O94rfzS0d6BoTjw8Zc5gfhfhNvUhaX3HcxHEYBLQ4-UPUHDi_rbGjF2g=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2AUfTdLVy0IlArfupXYhSzEselNekQILm2_xry2NnBdq4JySiO-ZRly7oLN2_hv3S6oUjCweeyCEeDi9mNckKUu3Il3jJ1elCqpZVoz63X2GrYkiz3vdP7UGRIAL-L-qeh0NFbznxfpRSyNRoLTeXIvcHgYAukNPg=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2Ch4QoiV0D-DG51UqMWFDfuCEWwaL_J8GB3Eg-fFmN8cuDh_yOJa4YAqIDmcfcdfVq6S6cqHweNTJc8yfbqfgxO6OFEoK5v2n-rsUBn5DXZUrdIDoujBMD6OFcjeCmL7--2YQH7LMKIb9HYC4aag0WI3ZqOD6pyjQ=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2CQfc0aAAUxI1ANhHI8eSrtPYNBQR3s5iayl0HuaJ2qCdAZM04uhEw_IZ1IfC5fEJ_ocP0oTkj1w7guC1zb24gQe_mMBNAEkpfQc3rYOPt2y1MRsQS0g2VYGmRN6sFvEHCVHoaxBzElDiSLM8VvEcSfOG3pkVY=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2AY6jwX9CAu4EqNmeBUGSzRyAErulTz6c2XiOauYQ2RTuw6qxJMrBt9y27B2-JhsQYgH_ckncboX107JtEcinILXAngAzXzz8WohlxB35hmTJWIDVh25PjXjwYFK7eZoecE1WyFHNGmRbe_0nAHo4F-OZIl1RXgWw=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2C6I752MtxMl6YpGIUDvsMH7UHIVvmA2v-LXTAWyUwpcxsafIAx93egqWeV11wGvfqQ_t3nYE1Nox3usYScEVoLyoRNjVMzzZvcEMMjE1l6CKlxPHFrBqriZ5be0I_YH5wpPnUnEHUbAcQh6azFoQjkaZ9_5hw=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2Dqzg0OY-6uuiB79LMm3Def7vgcXNq_47jvP204rJZGiqQZfcSROxisgpcsiSz36VeI_aLr_BpzcCMzn0Cm9zAJxo-YmYabKGHz9Eyq8RmqmaKlHOOXuUqa3PLa2UUgczW-dYBNy-EHY7ZYE0AVbVYsXgL2uTiwZQ=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2BTjOVgiRQwg0s7XktiALRi8qFfDX74I7Mr1tu24U6wf-Nd1HU2NrbJLyiLP9cLq1_8bllP-8qshArKjsVyhRQGl05X1x--B30Scq8igsmGYnQufhqbROJDh1LNOAF2v1logdjHBwmhKtKwyC3r-1t3cXHjiPsFGQ=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2DFTrKlIF_j8tn5LVAQud5ugG6n89Zq4Yq-F8HR5XKiGM88IHZBAGD7WhHX0y1WXFUOC4F62wk9S3kq-3NlYpmNlfK4M-aPi6KVrnDknMivLA3naV8Z0jEEF0tD9EfpF2MJ--4sWb9R74YMO9XoGu7yxUm1d00=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2AmWouwq4yuCt-hrzROf6Iu4BKLMkEQNufz6mgms-jEKBefX3shrgO_lbSlhW4-iTtTq9l3aPIFNvEcKGS7NOTz_22Uu1lM3Cp3uENzglPBIZE5F4-rdNOvQNc8SuH7Frs7rNWMKghyaKDXvbsSJke2GdB79dVd-w=s800"
+    ],
+    "usage": {
+        "input_tokens": 1043,
+        "output_tokens": 1397,
+        "total_tokens": 2440
+    }
+}

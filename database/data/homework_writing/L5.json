@@ -1,0 +1,46 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "HOMEWORK 5 WRITING (3 emails)",
+            "prompt": "HOMEWORK 5 WRITING (3 emails)",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "email",
+            "title": "Email 1",
+            "prompt": "Email 1: Read the email below:\nFrom: Vishal Shah\nTo: Finance Office\nSubject: Travel reimbursement\nSent:. December 10, 2:11 PM\nHello,\nI know that I can be reimbursed for certain business trip costs but not others. I kept records of everything I spent while on business for our company in Tokyo. Could you give me the details on the company policy for getting refunds for the money I spent?\nThank you,\nVishal\nDirections: Respond to the email as if you work in the finance office. In your email, give at least TWO details and make ONE request.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "Email 2",
+            "prompt": "Email 2: Read the email below:\nFrom: Mark John, Sales Director, Beautiful Wear\nTo: Mailing list\nSubject: New product\nSent: March 7, 11:03 A.M\nWe are currently doing market research to understand more about individuals’ shopping behavior. You can fill out our online survey at the link, which is attached with the email then receive a 10% discount coupon on your next purchase. However, if you are limited in time, please email us with any information you think might be helpful, and the coupon will be sent soon!\nSincerely,\nMark John\nDirections: Response as you are a customer. In your email to the brand, you should include at least THREE information.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "Email 3",
+            "prompt": "Email 3: Read the email below:\nFrom: Chloe Nguyen\nTo: City Concert Hall\nSubject: BlackP concert\nSent: January 8, 3:12 P.M\nHello,\nI heard that the BlackP is going to perform at the City Concert Hall next week. Could you please email me back with more information about this concert?\nThanks,\nChloe Nguyen\nDirections: Respond to this email as if you work for the City Concert Hall. In your email, provide THREE pieces of information about the upcoming concert.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 1108,
+        "output_tokens": 705,
+        "total_tokens": 1813
+    }
+}

@@ -149,7 +149,9 @@ class CurriculumController extends Controller
     {
         $lessonId = (int) $lessonId;
         $lesson = u::first("SELECT * FROM hw_lessons WHERE id = $lessonId");
-        $questions = u::query("SELECT * FROM hw_questions WHERE lesson_id = $lessonId ORDER BY part_no, question_no, id");
+        $questions = app(\App\Services\Homework\MediaStorageService::class)->decorateQuestions(
+            u::query("SELECT * FROM hw_questions WHERE lesson_id = $lessonId ORDER BY sort_order, part_no, question_no, id")
+        );
 
         return response()->json((object) ['status' => 1, 'data' => ['lesson' => $lesson, 'questions' => $questions]]);
     }
@@ -164,8 +166,10 @@ class CurriculumController extends Controller
 
         DB::transaction(function () use ($lessonId, $questions) {
             DB::delete("DELETE FROM hw_questions WHERE lesson_id = ?", [$lessonId]);
-            foreach ($questions as $q) {
-                u::insertSimpleRow($this->questionPayload($lessonId, (object) $q), 'hw_questions');
+            foreach (array_values($questions) as $i => $q) {
+                $row = $this->questionPayload($lessonId, (object) $q);
+                $row['sort_order'] = $i + 1;
+                u::insertSimpleRow($row, 'hw_questions');
             }
         });
 
@@ -203,6 +207,7 @@ class CurriculumController extends Controller
             'sample_answer' => $q->sample_answer ?? null,
             'video_offset' => isset($q->video_offset) && $q->video_offset !== '' ? (int) $q->video_offset : null,
             'max_score' => isset($q->max_score) ? (int) $q->max_score : 3,
+            'rubric_json' => json_encode(['title' => $q->title ?? null, 'hint' => $q->hint ?? null], JSON_UNESCAPED_UNICODE),
             'source' => $q->source ?? 'manual',
             'created_at' => $now,
             'updated_at' => $now,

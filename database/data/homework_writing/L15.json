@@ -1,0 +1,97 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "WRITING TEST 1",
+            "prompt": "WRITING TEST 1\nThis is the TOEIC Writing Test. This test includes eight questions that measure different aspects of your writing ability. The test lasts approximately one hour.\nQuestion | Task | Evaluation Criteria\n1 – 5 | Write a sentence based on a picture | . grammar\n. relevance of the sentence to the picture\n6 – 7 | Respond to a written request | . quality and variety of your\nsentences\n. vocabulary\n. organization\n8 | Write an opinion essay | . whether your opinion is supported with reasons and/or examples\n. grammar\n. vocabulary\n. organization\nFor each type of question, you will be given specific directions, including the time allowed for writing.\nQuestions 1 - 5: Write a sentence based on a picture\nDirections: In this part of the test, you will write ONE sentence that is based on a picture. With each picture, you will be given TWO words or phrases that you must use in your sentence. You can change the forms of the words and you can use the words in any order.\nYour sentence will be scored on\n. the appropriate use of grammar, and\n. the relevance of the sentence to the picture.\nIn this part, you can move to the next question by clicking on Next. If you want to return to a previous question, click on Back.\nYou will have eight minutes to complete this part of the test.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 1",
+            "prompt": "",
+            "keywords": "clean / floor",
+            "image_index": 0,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 2",
+            "prompt": "",
+            "keywords": "behind / desk",
+            "image_index": 1,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 3",
+            "prompt": "",
+            "keywords": "stand / and",
+            "image_index": 2,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 4",
+            "prompt": "",
+            "keywords": "read / as",
+            "image_index": 3,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 5",
+            "prompt": "",
+            "keywords": "after / pay",
+            "image_index": 4,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "email",
+            "title": "Email 1",
+            "prompt": "Directions: Read the e-mail.\nFrom: G. Modi\nTo: All employees\nSubject: Work schedule\nSent: 2:16 PM, August 3\nDear All,\nI am creating a work schedule for next month. In order to do this, I need information about your workload. Please tell me about the projects you are currently working on.\nThank you.\nRegards,\nGirisha Modi, Manager\nDirections: Respond to the e-mail. In your e-mail, give THREE pieces of information.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "Email 2",
+            "prompt": "Directions: Read the e-mail.\nFrom: Louisa Johnson, Restaurant Manager\nTo: All Restaurant Employees\nSubject: Ways to increase business\nSent: 9:20 AM, October 8\nDear All,\nAs you know, we are trying to increase business here at the restaurant. Please send me ideas for ways we can attract new customers. I would appreciate it if you could submit your suggestions by next week.\nThank you for your time. I look forward to your reply.\nBest regards,\nLouisa Johnson, Restaurant Manager\nDirections: Respond to the e-mail as if you work at the restaurant. In your e-mail, make THREE suggestions.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 4
+        },
+        {
+            "type": "essay",
+            "title": "Question 8",
+            "prompt": "Question 8: Write an opinion essay\nDirections: Read the question below. You have 30 minutes to plan, write, and revise your essay. Typically, an effective response will contain a minimum of 300 words.\nQuestion 8\nWhich ONE of the following contributes most to living a happy life? Use reasons and examples to support your choice.\n. Having a hobby\n. Doing volunteer work\n. Living near family members",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 5
+        }
+    ],
+    "images": [
+        "https://docs.google.com/docs-images-rt/AIpPl2BBP6xlarlORCNRc6ZB59Mue5aK7L53eqfE_hARZ9Ifnk6w_X8ysP0csjhH58IqmQzGkqRsYYlAQxmfFsDkA4J8-hVhm_DUSCa2FnNk1r1_b3PMX-HLt-GUGmTc_J9trZtT0D2C4BlvmfdXffFg=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2B0m8WdT6PgSWpgKt4YS9zSpN8rOiCm9zdT4yoeRi02MeCsMA5p-Xv7zpKad5X_SQO9Ve8Yj8rsCWjTWv2rtZ9p1mIMIa-Kjdxks3YiPKnreOE1lHm4eFLHCH_TCnJgviJ0_q3GtyQmBABPog=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2CblZ0prYAYrcKMu2HhQnT54n1DC_90Ec93hAqE0jxfX4vQOgLaZepaVSagQLI-kU8k0HqRI42FoZ_dQnHuFhSyD1H-V_M0p5NIcWJxCfNs0rcWZjnyCSDifYWiibKMCDzTq-puIfMFUPgxEA=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2BDttL0rFxYNA67mr8tpu6m1TStzhRgLaqdaENLWXhS48X2-ek3Z6y4lrpY0u2Z_8BMnOhMQFpWvPrXB4Vu_sM7m5E0m5bZbEbmjsYCINj-mTEuhCylm82zR398CPrGYiNXlMte0hu_eFAocOqs=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2BAljtrY88IXdMpj0FtfGCen-HRVRnoBwWXLwhhjLoT_oqust8eBE8Zho3YUInPeN0zJUZO0vgkBtvSe-C4Q95SdHQ-uKuQgluKarUHmRDRH0WiPxChqbbmlXc0OXABDSUrAAhgmGLVmlYabmDT=s800"
+    ],
+    "usage": {
+        "input_tokens": 1449,
+        "output_tokens": 1315,
+        "total_tokens": 2764
+    }
+}

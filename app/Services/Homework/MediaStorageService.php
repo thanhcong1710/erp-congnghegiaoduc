@@ -75,6 +75,31 @@ class MediaStorageService
         }
     }
 
+    /**
+     * URL xem ảnh đề: ảnh lưu trong public/static/... dùng link tĩnh, ảnh trên R2 dùng presigned URL
+     */
+    public function imageUrl(?string $key): ?string
+    {
+        if (!$key) {
+            return null;
+        }
+        return strpos($key, 'static/') === 0 ? '/' . $key : $this->presignDownload($key);
+    }
+
+    /**
+     * Gắn image_url + tách title/hint (rubric_json) cho danh sách câu hỏi
+     */
+    public function decorateQuestions(array $questions): array
+    {
+        foreach ($questions as $q) {
+            $q->image_url = $this->imageUrl($q->image_key ?? null);
+            $meta = json_decode($q->rubric_json ?? '', true) ?: [];
+            $q->title = $meta['title'] ?? null;
+            $q->hint = $meta['hint'] ?? null;
+        }
+        return $questions;
+    }
+
     public function delete(string $key): void
     {
         Storage::disk(config('homework.disk'))->delete($key);

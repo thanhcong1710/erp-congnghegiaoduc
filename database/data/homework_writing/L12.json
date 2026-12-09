@@ -1,0 +1,19 @@
+{
+    "items": [
+        {
+            "type": "essay",
+            "title": "Đề 1",
+            "prompt": "VIẾT BÀI ESSAY ĐẦY ĐỦ BẰNG TIẾNG ANH\nDirections: Read the question below. You need to plan, write, and revise your essay. Typically, an effective response will contain a minimum of 300 words.\nĐề bài: Taking charge of a team can be difficult. What qualities do you reckon a good boss should have? To support your response, include precise details and examples.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 5
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 792,
+        "output_tokens": 169,
+        "total_tokens": 961
+    }
+}

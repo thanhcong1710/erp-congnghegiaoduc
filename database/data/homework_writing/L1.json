@@ -1,0 +1,327 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "HW DAY 1",
+            "prompt": "HW DAY 1",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "section",
+            "title": "BÀI 1",
+            "prompt": "BÀI 1",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "section",
+            "title": "Tranh 1",
+            "prompt": "Tranh 1",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 1 - Câu 1",
+            "prompt": "",
+            "keywords": "talk / other",
+            "image_index": 0,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 1 - Câu 2",
+            "prompt": "",
+            "keywords": "stand / sidewalk",
+            "image_index": 0,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 1 - Câu 3",
+            "prompt": "",
+            "keywords": "office complex / have",
+            "image_index": 0,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "section",
+            "title": "Tranh 2",
+            "prompt": "Tranh 2",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 2 - Câu 1",
+            "prompt": "",
+            "keywords": "run / water",
+            "image_index": 1,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 2 - Câu 2",
+            "prompt": "",
+            "keywords": "next to / lamppost",
+            "image_index": 1,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 2 - Câu 3",
+            "prompt": "",
+            "keywords": "background / building",
+            "image_index": 1,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "section",
+            "title": "Tranh 3",
+            "prompt": "Tranh 3",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 3 - Câu 1",
+            "prompt": "",
+            "keywords": "Person / look",
+            "image_index": 2,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 3 - Câu 2",
+            "prompt": "",
+            "keywords": "Note / behind",
+            "image_index": 2,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 3 - Câu 3",
+            "prompt": "",
+            "keywords": "Hold / document",
+            "image_index": 2,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "section",
+            "title": "Tranh 4",
+            "prompt": "Tranh 4",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 4 - Câu 1",
+            "prompt": "",
+            "keywords": "Choose / woman",
+            "image_index": 3,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 4 - Câu 2",
+            "prompt": "",
+            "keywords": "Glass / look",
+            "image_index": 3,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "section",
+            "title": "BÀI 2",
+            "prompt": "BÀI 2",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 1",
+            "prompt": "TRANH 1: Woman/teach",
+            "keywords": "Woman / teach",
+            "image_index": 4,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 2",
+            "prompt": "TRANH 2: Woman/in",
+            "keywords": "Woman / in",
+            "image_index": 5,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 3",
+            "prompt": "TRANH 3: Car/park",
+            "keywords": "Car / park",
+            "image_index": 6,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 4",
+            "prompt": "TRANH 4: Woman/talk",
+            "keywords": "Woman / talk",
+            "image_index": 7,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 5",
+            "prompt": "TRANH 5: Fishing/on",
+            "keywords": "Fishing / on",
+            "image_index": 8,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 6",
+            "prompt": "TRANH 6: Talk/report",
+            "keywords": "Talk / report",
+            "image_index": 9,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 7",
+            "prompt": "TRANH 7: concentrate/open space",
+            "keywords": "concentrate / open space",
+            "image_index": 10,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 8",
+            "prompt": "TRANH 8: Walk/wind",
+            "keywords": "Walk / wind",
+            "image_index": 11,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 9",
+            "prompt": "TRANH 9: contact/exchange",
+            "keywords": "contact / exchange",
+            "image_index": 12,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 10",
+            "prompt": "TRANH 10: Informal/discuss",
+            "keywords": "Informal / discuss",
+            "image_index": 13,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 11",
+            "prompt": "TRANH 11: contract/pen",
+            "keywords": "contract / pen",
+            "image_index": 14,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 12",
+            "prompt": "TRANH 12: Worker/scissor",
+            "keywords": "Worker / scissor",
+            "image_index": 15,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 13",
+            "prompt": "TRANH 13: Call/meeting room",
+            "keywords": "Call / meeting room",
+            "image_index": 16,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 14",
+            "prompt": "TRANH 14: interview/concentrate",
+            "keywords": "interview / concentrate",
+            "image_index": 17,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 2 · Tranh 15",
+            "prompt": "TRANH 15: Team/project",
+            "keywords": "Team / project",
+            "image_index": 18,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        }
+    ],
+    "images": [
+        "https://docs.google.com/docs-images-rt/AIpPl2A7PTk2c_gI5WunQLnCZj_kS_tQVGfZMEAZO1rV6wl2qpNtXDVS8bx0giOuEsj9A69mLn4I_Ga3ANEbZJIq4vqo-FwQS6m9tiFsHmQbWlQcT7U4qmhOdEoDJjk5J55qutxQMTOHP_eWUBg0338KWvrE4wYLIfp1Uw=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2B07tN8KDLRjCF_YBjwiyFMofoA8BkRmla1ErmZ13N24iZDyBc-a-9IYQsdk5heCJPAZ8k8ThHQbRpfx3aCEHUNOS_-YjI6A1FOdnjae8t4IgVLgmi_QLCAp0NUmPMoocFr4t-0EoS9qgpu_v5xqL2OANqSxpmafw=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2AIMxZQrH62j7o00jIMmmdwtSZVli3DuUkP0Nj4vSdc8l4WC-TEVGMAVWVvfWQQjefFKdtfvwkqn-GnXdEkGCGke5Z4qldo1yI_CV58a-S33BQOZi1l6lQS0rikextgxa9YMy1mc95aQbjBPVvrbGXm5Hc_M0i9pw=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2A2m3_3QyrRaTT36zRUZ3KAOcpewfLX9ceQ_s_dfRe7pbwg5LhcX0uOFV0tydMzY8-mL9KPa1refQDhXrjWgJCkUt7nFXxpy7K_1ji13KBNzHdHBgjGOoQP07gkP02VdJKnTUNJ2I26IBLu9yNbdHhwGsDDQFM=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2DbqyMmeH9LQiZit5VGGHGDZhDK8l424yoEE8R2uzH5oGhN6-O1ydFHiFGcpnVIl460hIATdzvSyq0bf0noafolgXefTb4jfjjce8HbR1Q0GqopuAniOTaiWgOQgmx4bYOLqtlkzS1Fl7PXpFlMZZbXvXoPlo2uMA=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2Bk_ixfX9FDtb6UZ-K-8obnPyo5yiefsBnEz9KhvZSd8Jut7293hlcLxou9kq996Esod_RWHZWpzByStBxMPKOa9LLVouCmUJaz7DX8VfTLXqZQcFyhu5ehLNAU8AuKEcXo3AWSvoE2HVsaSL3L618VqRl_SFXGMg=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2ARgabCjqzgrAtz8vx6z4syFkXUuwEuoPE8cDX4ssVFJmHQrEmtrlDWipEmzmc2hCsF3F9Ypsz31LGTB2HCsSNGTE4shv1uuvZZppx4XKV_SESBSGvO6T4nxmXkk70RtuuziJAJpN9V2-MY3y6sOOpPlHrXBNM7_g=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2CLJYx4_gK2azAm7ibEpNagNARauvjIHHOZUlfZXQK-FCgJ6yn4NkMeuw8x7TI1bgH9X61QdxtMjRnr5Gn4duFAOLnBb9tfhBe2D2jmyYkiSyrx6rutDakud6UT-hcH-TntDw5xDs4C0ObtEpYX4JD_XO5Z4AiT6g=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2AR9oBNNqhbNSClFyJ4Hz3muP9YNU8f38rreyH_sFiFfrIVsfBicQAREIdYjEEmBlTqqvWEofhhLPE7r2VBHgk9k_DdcNzip5_M8TQeLdw-6xFZfpLOPXPrsjkxyCwzXZQ5QzuS8RWdk5G1rncj7IzAXNMGJw5fxA=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2DIsqWG-Ize8PbgGvzvap6-4L1GmXtd4TGvS4XKQekAEAT4N0Tcln-jJOnZJJH2IKg9wEwOsg3UEO_VSSFnVv1vrwysK75x0KEjWvtaRi87gagUuqGlljrvhbzBz3vZUD0uJVD9LH_yL7T-XcBKSxQq-DcPdkc=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2BxCn5ebWG94xeWVpiXHYGvv-YVDoRMX-D6KRkVZobx_Na9JxJ_RpUSvfXHixOr_scXIVRxW4aCUKxOIxFaIxRrMVFjEr2EKKFmKDFpHBgyz-shkrsHMDyYKesWB3OqDdon8hlfV1jmCkoyqfemGlRfi5L4WeTOMQ=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2CZrOkTe__gIl_i-F0mpaQdKKJWWX4MRmB7EjHkD2qJB10PnHrVSbFJKmR-i5PMOqVuBK-jjNDzhH_tzm4i2MAhOUAHRrRRgqDwVgW8OpRGoyCFeQash5hPDvsyhX66zS31Gv3XFNafHTu--PdSJnUcU7cuD9LE6A=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2BVrvMMB_QnO1VkdUIrq7nIDEGGCQWFpjEOj751nfzZHhtUIsdOlKBkVv9eK1NIvkG3qmpXw2EtHF00wbOjBVwERJFMoMbzOIeau6NdcLJDN_35WJKVExu9E_Mis7pJlxF_8zqRe4AWz9oMRGJipeI70cQrJmkbRg=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2DZ7oBnXchcuHEUI2Hm6GeJfoViF2PHHTfGu5kukaov9FbY4eUCcyG3qUo95EFyJEsgIfZ62ZK2q8mEuz2I9g7eHFJXwxzJXaHkBLmMkMlVS5mOG6pJEoH0Ur4Gs6ap1XWTXNE8v1jTDP_jGIZlR_3jHu-eMT_kUg=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2DhairUt3qK_LknaZ-ogX90Aq1hgJ8l09ivSHOaL87Ir0AB7IdmMQXJ7Dp9UV6ozMXoSIHCMQUXas3-kTfrAaeYnZYsogUu-8qeM2kb0DpEr39ws7JlYy7eVdiPwxK3OG9pDx8IxK3Gw-tbDTwFmDw3mReI_0-tWA=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2BbLLqRdblZS3fyfsAVxHBxe0zwdF0knJx5SJvF75dChQQovfZPNwCD6nRUy0v_a7CiTir9FtxFryHV8dKRqyAePRXLvEkGzyvhzHFIF0JRl-Sbh4G60SFSHj40TVvDrUY4jR_6LNLYIIZssZVoBaneBKoZaJA=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2D2hHswsP8UTrUyLXaIZQXpZOBHbd5C_s5Gz1IamZw2fbU13tZh_GnFAgeKTFjSYgRgOTWYjVZbXGSvt3RNjQgUXZdO98_J9xQCh2zIAamO7o0VNxXc0EGOfPUACFHwN2g74-Vn8JpOPn3yHv0iKjdO76iEB7cw7Q=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2ATdRKKdXmb-pQZLDGT2boMpT3r5upFAKkrKOsvxsllfD8LlzM-ONC95UYz-qpKel-swKhgSZbTssxLF2r4dowZR8aNmbPBJxNXmTk2J81NgnHJBg7bGZ3r1M-cI14TLpYr0_9sHLSG7oTzKhO0a1mmXG4OxjYI2A=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2D2lNbILEq8Vu7HVN8stwgQQep-juiOICmjkC1pQkmZQ9jXI6stNF6v-kZjnVQK89pPfzj89wPPPS7bpD9jrBdnnfLg0rKdxM2nl3LxYoZQfcn66JMTtBmvklC4PtsBM_JTOTXd746VcJXQdFmlt2QBZJnt9gKRBw=s800"
+    ],
+    "usage": {
+        "input_tokens": 1370,
+        "output_tokens": 2735,
+        "total_tokens": 4105
+    }
+}

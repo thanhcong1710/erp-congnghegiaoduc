@@ -1,0 +1,115 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "HOMEWORK WRITING 8",
+            "prompt": "HOMEWORK WRITING 8",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 1",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 0,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 2",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 1,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 3",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 2,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 4",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 3,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "picture",
+            "title": "Bài 1 · Tranh 5",
+            "prompt": "",
+            "keywords": "",
+            "image_index": 4,
+            "answer_hint": "Viết 1 câu",
+            "max_score": 3
+        },
+        {
+            "type": "email",
+            "title": "QUESTION 6",
+            "prompt": "From: JRichards@timutelectronics.com\nTo: GPeters@timutelectronics.com\nSubject: Exit interview\nSent: June 12, 7:59 A.M.\nDear Ms. Peters,\nSince you'll soon be leaving our company for another job, I'd like to meet with you for a brief discussion. To prepare for that meeting, could you send me an e-mail about your experience working here and how the company can improve?\nThanks,\nJessica Richards Human Resources Manager\nDirections: Respond to the e-mail. In your e-mail, give ONE piece of information and make TWO suggestions.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "QUESTION 7",
+            "prompt": "From: Robert Bremen\nTo: Glenn Cameras Customer Service\nSubject: Product return\nSent: February 9, 10:51 A.M.\nI recently purchased a battery for my camera from your Web site. The online description said that the battery would be compatible with my camera, but it’s the wrong size. What do I need to do to return this battery and get the right one for my camera?\nThanks,\nRobert Bremen\nDirections: Respond to the e-mail as if you are a customer service representative. In your e-mail, give TWO pieces of information and ask ONE question.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 4
+        },
+        {
+            "type": "essay",
+            "title": "QUESTION 8",
+            "prompt": "QUESTION 8: Viết mở bài cho các đề sau\nĐề 1: Some people believe that social media has improved communication and relationships between people. Others think that social media has created more problems than it has solved. What is your opinion on this? Use specific reasons and examples to support your answer.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết mở bài",
+            "max_score": 5
+        },
+        {
+            "type": "essay",
+            "title": "Đề 2",
+            "prompt": "Đề 2: Do you agree or disagree with this statement: “Achieving work-life balance in today's professional environment is important.”? Provide examples and reasons to support your viewpoint.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết mở bài",
+            "max_score": 5
+        },
+        {
+            "type": "essay",
+            "title": "Đề 3",
+            "prompt": "Đề 3: Some people like to work alone and some like to work with the team. What kind of working style do you prefer? Provide examples and reasons to support your preference.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết mở bài",
+            "max_score": 5
+        }
+    ],
+    "images": [
+        "https://docs.google.com/docs-images-rt/AIpPl2CSrfMDq0s3LoPQ8cRJ0wG-m2HYPDP6N-obGwljy3ULRvBwWmztHpzbZZNrPvJ18jcxF3rD9OGJtp_FxRLm5YxGnwSo4JI9CgG1zeRGoBGCCWgFpX5aF9rx7k5T8ZdFmMyWh-Xyv_23RSu2U-D8ZCOq8M6bNCRSbA=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2DfWmlv1Y6EEfovGSVPhRg5Ju8HFmYZ8EniWTV8F4mCFy_VRKYQSPH1HN3ypPld7U_HtJUKuHk8Vj4H_D58Oguu0g1YhE3kWzSwZPEC3aMt88bs5zYc-ZGKdrQYp7_B-zf4YtxzHc760tGNiRVmGY5eWLUVkjPz-A=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2DOmRIKakfaXdFTIJcauBDrTOAEBcEGs6Pd-xiV_f5DfNTgBILhIM-UgMeZuTPAPskiJgs7vjkeYhnPpvD24EB-8okVyJiHWf4kxGgo37ExV9H0ny3vckVRkZQzFeK7RqEhlN5PHkxLA6VUP6LP1l3DZce9_M4U0Q=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2Cxdi5RwtAS2PvjRTj-gaPZOYzCUGfanlzxILtRuNJcGJyiX4YoC5rrktN0Ep2sab_EJQM9Ye0gLl3NrzQcMpS4IEj5FhK-DTF9EkUhiRqRcH7zCL_LRdF4FMbP57MMDIZOS9SPnv6c2qSmzZYztoB5nTxSNZ8=s800",
+        "https://docs.google.com/docs-images-rt/AIpPl2ANZNMNPH5WyNjtmR7CJt7cOFr8om-hkeFaGQsMi1fKoWpsb81o-y6RNu6YtsYbG8ICXUwPaeyJCx2tVobb-DId-f80KaTKUgeyUxpFBkAVcuN9_DG56VMDZnQ2lWQqTosMqKsVdbejrynVRBwzVPfpdjn3s4rF1g=s800"
+    ],
+    "usage": {
+        "input_tokens": 1157,
+        "output_tokens": 1199,
+        "total_tokens": 2356
+    }
+}

@@ -117,7 +117,7 @@
               <span v-if="l.final_total_score" class="score">⭐ {{ l.final_total_score }} điểm</span>
             </div>
             <div class="fb-text">{{ l.teacher_comment }}</div>
-            <div v-for="a in l.answers.filter(x => x.teacher_comment)" :key="a.question_id" class="fb-item">
+            <div v-for="a in (answerable(l).length && !isSpeaking ? [] : l.answers.filter(x => x.teacher_comment))" :key="a.question_id" class="fb-item">
               <b>Câu {{ questionNo(l, a.question_id) }}</b>
               <span v-if="a.teacher_score !== null" class="fb-score">{{ a.teacher_score }} điểm</span>
               <div>{{ a.teacher_comment }}</div>
@@ -155,19 +155,22 @@
 
           <!-- WRITING -->
           <template v-else>
-            <a v-if="l.material_url" :href="l.material_url" target="_blank" class="btn btn-outline mb-3">📄 Xem đề bài Buổi {{ l.lesson_no }}</a>
-            <template v-if="l.questions.length">
-              <div v-for="q in l.questions" :key="q.id" class="question">
-                <div class="q-head">Câu {{ q.question_no }} <span v-if="q.keywords" class="kw">🔑 {{ q.keywords }}</span></div>
-                <div class="q-prompt">{{ q.prompt_text }}</div>
-                <textarea v-model="drafts[l.assignment_id].answers[q.id]" rows="5" :disabled="l.status === 'reviewed'" placeholder="Bài làm của em..."></textarea>
-              </div>
+            <template v-if="answerable(l).length">
+              <writing-exercise :questions="l.questions" :answers="drafts[l.assignment_id].answers"
+                :feedback="feedbackMap(l)" :disabled="l.status === 'reviewed'" />
+              <a v-if="l.material_url" :href="l.material_url" target="_blank" class="link-origin">📎 Xem file đề gốc</a>
             </template>
-            <textarea v-else v-model="drafts[l.assignment_id].text" rows="12" :disabled="l.status === 'reviewed'"
-              placeholder="✍️ Gõ bài làm của em vào đây (ghi rõ Email 1, Email 2...)"></textarea>
-            <button v-if="l.status !== 'reviewed'" class="btn btn-primary" :disabled="saving" @click="submitWriting(l)">
-              {{ saving ? '⏳ Đang nộp...' : (l.submitted_at ? '🔄 Nộp lại bài' : '🚀 Nộp bài') }}
-            </button>
+            <template v-else>
+              <a v-if="l.material_url" :href="l.material_url" target="_blank" class="btn btn-outline mb-3">📄 Xem đề bài Buổi {{ l.lesson_no }}</a>
+              <textarea v-model="drafts[l.assignment_id].text" rows="12" :disabled="l.status === 'reviewed'"
+                placeholder="✍️ Gõ bài làm của em vào đây (ghi rõ Email 1, Email 2...)"></textarea>
+            </template>
+            <div v-if="l.status !== 'reviewed'" class="submit-bar">
+              <span v-if="answerable(l).length" class="answered">✏️ Đã làm <b>{{ answeredCount(l) }}/{{ answerable(l).length }}</b> câu <i v-if="draftSavedAt[l.assignment_id]">· đã lưu nháp</i></span>
+              <button class="btn btn-primary" :disabled="saving" @click="submitWriting(l)">
+                {{ saving ? '⏳ Đang nộp...' : (l.submitted_at ? '🔄 Nộp lại bài' : '🚀 Nộp bài') }}
+              </button>
+            </div>
           </template>
 
           <p v-if="l.submitted_at" class="submitted-at">✅ Em đã nộp lúc {{ fmtDateTime(l.submitted_at) }}<template v-if="l.status !== 'reviewed'"> · có thể nộp lại trước khi giáo viên chấm</template></p>
@@ -184,11 +187,14 @@
 <script>
 import axios from 'axios'
 import logo from '@assets/images/logo/logo.png'
+import WritingExercise from './WritingExercise.vue'
 
 export default {
+  components: { WritingExercise },
   data() {
     return {
       logo,
+      draftSavedAt: {},
       data: null,
       error: '',
       expanded: null,
@@ -230,6 +236,16 @@ export default {
       return this.parseGuide(this.data ? this.data.curriculum.instruction : '')
     }
   },
+  watch: {
+    // Tự lưu nháp vào trình duyệt (chờ 800ms sau lần gõ cuối)
+    drafts: {
+      deep: true,
+      handler() {
+        clearTimeout(this._draftTimer)
+        this._draftTimer = setTimeout(this.saveLocalDrafts, 800)
+      }
+    }
+  },
   created() {
     document.title = 'Bài tập về nhà – CHAM TOEIC'
     this.load(true)
@@ -259,13 +275,53 @@ export default {
       const drafts = {}
       this.data.lessons.forEach(l => {
         const answers = {}
-        l.questions.forEach(q => {
+        this.answerable(l).forEach(q => {
           const a = l.answers.find(x => x.question_id == q.id)
           answers[q.id] = a ? a.answer_text : ''
         })
-        drafts[l.assignment_id] = { text: l.text_content || '', answers }
+        const draft = { text: l.text_content || '', answers }
+        // Bài chưa chấm: ưu tiên bản nháp đang gõ dở trên máy
+        const local = l.status !== 'reviewed' ? this.readLocalDraft(l.assignment_id) : null
+        if (local) {
+          draft.text = local.text || draft.text
+          Object.keys(answers).forEach(qid => { if (local.answers && local.answers[qid]) answers[qid] = local.answers[qid] })
+        }
+        drafts[l.assignment_id] = draft
       })
       this.drafts = drafts
+    },
+    answerable(l) {
+      return l.questions.filter(q => q.question_type !== 'section')
+    },
+    answeredCount(l) {
+      const answers = this.drafts[l.assignment_id] ? this.drafts[l.assignment_id].answers : {}
+      return this.answerable(l).filter(q => (answers[q.id] || '').trim()).length
+    },
+    feedbackMap(l) {
+      const map = {}
+      if (l.status === 'reviewed') l.answers.forEach(a => { map[a.question_id] = a })
+      return map
+    },
+    draftKey(assignmentId) {
+      return `hw_draft_${this.token}_${assignmentId}`
+    },
+    readLocalDraft(assignmentId) {
+      try { return JSON.parse(localStorage.getItem(this.draftKey(assignmentId)) || 'null') } catch (e) { return null }
+    },
+    saveLocalDrafts() {
+      if (!this.data) return
+      const saved = {}
+      this.data.lessons.forEach(l => {
+        if (!l.is_open || l.status === 'reviewed' || !this.drafts[l.assignment_id]) return
+        try {
+          localStorage.setItem(this.draftKey(l.assignment_id), JSON.stringify(this.drafts[l.assignment_id]))
+          saved[l.assignment_id] = Date.now()
+        } catch (e) { /* trình duyệt chặn lưu trữ */ }
+      })
+      this.draftSavedAt = saved
+    },
+    clearLocalDraft(assignmentId) {
+      try { localStorage.removeItem(this.draftKey(assignmentId)) } catch (e) { /* bỏ qua */ }
     },
     toggle(l) {
       if (!l.is_open) return this.showToast(`🔒 Buổi ${l.lesson_no} mở vào ngày ${this.fmtDate(l.open_at)}`, 'info')
@@ -300,11 +356,17 @@ export default {
     submitWriting(l) {
       const d = this.drafts[l.assignment_id]
       const answers = Object.keys(d.answers).map(qid => ({ question_id: qid, answer_text: d.answers[qid] }))
+      const total = this.answerable(l).length
+      const done = this.answeredCount(l)
+      if (total && done < total && !window.confirm(`Em mới làm ${done}/${total} câu. Vẫn nộp bài?`)) return
       this.saving = true
       axios.post(this.api('/submit-writing'), { assignment_id: l.assignment_id, text_content: d.text, answers }).then(res => {
         this.saving = false
         this.showToast(res.data.status == 1 ? '🎉 ' + res.data.message : res.data.message, res.data.status == 1 ? 'success' : 'error')
-        if (res.data.status == 1) this.load(false)
+        if (res.data.status == 1) {
+          this.clearLocalDraft(l.assignment_id)
+          this.load(false)
+        }
       }).catch(() => { this.saving = false; this.showToast('Nộp bài thất bại, em thử lại nhé', 'error') })
     },
     async uploadMedia(l, event) {
@@ -514,10 +576,17 @@ export default {
 .q-head { font-weight: 700; color: var(--brand); font-size: 15px; }
 .kw { background: #fff2e3; color: #c56a12; border-radius: 8px; padding: 2px 8px; font-size: 13px; margin-left: 6px; }
 .q-prompt { white-space: pre-wrap; font-size: 14px; color: #555; margin: 6px 0; }
-textarea { width: 100%; border: 1.5px solid #e0e0e8; border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.65; font-family: inherit; resize: vertical; background: #fff; }
+textarea { box-sizing: border-box; width: 100%; border: 1.5px solid #e0e0e8; border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.65; font-family: inherit; resize: vertical; background: #fff; }
 textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(179, 0, 0, .08); }
 textarea:disabled { background: #fafafc; }
 .submitted-at { font-size: 14px; color: #17804a; margin-top: 10px; }
+.link-origin { display: inline-block; font-size: 13px; color: #8a8aa0; margin-top: 4px; }
+/* Thanh nộp bài dính đáy màn hình khi đang làm */
+.submit-bar { position: sticky; bottom: 0; z-index: 5; background: rgba(255, 255, 255, .96); backdrop-filter: blur(4px); margin: 14px -16px -18px; padding: 10px 16px 14px; border-top: 1px solid #f0f0f4; }
+.submit-bar .btn-primary { margin-top: 6px; }
+.answered { font-size: 14px; color: #55556a; }
+.answered b { color: #b30000; }
+.answered i { color: #22a55b; font-style: normal; font-size: 13px; }
 
 .hw-footer { text-align: center; font-size: 13px; color: #9a9ab0; padding: 16px 0 30px; line-height: 1.6; }
 .hw-error, .hw-loading { text-align: center; padding: 80px 20px; color: var(--muted); }

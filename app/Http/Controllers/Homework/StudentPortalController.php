@@ -77,10 +77,10 @@ class StudentPortalController extends Controller
             return $this->fail('Bài đã được giáo viên chấm, không thể nộp lại');
         }
 
-        DB::transaction(function () use ($sub, $answers, $text) {
+        DB::transaction(function () use ($sub, $answers, $text, $assignment) {
             u::updateSimpleRow(['text_content' => $text ?: null, 'status' => 'submitted',
                 'submitted_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')], ['id' => $sub->id], 'hw_submissions');
-            $this->replaceAnswers($sub->id, $answers);
+            $this->replaceAnswers($sub->id, (int) $assignment->lesson_id, $answers);
         });
         return response()->json((object) ['status' => 1, 'message' => 'Nộp bài thành công!']);
     }
@@ -157,8 +157,9 @@ class StudentPortalController extends Controller
         foreach ($lessons as $l) {
             $l->is_open = !$l->open_at || strtotime($l->open_at) <= time();
             $l->questions = $l->is_open
-                ? u::query("SELECT id, part_no, question_no, prompt_text, keywords, image_key, max_score
-                    FROM hw_questions WHERE lesson_id = {$l->lesson_id} ORDER BY part_no, question_no, id")
+                ? $storage->decorateQuestions(u::query("SELECT id, sort_order, part_no, question_no, question_type,
+                        prompt_text, keywords, image_key, max_score, rubric_json
+                    FROM hw_questions WHERE lesson_id = {$l->lesson_id} ORDER BY sort_order, part_no, question_no, id"))
                 : [];
             $l->answers = $l->submission_id ? $this->answersForStudent($l) : [];
             $l->media_url = $l->media_key ? $storage->presignDownload($l->media_key) : null;
@@ -177,13 +178,15 @@ class StudentPortalController extends Controller
         return u::query("SELECT $cols FROM hw_answers WHERE submission_id = {$lesson->submission_id} ORDER BY part_no, question_no, id");
     }
 
-    private function replaceAnswers(int $submissionId, array $answers): void
+    private function replaceAnswers(int $submissionId, int $lessonId, array $answers): void
     {
         DB::delete("DELETE FROM hw_answers WHERE submission_id = ?", [$submissionId]);
         $now = date('Y-m-d H:i:s');
         foreach ($answers as $a) {
             $a = (object) $a;
-            $question = !empty($a->question_id) ? u::first("SELECT id, part_no, question_no FROM hw_questions WHERE id = " . (int) $a->question_id) : null;
+            // Chỉ nhận câu hỏi thuộc đúng buổi, bỏ qua mục tiêu đề (section)
+            $question = !empty($a->question_id) ? u::first("SELECT id, part_no, question_no FROM hw_questions
+                WHERE id = " . (int) $a->question_id . " AND lesson_id = $lessonId AND question_type <> 'section'") : null;
             if (!$question || trim((string) ($a->answer_text ?? '')) === '') {
                 continue;
             }

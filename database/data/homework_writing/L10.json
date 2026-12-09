@@ -1,0 +1,28 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "VIẾT BÀI HOÀN CHỈNH CHO ĐỀ BÀI SAU (tiếng Việt)",
+            "prompt": "VIẾT BÀI HOÀN CHỈNH CHO ĐỀ BÀI SAU (tiếng Việt)",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "essay",
+            "title": "Đề bài",
+            "prompt": "Directions: Read the question below. You have 30 minutes to plan, write, and revise your essay. Typically, an effective response will contain a minimum of 300 words.\nSome workers must work at night. What are the advantages and disadvantages of night-shift work? Give reasons and examples to support your opinion.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết bài luận",
+            "max_score": 5
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 793,
+        "output_tokens": 255,
+        "total_tokens": 1048
+    }
+}

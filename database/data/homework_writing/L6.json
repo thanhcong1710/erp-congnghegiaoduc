@@ -1,0 +1,46 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "HOMEWORK 6 WRITING (3 emails)",
+            "prompt": "HOMEWORK 6 WRITING (3 emails)",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "email",
+            "title": "Email 1",
+            "prompt": "Email 1 - Read the email below.\nFrom: Thomas Brown\nTo: Sales Representatives, Orange Electronics\nSubject: Electronic blender\nSent: January 6, 10:22 A.M\nHello,\nMy name is Thomas Brown, and I purchased an Electronic blender from your store. Initially, the processor worked exactly as expected. However, the machine then began acting up, and now it won’t even start. What can I do about this problem?\nThomas Brown.\nDirections: Response to the email as if you are a sales representative. In your email to the client, you should include at least TWO suggestions and ONE request.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "Email 2",
+            "prompt": "Email 2 - Read the email below:\nFrom: Marlowe Freudenberg\nTo: Shopee\nSubject: Missing Item\nSent: January 20, 2022\nDear Shopee,\nMy name is Marlowe Freudenberg. I placed a large order on your platform on January 15, 2022, during the Shopee Tet Sale Event and my order code is #15012022. I received my order yesterday; however, it was not complete. It did not contain the air fryer that I purchased. Could you please resolve this problem for me?\nYour prompt reply would be very much appreciated.\nYours sincerely,\nMarlowe Freudenberg\nDirections: Respond to the email as if you are an employee of Shopee. In your email, explain TWO problems and make ONE request.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "Email 3",
+            "prompt": "Email 3 - Read the email below.\nFrom: Megan Piume, Project Manager\nTo: All editors\nSubject: Changes to the cover\nSent: March 23, 5:21 P.M\nHi, everyone.\nI’ve decided we need to make some changes to the cover of “Business Success”, the book we are scheduled to send to the client for confirmation. I am looking for your ideas about how to improve the cover, so please email them to me by the end of the day.\nDirections: Respond to the email as if you are an editor. In your email to Megan Plume, make at least THREE suggestions.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 1162,
+        "output_tokens": 757,
+        "total_tokens": 1919
+    }
+}

@@ -1,0 +1,46 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "HOMEWORK WRITING 7",
+            "prompt": "HOMEWORK WRITING 7",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "email",
+            "title": "EMAIL 1",
+            "prompt": "From: John Dembo, TMR Industries\nTo: Susan Hoffman, TMR Industries\nSubject: Employee awards dinner\nSent: April 5, 6:00 P.M.\nHi Susan,\nI’m coordinating the employee awards dinner this year. I know you’ve done this in the past. Can you tell about your experience planning previous dinners? Also, I’d appreciate any suggestions that you may have.\nJohn Dembo\nDirections: Respond to the e-mail. In your e-mail, give TWO pieces of information and make ONE suggestion.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "EMAIL 2",
+            "prompt": "From: S.Ramsey@lindco.com.au\nTo: E.Mayer@lindco.com.au\nSubject: Employee training session\nSent: June 4, 11:21 A.M.\nDear Ms. Mayer,\nI received a memo telling me to attend a customer service training session next Saturday. That is outside my normal working hours. As you are my manager, could you please tell me more about this training and why I’m being asked to take it?\nThanks,\nSheila Ramsey\nDirections: Respond to the e-mail as if you are Sheila Ramsey’s manager. In your e-mail, give TWO pieces of information and ONE reason.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "EMAIL 3",
+            "prompt": "From: Jason Vornas, Best Vacation Rentals\nTo: Pearl Seine\nSubject: Vacation rental inquiry\nSent: March 4, 10:01 A.M.\nThank you for expressing interest in our vacation rental houses. If you provide details about what you’re looking for, we can suggest rental houses that would fit your needs. We’re happy to answer any questions.\nDirections: Respond to the e-mail as if you are looking for a vacation rental house. In your e-mail, give TWO pieces of information and ask ONE question.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 1105,
+        "output_tokens": 684,
+        "total_tokens": 1789
+    }
+}

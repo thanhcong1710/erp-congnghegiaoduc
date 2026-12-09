@@ -15,23 +15,30 @@
           <audio v-else ref="player" :src="sub.media_url" controls preload="metadata"></audio>
         </div>
         <div v-if="sub.text_content" class="essay">{{ sub.text_content }}</div>
+        <p v-if="sub.answers.length" class="sub-time text-grey mb-2">{{ sub.answers.length }} câu đã làm / {{ questionCount }} câu trong đề</p>
         <div v-for="ans in sub.answers" :key="ans.id" class="answer-card">
-          <div class="q-label">Part {{ ans.part_no || '-' }} · Câu {{ ans.question_no || '-' }}</div>
-          <div class="q-prompt" v-if="questionOf(ans)">{{ questionOf(ans).prompt_text }}</div>
+          <div class="q-label">
+            <span class="q-no">{{ ans.question_no || '-' }}</span>
+            {{ (questionOf(ans) && questionOf(ans).title) || ('Câu ' + (ans.question_no || '-')) }}
+            <span v-if="questionOf(ans) && questionOf(ans).keywords" class="kw">{{ questionOf(ans).keywords }}</span>
+          </div>
+          <template v-if="questionOf(ans)">
+            <img v-if="questionOf(ans).image_url" :src="questionOf(ans).image_url" class="q-img" />
+            <details v-if="questionOf(ans).prompt_text && questionOf(ans).question_type !== 'picture'" class="q-prompt">
+              <summary>Xem đề</summary>{{ questionOf(ans).prompt_text }}
+            </details>
+          </template>
           <div class="essay">{{ ans.answer_text }}</div>
+          <div class="flex gap-2">
+            <vs-textarea class="flex-1 mb-0" rows="2" v-model="ans.teacher_comment" placeholder="Nhận xét / sửa câu này" />
+            <vs-input class="score-input" type="number" v-model="ans.teacher_score" :placeholder="'/' + ((questionOf(ans) && questionOf(ans).max_score) || '')" />
+          </div>
         </div>
       </div>
 
-      <!-- Nhận xét của giáo viên -->
-      <div class="pane">
-        <div class="pane-head"><span>Nhận xét của giáo viên</span></div>
-        <div v-for="ans in sub.answers" :key="'c' + ans.id" class="mb-4">
-          <label class="vs-input--label">Câu {{ ans.question_no || '-' }}</label>
-          <div class="flex gap-2">
-            <vs-textarea class="flex-1 mb-0" rows="2" v-model="ans.teacher_comment" placeholder="Nhận xét câu này" />
-            <vs-input class="score-input" type="number" v-model="ans.teacher_score" placeholder="Điểm" />
-          </div>
-        </div>
+      <!-- Nhận xét chung -->
+      <div class="pane pane-side">
+        <div class="pane-head"><span>Nhận xét chung</span></div>
         <label class="vs-input--label">Nhận xét chung (*)</label>
         <vs-textarea rows="12" v-model="form.teacher_comment"
           placeholder="VD: Part 1: phát âm rõ, chú ý ending sound...&#10;Part 3: ...&#10;Gợi ý câu trả lời mẫu: ..." />
@@ -67,6 +74,9 @@ export default {
     },
     isVideo() {
       return this.sub && (this.sub.media_mime || '').startsWith('video')
+    },
+    questionCount() {
+      return (this.sub.questions || []).filter(q => q.question_type !== 'section').length
     }
   },
   watch: {
@@ -109,16 +119,21 @@ export default {
 </script>
 
 <style scoped>
-.review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.review-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
 @media (max-width: 900px) { .review-grid { grid-template-columns: 1fr; } }
-.pane { font-size: 14px; color: #3a3a4a; background: #fafafc; border: 1px solid #ececf3; border-radius: 10px; padding: 16px; max-height: 78vh; overflow-y: auto; }
+.pane { font-size: 14px; color: #3a3a4a; background: #fafafc; border: 1px solid #ececf3; border-radius: 10px; padding: 16px; max-height: 80vh; overflow-y: auto; }
+.pane-side { align-self: start; position: sticky; top: 0; }
 .pane-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 12px; font-size: 15px; }
 .media-box video, .media-box audio { width: 100%; border-radius: 8px; background: #000; }
 .media-box audio { background: transparent; }
-.essay { font-size: 15px; white-space: pre-wrap; background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 12px; line-height: 1.6; margin-bottom: 10px; }
-.answer-card { margin-bottom: 14px; }
-.q-label { font-weight: 600; color: #7367f0; font-size: 13px; }
-.q-prompt { font-size: 13px; color: #777; margin: 4px 0 6px; white-space: pre-wrap; }
+.essay { font-size: 15px; white-space: pre-wrap; background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 10px 12px; line-height: 1.6; margin: 6px 0 8px; }
+.answer-card { background: #fff; border: 1px solid #ececf3; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.q-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; color: #2b2b3c; font-size: 14px; }
+.q-no { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 7px; background: #7367f0; color: #fff; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.kw { background: #eef4ff; color: #2f5fc4; border-radius: 8px; padding: 1px 8px; font-size: 13px; }
+.q-img { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 8px; border: 1px solid #eee; }
+.q-prompt { font-size: 13px; color: #666; margin-top: 6px; white-space: pre-wrap; }
+.q-prompt summary { cursor: pointer; color: #7367f0; font-weight: 600; }
 .sub-time { font-size: 13px; font-weight: 500; }
 .score-input { width: 80px; }
 .score-input-lg { width: 120px; }

@@ -1,0 +1,46 @@
+{
+    "items": [
+        {
+            "type": "section",
+            "title": "HOMEWORK 4 WRITING (3 emails)",
+            "prompt": "HOMEWORK 4 WRITING (3 emails)",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "",
+            "max_score": 0
+        },
+        {
+            "type": "email",
+            "title": "Email 1",
+            "prompt": "FROM: SMD Ltd.\nTO: Tom Parker, payment officer, Techtronic Solution\nSUBJECT: Overdue payment\nSENT: May 23th, 4:32 P.M.\nDear Mr. Parker,\nI am writing to let you know that we have not received the payment for the orders you made 2 months ago. We were in agreement that the payment would be received by March 20th, but has not arrived. Please send it as soon as possible to avoid any delays when reordering items.\nI’m looking forward to receiving your early reply.\nDirections: Respond to the email as if you are a Tom Parker. In your email, make AN apology and ask TWO questions about the overdue payment.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "Email 2",
+            "prompt": "From: Connie Springer\nTo: Sasha Blouse\nSubject: Interview\nSent: February 10, 2022\nDear Dr. Blouse,\nMy name is Connie Springer, and I am a journalist working for Tuoi Tre News. Your recent research publication on COVID-19 is incredible, and I would like to interview you for an article about it. If you do not mind, would you be available to meet me sometime next week?\nThank you for your time. I look forward to your reply.\nYours sincerely,\nConnie Springer, Journalist, Tuoi Tre News\nDirections: Respond to the email as if you are Sasha Blouse. You should include at least TWO questions and ONE piece of information about your free time.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        },
+        {
+            "type": "email",
+            "title": "Email 3",
+            "prompt": "From: Journal of Business News\nTo: Business professionals\nSubject: Subscribe\nSent: December 2\nDear Business Professional,\nThe Journal Of Business News brings you all the latest news about important developments in the international business world. It is read by thousands of business people just like you in over 40 countries around the world. Subscribe today and receive a 30% discount off the regular price.\nDirections: Respond to the email as if you are a businessperson interested in subscribing to the Journal of Business News. In your email, ask THREE questions.",
+            "keywords": "",
+            "image_index": null,
+            "answer_hint": "Viết email phản hồi",
+            "max_score": 4
+        }
+    ],
+    "images": [],
+    "usage": {
+        "input_tokens": 1148,
+        "output_tokens": 728,
+        "total_tokens": 1876
+    }
+}
