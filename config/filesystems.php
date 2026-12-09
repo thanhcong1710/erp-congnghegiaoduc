@@ -65,6 +65,20 @@ return [
             'endpoint' => env('AWS_ENDPOINT'),
         ],
 
+        // Cloudflare R2 (S3-compatible, bucket private) – lưu video/ảnh bài tập về nhà
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET', 'chamtoeic-media'),
+            'endpoint' => env('R2_ENDPOINT'), // https://<account_id>.r2.cloudflarestorage.com
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            // Server đang chạy PHP 7.x: tắt cảnh báo deprecation của AWS SDK (Laravel sẽ biến nó thành exception)
+            'suppress_php_deprecation_warning' => true,
+        ],
+
     ],
 
     /*

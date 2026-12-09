@@ -526,6 +526,33 @@ export default {
         },
       },
       {
+        path: "/lms/homework/curriculums",
+        name: "lms-homework-curriculums",
+        component: () => import("@/views/lms/homework/curriculums/index.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Giáo trình bài tập", active: true },
+          ],
+          pageTitle: "Giáo trình bài tập về nhà",
+          rule: "editor",
+        },
+      },
+      {
+        path: "/lms/homework/curriculums/:id",
+        name: "lms-homework-curriculum-detail",
+        component: () => import("@/views/lms/homework/curriculums/detail.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Giáo trình bài tập", url: "/lms/homework/curriculums" },
+            { title: "Chi tiết", active: true },
+          ],
+          pageTitle: "Chi tiết giáo trình",
+          rule: "editor",
+        },
+      },
+      {
         path: "/lms/teaching-assistants",
         name: "lms-teaching-assistants",
         component: () => import("@/views/lms/teaching_assistants/index.vue"),

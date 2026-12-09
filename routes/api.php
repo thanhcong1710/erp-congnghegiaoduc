@@ -554,6 +554,20 @@ Route::group(['middleware' => 'api'], function ($router) {
             });
         });
 
+        // Bài tập về nhà (Homework) – giáo trình, giao bài, chấm AI
+        Route::prefix('homework')->group(function () {
+            Route::prefix('curriculums')->group(function () {
+                Route::post('list', 'Homework\CurriculumController@list');
+                Route::get('show/{id}', 'Homework\CurriculumController@show');
+                Route::post('save', 'Homework\CurriculumController@save');
+                Route::post('delete/{id}', 'Homework\CurriculumController@delete');
+                Route::post('lessons/save', 'Homework\CurriculumController@saveLesson');
+                Route::post('lessons/delete/{id}', 'Homework\CurriculumController@deleteLesson');
+                Route::get('lessons/{lessonId}/questions', 'Homework\CurriculumController@listQuestions');
+                Route::post('lessons/{lessonId}/questions', 'Homework\CurriculumController@saveQuestions');
+            });
+        });
+
         // AI Chatbot Routes
         Route::prefix('ai')->group(function () {
             Route::post('chat', 'AI\ChatController@chat');

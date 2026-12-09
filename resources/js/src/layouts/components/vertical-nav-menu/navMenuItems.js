@@ -136,6 +136,20 @@ export default [
       },
       {
         url: null,
+        name: 'Bài tập về nhà',
+        icon: 'BookOpenIcon',
+        permission: 'lms_homework',
+        submenu: [
+          {
+            url: '/lms/homework/curriculums',
+            name: 'Giáo trình bài tập',
+            slug: 'lms-homework-curriculums',
+            permission: 'lms_homework',
+          }
+        ]
+      },
+      {
+        url: null,
         name: 'QL trợ giảng',
         icon: 'UsersIcon',
         permission: 'lms_teaching_assistants_classes',

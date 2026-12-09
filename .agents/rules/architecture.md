@@ -49,6 +49,7 @@ Tất cả API nằm trong `Route::group(['middleware'=>'api'])`, phần cần �
 | `lms/reports`, `lms/exports`, `export/*` | `ReportsController` (3.6k dòng), `ExportsController` (5k dòng) | `lms/report` | `lms.js` |
 | **`hrm/*`** *(Đặc thù `erp_cham`)* | `Hrm/{DepartmentController, EmployeeProfileController, JobTitleController, JobLevelController, ShiftController, ShiftAssignmentController, OvertimeRequestController, LeaveTypeController, LeaveRequestController, AttendanceController, OnlineRegistrationController}` | `hrm/{departments,employees,contracts,documents,job_titles,job_levels,shifts,shift-assignments,overtime,leave-types,leaves,attendances,online-registrations}` | `hrm.js` |
 | `settings/*` | `ClassesController`, `TuitionFeesController`, `BranchesController`, `ProductsController`, `ProgramsController`, `RoomsController`, `ShiftsController`, `HolidaysController`, `SubjectsController`, `DiscountCodesController`, `ZoomRoomsController` | `settings/<tên>`, `settings/zoom_rooms` | `setting.js` |
+| **`homework/*`** *(Bài tập về nhà + chấm AI, product 28 Speaking / 29 Writing)* | `Homework/CurriculumController` → `Services/Homework/MediaStorageService` (R2 presigned) | `lms/homework/curriculums` | `lms.js` |
 | `marketing/*` | `CampaignsController`, `CouponsController`, `B2BSourcesController`, `B2BCampaignsController`, `C2CCampaignsController` | `marketing/{campaigns,coupons,b2b,c2c}` | `marketing.js` |
 | `dashboard/*` | `DashboardController` | `DashboardAnalytics.vue` | – |
 | `ai/*` | `AI/ChatController`, `AI/AdminController` → `Services/AI/{AiAgentService,HybridAiService,GeminiService,TextToSqlService,FunctionExecutor}` | – | – |
@@ -63,6 +64,7 @@ Tất cả API nằm trong `Route::group(['middleware'=>'api'])`, phần cần �
 ## 5. Dữ liệu – bảng hay dùng
 - **Core & Doanh thu:** `contracts`, `agreements` (thỏa thuận học phí/gói học), `log_agreements`, `agreement_transfers`, `agreements_revenue_histories`, `payments`, `tmp_payments`, `tuition_fee`, `tuition_fee_relation`, `reserves`, `class_transfer`, `branch_transfer`, `tuition_transfer`.
 - **Học sinh & Lớp học:** `students`, `crm_parents`, `crm_students`, `crm_customer_care`, `crm_import_parents`, `classes`, `schedules`, `schedule_has_student`, `sessions`, `make_up_sessions`, `term_student_user`, `log_class_students`, `teaching_assistants`, `ta_tutorings*`, `teacher_salaries`, `zoom_rooms`.
+- **Homework:** `hw_curriculums`, `hw_lessons`, `hw_questions`, `hw_assignments`, `hw_student_links`, `hw_submissions`, `hw_answers`, `hw_ai_logs` (media trên Cloudflare R2 disk `r2`, config `config/homework.php`).
 - **HRM (`app/Models/Hrm*.php`):** `hrm_departments`, `hrm_employee_profiles`, `hrm_contracts`, `hrm_employee_documents`, `hrm_employment_histories`, `hrm_job_levels`, `hrm_job_titles`, `hrm_positions`, `hrm_shifts`, `hrm_shift_assignments`, `hrm_attendances`, `hrm_leave_types`, `hrm_leave_requests`, `hrm_leave_balances`, `hrm_overtime_requests`, `hrm_online_registrations`.
 
 ## 6. Cron (`app/Console/Kernel.php`)
