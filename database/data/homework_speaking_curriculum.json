@@ -4,24 +4,116 @@
   "title": "HOMEWORK SPEAKING",
   "instruction": "## HƯỚNG DẪN LÀM BÀI TẬP VỀ NHÀ ĐÚNG CÁCH\n\n**Bước 1: Làm bài với video TEST trước**\n\nTrong danh sách phát có 2 video YouTube:\n1️⃣ Video TEST (dùng để luyện tập)\n2️⃣ Video SAMPLE (chứa đáp án tham khảo).\n\nHọc viên phải vào video TEST trước để:\n- Tập nghe câu hỏi.\n- Tập trả lời thử, tự mình hình thành câu trả lời. Làm quen với áp lực và tình huống thật.\n\n*Mục đích: giúp học viên cọ xát, va chạm, tránh tình trạng học thuộc lòng máy móc.*\n\n**Bước 2: So sánh với video SAMPLE**\n\nSau khi trả lời xong video TEST, học viên mới được click vào video SAMPLE để:\n- Xem đáp án tham khảo.\n- Đối chiếu với câu trả lời của mình.\n- Học cách diễn đạt đúng, rõ ràng, tự nhiên.\n\n**Bước 3: Quay lại video TEST và luyện tập lại**\n\nSau khi tham khảo sample, học viên quay lại video TEST để:\n- Trả lời lại một lần nữa, áp dụng những gì vừa học được.\n- Cố gắng ghi nhớ cấu trúc, từ vựng, cách trả lời đúng.\n- Tập nói nhiều lần cho đến khi trôi chảy, tự nhiên.\n\n**Bước 4: Quay video nộp bài**\n\nChỉ khi đã luyện tập đủ theo các bước trên, học viên mới quay video nộp bài.\n\n*Mục tiêu: đảm bảo học viên được rèn luyện kỹ năng nghe và trả lời thực sự, không chỉ học thuộc câu trả lời sẵn có.*\n\n### ⚠️ LƯU Ý QUAN TRỌNG\n\nTuyệt đối không được bỏ qua video TEST và chỉ xem video SAMPLE để học thuộc lòng cho nhanh. Cách làm tắt này sẽ không giúp ích gì cho việc luyện nghe – nói trong TOEIC Speaking và sẽ không mang lại tiến bộ thật sự.",
   "lessons": [
-    {"lesson_no": 1, "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUyQy7-IaeV8jdGc4gFxVPny"},
-    {"lesson_no": 2, "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUx47H_lPdGEVtemd3WVdrsZ"},
-    {"lesson_no": 3, "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUysP2m-l9gDQqQDu3_ta4fq"},
-    {"lesson_no": 4, "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUyK-CJlysBVjHEYfFvnUM32"},
-    {"lesson_no": 5, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwpq4jAKeT5urOII8qxuLAX"},
-    {"lesson_no": 6, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUyU4hoTapK3kDAKXu2Rrix9"},
-    {"lesson_no": 7, "test_video_url": "https://youtu.be/botYzXPb6AE"},
-    {"lesson_no": 8, "test_video_url": "https://youtu.be/S0axn2hUWKI"},
-    {"lesson_no": 9, "test_video_url": "https://youtu.be/AyZt0CmcLy4"},
-    {"lesson_no": 10, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwlMY6R7THhijGd7PQnHOyW"},
-    {"lesson_no": 11, "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUwGcz4FTYAEATIGKuhx_J3e"},
-    {"lesson_no": 12, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUya7cmIQhtdDKHewGGhGean"},
-    {"lesson_no": 13, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUxzEHfbZQIuXlBQMVVgwLAr"},
-    {"lesson_no": 14, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwNioRnzx7khRDGIxGYZAp9"},
-    {"lesson_no": 15, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUyBroFnJwJGM0p3M5sZxWGC"},
-    {"lesson_no": 16, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwCodU9Ga34-gQBuXy3FkN6"},
-    {"lesson_no": 17, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUyoqpyLMVlt9zeLF4xrFz-H"},
-    {"lesson_no": 18, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUxrgfPS1uevA9Wt2eraNCfn"},
-    {"lesson_no": 19, "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUx5mkU0cnGtz9S93kK-eBrk"}
+    {
+      "lesson_no": 1,
+      "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUyQy7-IaeV8jdGc4gFxVPny",
+      "test_video_url": "https://youtu.be/iqoSregHjV0",
+      "sample_video_url": "https://youtu.be/s-heozLX3-A"
+    },
+    {
+      "lesson_no": 2,
+      "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUx47H_lPdGEVtemd3WVdrsZ",
+      "test_video_url": "https://youtu.be/MERv15APBFE",
+      "sample_video_url": "https://youtu.be/I22alw5ARvw"
+    },
+    {
+      "lesson_no": 3,
+      "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUysP2m-l9gDQqQDu3_ta4fq",
+      "test_video_url": "https://youtu.be/I_9MIAsX1Lg",
+      "sample_video_url": "https://youtu.be/rijh19qpEB0"
+    },
+    {
+      "lesson_no": 4,
+      "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUyK-CJlysBVjHEYfFvnUM32",
+      "test_video_url": "https://youtu.be/ml8tPv4G9Fs",
+      "sample_video_url": "https://youtu.be/7k76NKITqqw"
+    },
+    {
+      "lesson_no": 5,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwpq4jAKeT5urOII8qxuLAX",
+      "test_video_url": "https://youtu.be/ndvwE8t0GvY",
+      "sample_video_url": "https://youtu.be/j03E8683hlw"
+    },
+    {
+      "lesson_no": 6,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUyU4hoTapK3kDAKXu2Rrix9",
+      "test_video_url": "https://youtu.be/n5lH-v69xGI",
+      "sample_video_url": "https://youtu.be/YBMq-1R4NCQ"
+    },
+    {
+      "lesson_no": 7,
+      "test_video_url": "https://youtu.be/botYzXPb6AE",
+      "parts": "TEST & SAMPLE chung 1 video"
+    },
+    {
+      "lesson_no": 8,
+      "test_video_url": "https://youtu.be/S0axn2hUWKI",
+      "parts": "TEST & SAMPLE chung 1 video"
+    },
+    {
+      "lesson_no": 9,
+      "test_video_url": "https://youtu.be/AyZt0CmcLy4",
+      "parts": "TEST & SAMPLE chung 1 video"
+    },
+    {
+      "lesson_no": 10,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwlMY6R7THhijGd7PQnHOyW",
+      "test_video_url": "https://youtu.be/0w0AjlORDE4",
+      "sample_video_url": "https://youtu.be/ixSBVVEOAmI"
+    },
+    {
+      "lesson_no": 11,
+      "playlist_url": "https://youtube.com/playlist?list=PL5qhxKXk8EUwGcz4FTYAEATIGKuhx_J3e",
+      "test_video_url": "https://youtu.be/3ouCXdcmotk",
+      "sample_video_url": "https://youtu.be/E3hrvtOf3GU"
+    },
+    {
+      "lesson_no": 12,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUya7cmIQhtdDKHewGGhGean",
+      "test_video_url": "https://youtu.be/_9_Ay7ojBG0",
+      "sample_video_url": "https://youtu.be/jnx8yaTxZcY"
+    },
+    {
+      "lesson_no": 13,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUxzEHfbZQIuXlBQMVVgwLAr",
+      "test_video_url": "https://youtu.be/GOKuYs2wuNo",
+      "sample_video_url": "https://youtu.be/BXXfwjvoDbI"
+    },
+    {
+      "lesson_no": 14,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwNioRnzx7khRDGIxGYZAp9",
+      "test_video_url": "https://youtu.be/fp3ix3RTZXo",
+      "sample_video_url": "https://youtu.be/Ja8V-lHw7dY"
+    },
+    {
+      "lesson_no": 15,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUyBroFnJwJGM0p3M5sZxWGC",
+      "test_video_url": "https://youtu.be/VgoIlMzTARw",
+      "sample_video_url": "https://youtu.be/8ghHXVnmU1E"
+    },
+    {
+      "lesson_no": 16,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUwCodU9Ga34-gQBuXy3FkN6",
+      "test_video_url": "https://youtu.be/PdHDsurB7Fw",
+      "sample_video_url": "https://youtu.be/UgjaDV7YjR8"
+    },
+    {
+      "lesson_no": 17,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUyoqpyLMVlt9zeLF4xrFz-H",
+      "test_video_url": "https://youtu.be/eWrgHzNNJlU",
+      "sample_video_url": "https://youtu.be/WzfhcA1te7E"
+    },
+    {
+      "lesson_no": 18,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUxrgfPS1uevA9Wt2eraNCfn",
+      "test_video_url": "https://youtu.be/NOKTbcaDWlA",
+      "sample_video_url": "https://youtu.be/Osim7YQgZHg"
+    },
+    {
+      "lesson_no": 19,
+      "playlist_url": "https://www.youtube.com/playlist?list=PL5qhxKXk8EUx5mkU0cnGtz9S93kK-eBrk",
+      "test_video_url": "https://youtu.be/MIaTwKr9IA4",
+      "sample_video_url": "https://youtu.be/eZZkJbDsLD0"
+    }
   ]
 }

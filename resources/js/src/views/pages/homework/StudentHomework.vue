@@ -128,13 +128,34 @@
 
           <!-- SPEAKING -->
           <template v-if="isSpeaking">
+            <!-- Bước 1: video TEST (hoặc video gộp TEST & SAMPLE) -->
             <div class="task">
-              <div class="task-title"><span class="task-no">1</span> Luyện với video TEST & SAMPLE</div>
-              <a v-if="videoLink(l)" :href="videoLink(l)" target="_blank" class="btn btn-outline" @click="markViewed(l, 'test')">▶️ Mở video bài tập</a>
-              <p class="hint">Trả lời theo video TEST trước, sau đó mới xem SAMPLE để đối chiếu và luyện lại.</p>
+              <div class="task-title">
+                <span class="task-no">1</span>
+                {{ ytId(l.sample_video_url) ? 'Làm thử với video TEST' : 'Video bài tập (TEST & SAMPLE)' }}
+                <span v-if="testViewed(l)" class="done-tag">✓ Đã xem</span>
+              </div>
+              <youtube-embed v-if="ytId(l.test_video_url) || playlistId(l)" :video-id="ytId(l.test_video_url)" :playlist-id="playlistId(l)"
+                :label="ytId(l.sample_video_url) ? '🎬 TEST' : '🎬 TEST & SAMPLE'" @play="onPlayTest(l)" />
+              <p class="hint">
+                <template v-if="ytId(l.sample_video_url)">Nghe câu hỏi và <b>tự trả lời thành tiếng</b> theo thời gian trong video, chưa xem đáp án mẫu.</template>
+                <template v-else>Làm phần TEST trước (tạm dừng video để tự trả lời), sau đó mới xem phần SAMPLE để đối chiếu.</template>
+              </p>
             </div>
+
+            <!-- Bước 2: video SAMPLE – chỉ mở sau khi đã làm TEST -->
+            <div v-if="ytId(l.sample_video_url)" class="task">
+              <div class="task-title"><span class="task-no">2</span> Đối chiếu với video SAMPLE</div>
+              <youtube-embed :video-id="ytId(l.sample_video_url)" label="💡 SAMPLE" :locked="!sampleOpen(l)"
+                :lock-text="testViewed(l) ? 'Bấm nút bên dưới khi em đã làm xong TEST' : 'Xem và làm video TEST trước nhé'" @play="markViewed(l, 'sample')" />
+              <button v-if="!sampleOpen(l)" class="btn btn-unlock" :disabled="!testViewed(l)" @click="unlockSample(l)">
+                {{ testViewed(l) ? '✅ Em đã làm xong TEST – mở video SAMPLE' : '🔒 Cần xem video TEST trước' }}
+              </button>
+              <p v-else class="hint">Đối chiếu với câu trả lời của em, sau đó <b>quay lại video TEST luyện thêm</b> cho trôi chảy.</p>
+            </div>
+
             <div class="task">
-              <div class="task-title"><span class="task-no">2</span> Quay video và nộp bài</div>
+              <div class="task-title"><span class="task-no">{{ ytId(l.sample_video_url) ? 3 : 2 }}</span> Quay video và nộp bài</div>
               <video v-if="l.media_url" :src="l.media_url" controls class="my-video"></video>
               <template v-if="l.status !== 'reviewed'">
                 <label :class="['upload-box', { busy: uploading }]">
@@ -188,12 +209,15 @@
 import axios from 'axios'
 import logo from '@assets/images/logo/logo.png'
 import WritingExercise from './WritingExercise.vue'
+import YoutubeEmbed from './YouTubeEmbed.vue'
 
 export default {
-  components: { WritingExercise },
+  components: { WritingExercise, YoutubeEmbed },
   data() {
     return {
       logo,
+      viewedTest: {},
+      unlockedSample: {},
       draftSavedAt: {},
       data: null,
       error: '',
@@ -343,12 +367,31 @@ export default {
     badgeText(l) {
       return { 's-lock': 'Chưa mở', 's-done': '⭐ Đã chấm', 's-sent': '📨 Đã nộp', 's-todo': '✏️ Chưa nộp' }[this.stateOf(l)]
     },
-    videoLink(l) {
-      return l.playlist_url || l.test_video_url || l.sample_video_url
-    },
     questionNo(l, qid) {
       const q = l.questions.find(x => x.id == qid)
       return q ? q.question_no : ''
+    },
+    // ===== Video Speaking nhúng trên trang =====
+    ytId(url) {
+      const m = (url || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/)
+      return m ? m[1] : ''
+    },
+    playlistId(l) {
+      const m = (l.playlist_url || '').match(/[?&]list=([\w-]+)/)
+      return m ? m[1] : ''
+    },
+    testViewed(l) {
+      return !!(l.viewed_test_at || this.viewedTest[l.assignment_id])
+    },
+    sampleOpen(l) {
+      return !!(l.viewed_sample_at || this.unlockedSample[l.assignment_id])
+    },
+    onPlayTest(l) {
+      this.$set(this.viewedTest, l.assignment_id, true)
+      this.markViewed(l, 'test')
+    },
+    unlockSample(l) {
+      this.$set(this.unlockedSample, l.assignment_id, true)
     },
     markViewed(l, type) {
       axios.post(this.api('/viewed'), { assignment_id: l.assignment_id, type }).catch(() => {})
@@ -560,7 +603,11 @@ export default {
 .note { background: #fffbe8; border-radius: 10px; padding: 10px 12px; margin: 12px 0; white-space: pre-wrap; font-size: 14px; }
 
 .task { margin: 14px 0; }
-.task-title { font-weight: 700; margin-bottom: 8px; font-size: 15px; }
+.task-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-weight: 700; margin-bottom: 10px; font-size: 15px; }
+.done-tag { margin-left: auto; font-size: 13px; font-weight: 700; color: #17804a; background: #e6f7ee; border-radius: 20px; padding: 2px 10px; }
+.btn-unlock { width: 100%; margin-top: 10px; background: #22a55b; color: #fff; }
+.btn-unlock:disabled { background: #e6e6ee; color: #8a8aa0; cursor: not-allowed; }
+.task + .task { border-top: 1px dashed #ececf2; padding-top: 14px; }
 .task-no { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; align-items: center; justify-content: center; font-size: 14px; margin-right: 6px; }
 .hint { font-size: 13px; color: #8a8aa0; margin-top: 6px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 18px; border-radius: 12px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; font-size: 15px; font-family: inherit; }
