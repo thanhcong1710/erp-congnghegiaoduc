@@ -28,4 +28,27 @@ return [
 
     // Thời hạn link học viên (ngày, 0 = không hết hạn)
     'student_link_ttl_days' => (int) env('HOMEWORK_LINK_TTL_DAYS', 180),
+
+    // AI gợi ý chấm bài (Gemini – API key theo config/ai.php)
+    'ai' => [
+        'model' => env('HOMEWORK_AI_MODEL', env('GEMINI_MODEL', 'gemini-2.5-flash')),
+        'prompt_version' => 'v1',
+        'thinking_budget' => (int) env('HOMEWORK_AI_THINKING_BUDGET', 0), // 0 = tắt "suy nghĩ" để tiết kiệm token
+        'sync_max_questions' => 6, // chấm ≤ N câu thì trả kết quả ngay, nhiều hơn thì chạy nền
+
+        // Đơn giá bán cho khách (VNĐ/lượt) – 1 lượt = 1 bài nộp; VIDEO tối đa video_minutes_per_unit phút/lượt
+        'price_text_vnd' => (int) env('HOMEWORK_AI_PRICE_TEXT', 2000),
+        'price_video_vnd' => (int) env('HOMEWORK_AI_PRICE_VIDEO', 5000),
+        'video_minutes_per_unit' => 10,
+
+        // Hạn mức lượt tính tiền mỗi tháng (0 = không giới hạn)
+        'quota_text_monthly' => (int) env('HOMEWORK_AI_QUOTA_TEXT', 0),
+        'quota_video_monthly' => (int) env('HOMEWORK_AI_QUOTA_VIDEO', 0),
+
+        // Giá Gemini (USD / 1 triệu token) để tính chi phí thực tế nội bộ
+        'usd_per_m_input' => (float) env('HOMEWORK_AI_USD_INPUT', 0.30),
+        'usd_per_m_audio' => (float) env('HOMEWORK_AI_USD_AUDIO', 1.00),
+        'usd_per_m_output' => (float) env('HOMEWORK_AI_USD_OUTPUT', 2.50),
+        'usd_vnd_rate' => (int) env('HOMEWORK_AI_USD_VND', 26000),
+    ],
 ];

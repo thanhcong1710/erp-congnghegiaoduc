@@ -147,6 +147,12 @@ export default [
             permission: 'lms_homework',
           },
           {
+            url: '/lms/homework/ai-usage',
+            name: 'Thống kê AI',
+            slug: 'lms-homework-ai-usage',
+            permission: 'lms_homework',
+          },
+          {
             url: '/lms/homework/curriculums',
             name: 'Giáo trình bài tập',
             slug: 'lms-homework-curriculums',

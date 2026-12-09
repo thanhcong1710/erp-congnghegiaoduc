@@ -553,6 +553,19 @@ export default {
         },
       },
       {
+        path: "/lms/homework/ai-usage",
+        name: "lms-homework-ai-usage",
+        component: () => import("@/views/lms/homework/ai-usage/index.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Thống kê AI chấm bài", active: true },
+          ],
+          pageTitle: "Thống kê AI chấm bài",
+          rule: "editor",
+        },
+      },
+      {
         path: "/lms/homework/submissions/:id",
         name: "lms-homework-submission-review",
         component: () => import("@/views/lms/homework/submissions/review.vue"),

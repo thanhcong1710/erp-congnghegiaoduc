@@ -581,6 +581,10 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('assignments/update/{id}', 'Homework\ClassHomeworkController@updateAssignment');
                 Route::get('submissions/{id}', 'Homework\ClassHomeworkController@submission');
                 Route::post('submissions/{id}/review', 'Homework\ClassHomeworkController@review');
+                // AI gợi ý chấm bài
+                Route::post('submissions/{id}/ai', 'Homework\AiGradingController@grade');
+                Route::get('submissions/{id}/ai', 'Homework\AiGradingController@status');
+                Route::get('ai-usages/report', 'Homework\AiGradingController@report');
             });
         });
 

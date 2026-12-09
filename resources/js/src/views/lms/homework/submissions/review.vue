@@ -24,7 +24,42 @@
         <button v-if="sub.nav.next_pending && sub.nav.next_pending !== sub.id" class="pending-link" @click="go(sub.nav.next_pending)">
           ⏭ Bài chờ chấm tiếp theo · còn {{ sub.nav.pending - (sub.status === 'reviewed' ? 0 : 1) }} bài
         </button>
+        <!-- Thanh AI -->
+        <div v-if="sub.media_url || items.some(i => i.a)" class="ai-bar">
+          <button class="ai-btn" :disabled="aiBusy" @click="runAi(null, 'grade', aiHasResult)">
+            🤖 {{ aiBusy ? 'AI đang chấm...' : (isSpeaking ? (aiHasResult ? 'AI phân tích lại' : 'AI phân tích bài nói') : (aiPendingCount ? `AI chấm ${aiPendingCount} câu còn lại` : 'AI chấm lại cả bài')) }}
+          </button>
+          <button v-if="!isSpeaking && aiSuggestedCount" class="ai-btn light" @click="applyAll">✓ Dùng tất cả gợi ý ({{ aiSuggestedCount }})</button>
+          <span v-if="aiBusy" class="spin"></span>
+        </div>
       </div>
+
+      <!-- SPEAKING: kết quả AI -->
+      <section v-if="isSpeaking && ai && (ai.status === 'done' || ai.status === 'error')" class="card ai-card">
+        <div class="card-title">🤖 AI gợi ý <span class="ai-note">chỉ tham khảo – phát âm do AI ước lượng</span></div>
+        <div v-if="ai.status === 'error'" class="ai-error">⚠️ AI lỗi: {{ ai.error }}</div>
+        <template v-else-if="ai.feedback">
+          <div class="ai-summary">
+            <b v-if="ai.feedback.raw_max">Điểm thô AI: {{ ai.feedback.raw_total }}/{{ ai.feedback.raw_max }}</b>
+            <div class="ai-overall">{{ ai.feedback.overall_vi }}</div>
+          </div>
+          <div v-for="q in ai.feedback.questions" :key="q.q + '-' + q.start" class="sp-q">
+            <div class="sp-head">
+              <span class="q-no">Q{{ q.q }}</span>
+              <button class="time-btn" @click="seek(q.start)">▶ {{ fmtSec(q.start) }}–{{ fmtSec(q.end) }}</button>
+              <span class="q-scored">{{ q.score }}/{{ q.max }}</span>
+              <span v-if="q.confidence !== undefined && q.confidence < 0.6" class="low-conf">độ tin cậy thấp</span>
+            </div>
+            <div class="transcript">“{{ q.transcript }}”</div>
+            <div class="sp-comment">{{ q.comment_vi }}</div>
+            <div v-if="q.suggestion" class="sp-suggest">💡 {{ q.suggestion }}</div>
+          </div>
+          <div class="ai-actions">
+            <button class="chip strong" @click="insertSpeakingComment">⤵ Chèn nhận xét theo Part vào ô nhận xét chung</button>
+            <button v-if="ai.feedback.raw_max" class="chip" @click="form.final_total_score = ai.feedback.raw_total; totalTouched = true; dirty = true">Dùng điểm AI</button>
+          </div>
+        </template>
+      </section>
 
       <!-- SPEAKING: video/audio học viên nộp -->
       <section v-if="sub.media_url" class="card">
@@ -65,6 +100,33 @@
         <template v-if="item.a">
           <div class="answer">{{ item.a.answer_text }}</div>
           <div class="answer-meta">{{ wordCount(item.a.answer_text) }} từ</div>
+
+          <!-- AI gợi ý cho câu này -->
+          <div v-if="aiOf(item) && aiOf(item).ai_status === 'processing'" class="ai-box muted"><span class="spin"></span> AI đang chấm câu này...</div>
+          <div v-else-if="aiOf(item) && aiOf(item).ai_feedback" class="ai-box">
+            <div class="ai-head">
+              <span>🤖 AI: <b>{{ aiOf(item).ai_feedback.score === null ? '—' : aiOf(item).ai_feedback.score }}/{{ item.q.max_score }}</b></span>
+              <span v-for="c in checkBadges(aiOf(item).ai_feedback.checks)" :key="c.text" :class="['check', c.ok ? 'ok' : 'bad']">{{ c.ok ? '✓' : '✗' }} {{ c.text }}</span>
+              <span v-if="aiOf(item).ai_feedback.confidence !== null && aiOf(item).ai_feedback.confidence < 0.6" class="low-conf">cần xem lại</span>
+            </div>
+            <div v-for="(e, ei) in aiOf(item).ai_feedback.errors" :key="ei" class="ai-err">
+              <s>{{ e.original }}</s> → <b>{{ e.fix }}</b> <span>· {{ e.explain_vi }}</span>
+            </div>
+            <div v-if="aiOf(item).ai_feedback.suggestion" class="ai-suggest">💡 {{ aiOf(item).ai_feedback.suggestion }}</div>
+            <div class="ai-comment">{{ aiOf(item).ai_feedback.comment_vi }}</div>
+            <div class="ai-actions">
+              <button class="chip strong" @click="applyAi(item)">✓ Dùng gợi ý</button>
+              <button class="chip" :disabled="aiBusy" @click="runAi([item.q.id], 'grade', true)">↻ Chấm lại</button>
+              <button v-if="item.q.question_type !== 'picture'" class="chip" :disabled="aiBusy" @click="runAi([item.q.id], 'upgrade_band')">✨ Nâng band</button>
+            </div>
+            <div v-if="aiOf(item).ai_upgrade" class="ai-upgrade">
+              <div class="up-title">✨ Bài nâng band</div>
+              <div class="up-text">{{ aiOf(item).ai_upgrade.upgraded }}</div>
+              <ul><li v-for="(m, mi) in aiOf(item).ai_upgrade.improvements_vi" :key="mi">{{ m }}</li></ul>
+              <button class="chip" @click="appendComment(item.a, 'Bài tham khảo nâng band:\n' + aiOf(item).ai_upgrade.upgraded)">⤵ Thêm vào nhận xét</button>
+            </div>
+          </div>
+          <button v-else class="ai-ask" :disabled="aiBusy" @click="runAi([item.q.id])">🤖 Gợi ý AI cho câu này</button>
 
           <div class="score-row">
             <span class="lbl">Điểm</span>
@@ -127,7 +189,9 @@ export default {
       dirty: false,
       totalTouched: false,
       rate: 1,
-      zoomSrc: null
+      zoomSrc: null,
+      ai: null,
+      aiBusy: false
     }
   },
   computed: {
@@ -162,6 +226,18 @@ export default {
     canSave() {
       return !!(this.form.teacher_comment || '').trim() || this.items.some(it => it.a && (it.a.teacher_comment || it.a.teacher_score !== null && it.a.teacher_score !== ''))
     },
+    // ===== AI =====
+    aiHasResult() {
+      if (!this.ai) return false
+      return this.isSpeaking ? this.ai.status === 'done' : this.ai.answers.some(a => a.ai_feedback)
+    },
+    // Số câu đã làm nhưng chưa có gợi ý AI
+    aiPendingCount() {
+      return this.items.filter(it => it.a && !(this.aiOf(it) && this.aiOf(it).ai_feedback)).length
+    },
+    aiSuggestedCount() {
+      return this.items.filter(it => it.a && this.aiOf(it) && this.aiOf(it).ai_feedback).length
+    },
     hasNext() {
       return this.sub && (this.sub.nav.next_pending || this.sub.nav.next)
     }
@@ -180,6 +256,7 @@ export default {
     window.addEventListener('beforeunload', this.beforeUnload)
   },
   beforeDestroy() {
+    clearTimeout(this._aiTimer)
     window.removeEventListener('beforeunload', this.beforeUnload)
   },
   beforeRouteLeave(to, from, next) {
@@ -189,6 +266,68 @@ export default {
     next(this.confirmLeave())
   },
   methods: {
+    // ===== AI gợi ý =====
+    loadAi() {
+      clearTimeout(this._aiTimer)
+      axios.g(`/api/homework/classes/submissions/${this.sub.id}/ai`).then(res => {
+        if (res.data.status == 1) this.setAi(res.data.data.ai)
+      })
+    },
+    setAi(ai) {
+      this.ai = ai
+      const busy = ai.status === 'processing' || ai.answers.some(a => a.ai_status === 'processing')
+      this.aiBusy = busy
+      clearTimeout(this._aiTimer)
+      // Đang chạy nền → hỏi lại mỗi 4 giây
+      if (busy) this._aiTimer = setTimeout(this.loadAi, 4000)
+    },
+    runAi(questionIds, action = 'grade', force = false) {
+      this.aiBusy = true
+      axios.p(`/api/homework/classes/submissions/${this.sub.id}/ai`, { question_ids: questionIds, action, force }).then(res => {
+        this.$vs.notify({ text: res.data.message, color: res.data.status == 1 ? 'primary' : 'danger', time: 2500 })
+        if (res.data.status == 1) this.setAi(res.data.data.ai)
+        else this.aiBusy = false
+      }).catch(() => { this.aiBusy = false })
+    },
+    aiOf(item) {
+      if (!this.ai || !item.a) return null
+      return this.ai.answers.find(x => x.id == item.a.id) || null
+    },
+    checkBadges(checks) {
+      const labels = { keywords_used: 'từ khoá', keyword_form_ok: 'dạng từ', matches_picture: 'đúng tranh', task_completed: 'đủ yêu cầu' }
+      return Object.keys(labels).filter(k => checks && checks[k] !== null && checks[k] !== undefined).map(k => ({ text: labels[k], ok: !!checks[k] }))
+    },
+    // Chép điểm + nhận xét AI sang ô của giáo viên
+    applyAi(item) {
+      const fb = this.aiOf(item).ai_feedback
+      if (fb.score !== null) item.a.teacher_score = fb.score
+      const fixes = (fb.errors || []).map(e => `${e.original} → ${e.fix}`).join('; ')
+      item.a.teacher_comment = [fb.comment_vi, fixes ? `Sửa: ${fixes}` : '', fb.suggestion ? `Gợi ý: ${fb.suggestion}` : ''].filter(Boolean).join('\n')
+      this.dirty = true
+    },
+    applyAll() {
+      this.items.filter(it => it.a && this.aiOf(it) && this.aiOf(it).ai_feedback).forEach(this.applyAi)
+      this.$vs.notify({ text: 'Đã chép gợi ý AI cho tất cả câu – kiểm tra lại trước khi lưu', color: 'success', time: 2500 })
+    },
+    insertSpeakingComment() {
+      const fb = this.ai.feedback
+      const lines = (fb.parts || []).map(p => `Part ${p.part}: ${p.comment_vi}`)
+      ;(fb.questions || []).forEach(q => { if (q.suggestion) lines.push(`Câu ${q.q} gợi ý: ${q.suggestion}`) })
+      if (fb.overall_vi) lines.unshift(fb.overall_vi)
+      this.form.teacher_comment = [this.form.teacher_comment, lines.join('\n')].filter(Boolean).join('\n')
+      this.dirty = true
+    },
+    seek(sec) {
+      const p = this.$refs.player
+      if (!p) return
+      p.currentTime = sec
+      p.play()
+      p.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    },
+    fmtSec(s) {
+      s = Number(s) || 0
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+    },
     load() {
       this.$vs.loading()
       axios.g(`/api/homework/classes/submissions/${this.$route.params.id}`).then(res => {
@@ -202,6 +341,7 @@ export default {
         const num = v => (v === null || v === '' || v === undefined ? null : Number(v))
         sub.answers.forEach(a => { a.teacher_score = num(a.teacher_score) })
         this.sub = sub
+        this.loadAi()
         this.form = { teacher_comment: sub.teacher_comment || '', final_total_score: num(sub.final_total_score) === null ? '' : num(sub.final_total_score) }
         this.totalTouched = !!this.sub.final_total_score
         this.dirty = false
@@ -367,4 +507,41 @@ export default {
   .btn { padding: 0 12px; font-size: 14px; }
   .total .lbl { display: none; }
 }
+/* AI gợi ý */
+.ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.ai-btn { height: 40px; padding: 0 14px; border-radius: 10px; border: none; background: linear-gradient(135deg, #7367f0, #9e95f5); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.ai-btn.light { background: #f1f0ff; color: #5a4fd8; }
+.ai-btn:disabled { opacity: .6; cursor: default; }
+.spin { display: inline-block; width: 16px; height: 16px; border: 2px solid #d9d6fb; border-top-color: #7367f0; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ai-box { margin-top: 10px; background: #f7f6ff; border: 1px solid #e2dffd; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.ai-box.muted { color: #7a74c9; }
+.ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #4a42c4; margin-bottom: 6px; }
+.check { font-size: 13px; border-radius: 8px; padding: 1px 8px; }
+.check.ok { background: #e6f7ee; color: #1f9d57; }
+.check.bad { background: #fdeaea; color: #d64545; }
+.low-conf { font-size: 13px; background: #fff2e3; color: #c56a12; border-radius: 8px; padding: 1px 8px; }
+.ai-err { line-height: 1.6; color: #3a3a4a; }
+.ai-err s { color: #d64545; }
+.ai-err b { color: #1f9d57; }
+.ai-err span { color: #6b6b80; }
+.ai-suggest { margin-top: 6px; color: #2f5fc4; }
+.ai-comment { margin-top: 4px; color: #4a4a5e; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ai-upgrade { margin-top: 10px; background: #fff; border: 1px dashed #c9c3fa; border-radius: 10px; padding: 10px; }
+.up-title { font-weight: 700; color: #5a4fd8; margin-bottom: 4px; }
+.up-text { white-space: pre-wrap; line-height: 1.6; }
+.ai-upgrade ul { margin: 6px 0; padding-left: 18px; color: #55556a; }
+.ai-ask { margin-top: 10px; width: 100%; padding: 8px; border: 1px dashed #c9c3fa; border-radius: 10px; background: #fbfaff; color: #5a4fd8; font-weight: 600; font-size: 14px; cursor: pointer; }
+.ai-card { border: 1px solid #e2dffd; }
+.ai-note { font-size: 13px; font-weight: 500; color: #8a8aa0; margin-left: 6px; }
+.ai-error { color: #d64545; }
+.ai-summary { background: #f7f6ff; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.ai-overall { margin-top: 4px; line-height: 1.6; }
+.sp-q { border-top: 1px dashed #ececf3; padding: 10px 0; }
+.sp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.time-btn { border: 1px solid #e3e3ec; background: #fff; border-radius: 8px; padding: 3px 10px; font-size: 13px; cursor: pointer; color: #4a4a5e; }
+.transcript { font-style: italic; color: #55556a; margin-top: 6px; line-height: 1.55; }
+.sp-comment { margin-top: 4px; line-height: 1.55; }
+.sp-suggest { margin-top: 4px; color: #2f5fc4; }
 </style>
