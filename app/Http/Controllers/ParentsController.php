@@ -32,6 +32,26 @@ class ParentsController extends Controller
             )) ";
     }
 
+    /** Điều kiện lọc KH theo trung tâm của người quản lý (owner thuộc 1 trong các cơ sở đã chọn) */
+    public static function ownerBranchCond($branch_ids, $a = 'p')
+    {
+        $ids = array_values(array_filter(array_map('intval', (array)$branch_ids)));
+        if (empty($ids)) return '';
+        $in = implode(',', $ids);
+        return " AND $a.owner_id IS NOT NULL AND (
+            EXISTS (SELECT 1 FROM branch_has_user AS bhu WHERE bhu.user_id = $a.owner_id AND bhu.branch_id IN ($in))
+            OR EXISTS (SELECT 1 FROM users AS ubr WHERE ubr.id = $a.owner_id AND ubr.branch_id IN ($in))
+        )";
+    }
+
+    /** Cột: tên các trung tâm người quản lý phụ trách (nhiều cơ sở thì nối bằng dấu phẩy) */
+    public static function ownerBranchNamesSql($a = 'p')
+    {
+        return "(SELECT GROUP_CONCAT(b.name ORDER BY b.id SEPARATOR ', ') FROM branches AS b
+                WHERE b.status = 1 AND (b.id IN (SELECT bhu.branch_id FROM branch_has_user AS bhu WHERE bhu.user_id = $a.owner_id)
+                    OR b.id = (SELECT ubr.branch_id FROM users AS ubr WHERE ubr.id = $a.owner_id))) AS owner_branch_names";
+    }
+
     /** Data đang nằm trong kho (đã được cron mở khoá) */
     public static function warehouseCond($a = 'p')
     {
@@ -101,7 +121,7 @@ class ParentsController extends Controller
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
         $type_search = isset($request->type_search) ? $request->type_search : 0;
-        $branch_id = isset($request->branch_id) ? $request->branch_id : 0;
+        $branch_id = isset($request->branch_id) ? (array)$request->branch_id : [];
         $birth_year = isset($request->birth_year) ? (array) $request->birth_year : [];
 
         $pagination = (object)$request->pagination;
@@ -139,7 +159,8 @@ class ParentsController extends Controller
                   AND (cs.type_product IN ($ids_product) OR csc.type_product IN ($ids_product))
             )";
         }
-        
+        $cond .= self::ownerBranchCond($branch_id, 'p');
+
         $birth_year = array_values(array_filter(array_map('intval', $birth_year)));
         if (!empty($birth_year)) {
             $cond .= " AND EXISTS (SELECT 1 FROM crm_students AS bcs WHERE bcs.parent_id = p.id AND YEAR(bcs.birthday) IN (".implode(",", $birth_year)."))";
@@ -196,6 +217,7 @@ class ParentsController extends Controller
                 (SELECT note FROM crm_customer_care WHERE parent_id=p.id AND status=1 ORDER BY care_date DESC LIMIT 1) AS last_care,
                 p.care_date AS last_time_care,
                 (SELECT name FROM users WHERE id=p.owner_id) AS owner_name ,
+                ".self::ownerBranchNamesSql('p').",
                 (SELECT m.name FROM users uo JOIN users m ON m.id = uo.manager_id WHERE uo.id = p.owner_id LIMIT 1) AS owner_leader_name,
                 (SELECT COUNT(*) FROM role_has_user WHERE user_id = p.owner_id AND role_id = 69) AS is_owner_leader,
                 IF(".self::warehouseCond('p').", 1, 0) AS in_warehouse,
@@ -257,7 +279,7 @@ class ParentsController extends Controller
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
         $type_search = isset($request->type_search) ? (int)$request->type_search : 0;
-        $branch_id = isset($request->branch_id) ? (int)$request->branch_id : 0;
+        $branch_id = isset($request->branch_id) ? (array)$request->branch_id : [];
         $birth_year = isset($request->birth_year) ? (array) $request->birth_year : [];
 
         $pagination = (object)$request->pagination;
@@ -299,7 +321,8 @@ class ParentsController extends Controller
                   AND (cs.type_product IN ($ids_product) OR csc.type_product IN ($ids_product))
             )";
         }
-        
+        $cond .= self::ownerBranchCond($branch_id, 'p');
+
         $birth_year = array_values(array_filter(array_map('intval', $birth_year)));
         if (!empty($birth_year)) {
             $cond .= " AND EXISTS (SELECT 1 FROM crm_students AS bcs WHERE bcs.parent_id = p.id AND YEAR(bcs.birthday) IN (".implode(",", $birth_year)."))";
@@ -393,6 +416,7 @@ class ParentsController extends Controller
                 (SELECT name FROM source_detail WHERE id=p.source_detail_id) AS source_detail_name,
                 (SELECT note FROM crm_customer_care WHERE parent_id=p.id AND status=1 ORDER BY care_date DESC LIMIT 1) AS last_care,
                 (SELECT name FROM users WHERE id=p.owner_id) AS owner_name,
+                ".self::ownerBranchNamesSql('p').",
                 (SELECT m.name FROM users uo JOIN users m ON m.id = uo.manager_id WHERE uo.id = p.owner_id LIMIT 1) AS owner_leader_name,
                 (SELECT COUNT(*) FROM role_has_user WHERE user_id = p.owner_id AND role_id = 69) AS is_owner_leader,
                 (SELECT name FROM users WHERE id=p.creator_id) AS creator_name,

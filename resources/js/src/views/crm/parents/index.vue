@@ -191,6 +191,28 @@
               <span slot="noResult">Không tìm thấy dữ liệu</span>
             </multiselect>
           </div>
+
+          <!-- 8. Trung tâm (theo trung tâm của người quản lý) -->
+          <div class="vx-col sm:w-1/2 md:w-1/3 lg:w-1/4 w-full mb-4">
+            <label class="custom-filter-label">
+              <i class="feather icon-home text-primary mr-1"></i> Trung tâm
+            </label>
+            <multiselect
+              name="search_branch"
+              placeholder="Chọn trung tâm"
+              v-model="searchData.arr_branch"
+              :options="branch_list"
+              label="name"
+              :close-on-select="false"
+              :hide-selected="true"
+              :multiple="true"
+              :searchable="true"
+              track-by="id"
+              selectedLabel="" selectLabel="" deselectLabel=""
+            >
+              <span slot="noResult">Không tìm thấy dữ liệu</span>
+            </multiselect>
+          </div>
         </div>
 
         <!-- ACTION BUTTONS VÀ CHUYỂN CHẾ ĐỘ XEM -->
@@ -290,7 +312,7 @@
       <!-- BẢNG DANH SÁCH KHÁCH HÀNG TỔNG QUAN NÂNG CẤP CHUẨN ERP -->
       <div class="overview-table-wrapper mt-3">
         <div class="overview-table-scroll">
-          <table class="overview-custom-table" style="width: 1956px; min-width: 1956px">
+          <table class="overview-custom-table" style="width: 2196px; min-width: 2196px">
             <thead>
               <tr>
                 <th class="th-center col-check" style="width: 46px;">
@@ -311,6 +333,7 @@
                 <th style="width: 130px;">Sản phẩm</th>
                 <th style="width: 140px;">Nguồn</th>
                 <th style="width: 160px;">Người phụ trách</th>
+                <th style="width: 240px; min-width: 240px;">Trung tâm</th>
                 <th class="th-center" style="width: 130px;">Lịch hẹn</th>
                 <th style="width: 300px;">Lịch sử chăm sóc</th>
                 <th class="th-center" style="width: 140px;">Chăm sóc gần nhất</th>
@@ -405,6 +428,14 @@
                     <span v-if="item.owner_team_name" class="text-primary font-medium"> / {{ item.owner_team_name }}</span>
                   </div>
                   <span v-else>-</span>
+                </td>
+
+                <!-- Trung tâm (của người quản lý; phụ trách nhiều cơ sở thì hiện tất cả) -->
+                <td>
+                  <div v-if="item.owner_branch_names" class="branch-tags">
+                    <span v-for="bn in item.owner_branch_names.split(', ')" :key="bn" class="badge-branch">{{ bn }}</span>
+                  </div>
+                  <span v-else class="text-gray-400">-</span>
                 </td>
 
                 <!-- Lịch hẹn -->
@@ -619,6 +650,7 @@ export default {
       searchData: {
         keyword: '',
         arr_birth_year: [],
+        arr_branch: [],
         arr_status: '',
         arr_product: '',
         arr_level: '',
@@ -641,6 +673,7 @@ export default {
       source_list: [],
       source_detail_list: [],
       product_list: [],
+      branch_list: [],
       datepickerOptions: {
         closed: true,
         value: '',
@@ -713,6 +746,7 @@ export default {
       if (this.searchData.arr_source_detail && this.searchData.arr_source_detail.length) count++
       if (this.searchData.arr_product && this.searchData.arr_product.length) count++
       if (this.searchData.arr_birth_year && this.searchData.arr_birth_year.length) count++
+      if (this.searchData.arr_branch && this.searchData.arr_branch.length) count++
       return count
     },
     selectAll: {
@@ -756,6 +790,7 @@ export default {
       this.searchData.arr_status = ''
       this.searchData.arr_product = ''
       this.searchData.arr_birth_year = []
+      this.searchData.arr_branch = []
       this.searchData.arr_level = ''
       this.searchData.arr_owner = ''
       this.searchData.arr_source = ''
@@ -835,6 +870,7 @@ export default {
         start_date: startDate,
         end_date: endDate,
         birth_year: this.searchData.arr_birth_year || [],
+        branch_id: (this.searchData.arr_branch || []).map(b => b.id),
         pagination: this.pagination,
         type_search: this.searchData.type_search
       }
@@ -1005,6 +1041,9 @@ export default {
     })
     axios.g(`/api/system/sources`).then(response => {
       this.source_list = response.data
+    })
+    axios.g(`/api/system/branches`).then(response => {
+      this.branch_list = response.data
     })
     axios.g(`/api/system/source_detail`).then(response => {
       this.source_detail_list = response.data
@@ -1238,6 +1277,22 @@ export default {
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 4px;
+}
+.branch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.badge-branch {
+  display: inline-block;
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap !important;
 }
 .care-text-snippet {
   max-width: 300px;

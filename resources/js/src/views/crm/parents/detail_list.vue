@@ -230,6 +230,28 @@
               <span slot="noResult">Không tìm thấy dữ liệu</span>
             </multiselect>
           </div>
+
+          <!-- Trung tâm (theo trung tâm của người quản lý) -->
+          <div class="vx-col sm:w-1/2 md:w-1/3 lg:w-1/4 w-full mb-4">
+            <label class="custom-filter-label">
+              <i class="feather icon-home text-primary mr-1"></i> Trung tâm
+            </label>
+            <multiselect
+              name="search_branch"
+              placeholder="Chọn trung tâm"
+              v-model="searchData.arr_branch"
+              :options="branch_list"
+              label="name"
+              :close-on-select="false"
+              :hide-selected="true"
+              :multiple="true"
+              :searchable="true"
+              track-by="id"
+              selectedLabel="" selectLabel="" deselectLabel=""
+            >
+              <span slot="noResult">Không tìm thấy dữ liệu</span>
+            </multiselect>
+          </div>
         </div>
 
         <!-- ACTION TOOLBAR VÀ NÚT CHUYỂN CHẾ ĐỘ XEM -->
@@ -326,7 +348,7 @@
       <!-- BẢNG CHI TIẾT 16 CỘT -->
       <div class="detail-table-wrapper mt-3">
         <div class="detail-table-scroll-container">
-          <table class="detail-custom-table" style="width: 3008px; min-width: 3008px;">
+          <table class="detail-custom-table" style="width: 3248px; min-width: 3248px;">
             <thead>
               <tr>
                 <!-- Checkbox -->
@@ -358,6 +380,8 @@
                 <th style="width: 300px;">Ghi chú</th>
                 <!-- Cột 7: Người quản lý -->
                 <th style="width: 160px;">Người quản lý</th>
+                <!-- Trung tâm của người quản lý -->
+                <th style="width: 240px;">Trung tâm</th>
                 <!-- Cột 8: Quản lý đầu tiên -->
                 <th style="width: 160px;">Quản lý đầu tiên</th>
                 <!-- Cột 9: Người tạo -->
@@ -547,6 +571,14 @@
                     <span v-if="item.owner_team_name" class="text-primary font-medium"> / {{ item.owner_team_name }}</span>
                   </div>
                   <span v-else>-</span>
+                </td>
+
+                <!-- Trung tâm (của người quản lý; phụ trách nhiều cơ sở thì hiện tất cả) -->
+                <td>
+                  <div v-if="item.owner_branch_names" class="branch-tags">
+                    <span v-for="bn in item.owner_branch_names.split(', ')" :key="bn" class="badge-branch">{{ bn }}</span>
+                  </div>
+                  <span v-else class="text-gray-400">-</span>
                 </td>
 
                 <!-- Cột 8: Quản lý đầu tiên -->
@@ -1065,6 +1097,7 @@ export default {
       searchData: {
         keyword: '',
         arr_birth_year: [],
+        arr_branch: [],
         arr_status: '',
         arr_product: '',
         arr_level: '',
@@ -1089,6 +1122,7 @@ export default {
       source_list: [],
       source_detail_list: [],
       product_list: [],
+      branch_list: [],
       province_list: [],
       district_list: [],
       method_list: [
@@ -1212,6 +1246,7 @@ export default {
       if (this.searchData.arr_source_detail && this.searchData.arr_source_detail.length) count++
       if (this.searchData.arr_product && this.searchData.arr_product.length) count++
       if (this.searchData.arr_birth_year && this.searchData.arr_birth_year.length) count++
+      if (this.searchData.arr_branch && this.searchData.arr_branch.length) count++
       if (this.searchData.createdRange && this.searchData.createdRange.length && this.searchData.createdRange[0]) count++
       if (this.searchData.assignRange && this.searchData.assignRange.length && this.searchData.assignRange[0]) count++
       return count
@@ -1300,6 +1335,7 @@ export default {
         assign_start: this.rangeDate(this.searchData.assignRange, 0),
         assign_end: this.rangeDate(this.searchData.assignRange, 1),
         birth_year: this.searchData.arr_birth_year || [],
+        branch_id: (this.searchData.arr_branch || []).map(b => b.id),
         pagination: this.pagination,
         type_search: this.searchData.type_search
       }
@@ -1336,6 +1372,7 @@ export default {
       this.searchData.arr_status = ''
       this.searchData.arr_product = ''
       this.searchData.arr_birth_year = []
+      this.searchData.arr_branch = []
       this.searchData.arr_level = ''
       this.searchData.arr_owner = ''
       this.searchData.arr_source = ''
@@ -1768,6 +1805,7 @@ export default {
     // Load metadata
     axios.g('/api/system/products').then(res => { this.product_list = res.data || [] })
     axios.g('/api/system/sources').then(res => { this.source_list = res.data || [] })
+    axios.g('/api/system/branches').then(res => { this.branch_list = res.data || [] })
     axios.g('/api/system/source_detail').then(res => { this.source_detail_list = res.data || [] })
     axios.g('/api/users/get-data/users-manager').then(res => { this.users_manager_list = res.data || [] })
     axios.g('/api/system/provinces').then(res => { this.province_list = res.data || [] })
@@ -1798,6 +1836,22 @@ export default {
 </script>
 
 <style scoped>
+.branch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.badge-branch {
+  display: inline-block;
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap !important;
+}
 /* KHUNG BỘ LỌC HIỆN ĐẠI */
 .filter-box-card {
   border-radius: 10px;
