@@ -26,8 +26,8 @@ class HomeworkImportCurriculum extends Command
         }
         $this->info("Giáo trình: {$data->title} (product {$data->product_id}) – " . count($data->lessons) . " buổi");
         if ($this->option('dry-run')) {
-            $this->table(['lesson_no', 'playlist_url', 'test_video_url'], array_map(function ($l) {
-                return [$l->lesson_no, $l->playlist_url ?? '', $l->test_video_url ?? ''];
+            $this->table(['lesson_no', 'playlist_url', 'test_video_url', 'material_url'], array_map(function ($l) {
+                return [$l->lesson_no, $l->playlist_url ?? '', $l->test_video_url ?? '', $l->material_url ?? ''];
             }, $data->lessons));
             return 0;
         }
@@ -75,6 +75,7 @@ class HomeworkImportCurriculum extends Command
             'playlist_url' => $lesson->playlist_url ?? null,
             'test_video_url' => $lesson->test_video_url ?? null,
             'sample_video_url' => $lesson->sample_video_url ?? null,
+            'material_url' => $lesson->material_url ?? null,
             'status' => 1,
             'updated_at' => $now,
         ];

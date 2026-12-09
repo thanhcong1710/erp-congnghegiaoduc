@@ -183,6 +183,7 @@ class CurriculumController extends Controller
             'playlist_url' => $request->playlist_url,
             'test_video_url' => $request->test_video_url,
             'sample_video_url' => $request->sample_video_url,
+            'material_url' => $request->material_url,
             'updated_at' => date('Y-m-d H:i:s'),
             'updator_id' => Auth::user()->id,
         ];

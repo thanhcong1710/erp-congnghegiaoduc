@@ -1,0 +1,27 @@
+{
+  "product_id": 29,
+  "skill": "writing",
+  "title": "HOMEWORK WRITING",
+  "instruction": "## Hướng dẫn làm bài tập về nhà TOEIC Writing\n\n**Bước 1:** Mở đề bài của buổi học (nút \"Xem đề\").\n\n**Bước 2:** Làm bài trực tiếp vào ô trả lời của từng câu trên trang này.\n\n**Bước 3:** Kiểm tra lại rồi bấm **Nộp bài**. Giáo viên sẽ nhận xét ngay trên trang, em mở lại link này để xem nhận xét và các buổi trước.\n\n### ⚠️ Lưu ý\n\n- Không sử dụng công cụ AI hay Google Dịch khi không cần thiết. Chúng có thể hỗ trợ em giải thích từ vựng, ngữ pháp hoặc brainstorm ý tưởng. Tuy nhiên, em không được dùng AI để viết bài thay em, vì nó sẽ không giúp em viết tốt hơn và hiểu biết gì về ngữ pháp.\n- Nếu tham khảo bài mẫu, hãy đảm bảo em hiểu rõ từ vựng, cách diễn đạt, và ngữ pháp trong đó. Luôn tự viết lại câu văn của mình sau khi tham khảo. Không được sao chép nguyên văn.\n\n→ Việc sao chép và nộp bài cho xong mà không hiểu rõ sẽ giúp em học lại và thi lại nhiều lần hơn 😌",
+  "lessons": [
+    {"lesson_no": 1, "material_url": "https://docs.google.com/document/d/1y-g1fjUWWLcAWRWqaxTXul4miSFM28Mh/edit"},
+    {"lesson_no": 2, "material_url": "https://docs.google.com/document/d/1Vm3zWhPpU1StKiR4fLYtKUG_j4d80wNG/edit"},
+    {"lesson_no": 3, "material_url": "https://docs.google.com/document/d/1NpYI4le-EXdfShNRRXQrFjz8paMSfcC-/edit"},
+    {"lesson_no": 4, "material_url": "https://docs.google.com/document/d/1h-RjrU6qADIdt0MBp8ocB2qx27wW_9c5/edit"},
+    {"lesson_no": 5, "material_url": "https://docs.google.com/document/d/1M2YWyqlUSVrlqrS2mRm8T0II5_HZ8ybfmV3vvPVdLpA/edit"},
+    {"lesson_no": 6, "material_url": "https://docs.google.com/document/d/1ZQ50hgxR8gjPuVyNDxad2qjI2TMh4cZdjHIlEwt2yN8/edit"},
+    {"lesson_no": 7, "material_url": "https://docs.google.com/document/d/1jLS3vhXDN1-8yPC-o5-rro_V381nJygL2iWHMSImIN4/edit"},
+    {"lesson_no": 8, "material_url": "https://docs.google.com/document/d/1kCE4QJQ6AhdSLlhzB2541c0GEJ-jMKsv/edit"},
+    {"lesson_no": 9, "material_url": "https://docs.google.com/document/d/1c6o3QzQNinTJrmMnh6m1hJ6HBmxRHBK7/edit"},
+    {"lesson_no": 10, "material_url": "https://docs.google.com/document/d/1Sl7BoTMp1WDKYzYmvL-Uy_J6HX3neIS7/edit"},
+    {"lesson_no": 11, "material_url": "https://docs.google.com/document/d/1q83EtLTZiW9mftBXs08Hgre0scxPP2Id/edit"},
+    {"lesson_no": 12, "material_url": "https://docs.google.com/document/d/1Sq6i_G5pIiBVhfKvBr78h2w_TTfPuZZ-/edit"},
+    {"lesson_no": 13, "material_url": "https://docs.google.com/document/d/1FMOdTCjNrUBsU2keQ--ehDRbD8wwjPye/edit"},
+    {"lesson_no": 14, "material_url": "https://docs.google.com/document/d/1vwuxNA8LypnjnY_sZ0_n41BSqoNwbdrRKC1Xc3S-RMk/edit"},
+    {"lesson_no": 15, "material_url": "https://docs.google.com/document/d/187ZKY8QOlAUH7kJIPsWA5VEcfyggvDjyxkHUdWCs8BA/edit"},
+    {"lesson_no": 16, "material_url": "https://docs.google.com/document/d/116-Jr4mc8QQFp6M29U6xuPXquJx6npTwt8D_TmLm1sc/edit"},
+    {"lesson_no": 17, "material_url": "https://docs.google.com/document/d/1CrebyId783LJ8-Hf4ltDyBn-Ocex4aS790kcHeEW8Ss/edit"},
+    {"lesson_no": 18, "material_url": "https://docs.google.com/document/d/1Ct2aBKBPCSxPNJfLMpK_fkw6P0AlsgcjZxu9OD66RLM/edit"},
+    {"lesson_no": 19, "material_url": "https://docs.google.com/document/d/1iX9tUuvLl9NeGLruFEioXpZ5UVWLK5v-txLEW3c9xNs/edit"}
+  ]
+}

@@ -16,7 +16,7 @@
               <th class="text-center">Buổi</th>
               <th>Tiêu đề</th>
               <th>Part</th>
-              <th>Video TEST / SAMPLE</th>
+              <th>{{ isWriting ? 'Đề bài' : 'Video TEST / SAMPLE' }}</th>
               <th class="text-center">Số câu hỏi</th>
               <th class="text-center">Thao tác</th>
             </tr>
@@ -28,7 +28,8 @@
             <td class="td vs-table--td">
               <a v-if="item.playlist_url" :href="item.playlist_url" target="_blank" class="mr-3"><i class="fab fa-youtube"></i> Playlist</a>
               <a v-if="item.test_video_url" :href="item.test_video_url" target="_blank" class="mr-3">TEST</a>
-              <a v-if="item.sample_video_url" :href="item.sample_video_url" target="_blank">SAMPLE</a>
+              <a v-if="item.sample_video_url" :href="item.sample_video_url" target="_blank" class="mr-3">SAMPLE</a>
+              <a v-if="item.material_url" :href="item.material_url" target="_blank"><i class="fa fa-file-alt"></i> Xem đề</a>
             </td>
             <td class="td vs-table--td text-center">
               <vs-chip :color="item.total_questions > 0 ? 'success' : 'danger'">{{ item.total_questions }}</vs-chip>
@@ -60,10 +61,14 @@
         </div>
       </div>
       <div class="mb-3">
+        <label class="vs-input--label">Link tài liệu đề bài (Google Docs/Drive)</label>
+        <vs-input class="w-full" v-model="lessonForm.material_url" />
+      </div>
+      <div class="mb-3" v-if="!isWriting">
         <label class="vs-input--label">Link playlist YouTube (TEST + SAMPLE)</label>
         <vs-input class="w-full" v-model="lessonForm.playlist_url" />
       </div>
-      <div class="vx-row mb-3">
+      <div class="vx-row mb-3" v-if="!isWriting">
         <div class="vx-col w-1/2">
           <label class="vs-input--label">Video TEST</label>
           <vs-input class="w-full" v-model="lessonForm.test_video_url" />
@@ -127,6 +132,11 @@ export default {
       questions: []
     }
   },
+  computed: {
+    isWriting() {
+      return this.curriculum && this.curriculum.skill === 'writing'
+    }
+  },
   created() {
     this.getData()
   },
@@ -145,7 +155,7 @@ export default {
     },
     openLesson(item) {
       const nextNo = this.lessons.length ? Math.max(...this.lessons.map(l => l.lesson_no)) + 1 : 1
-      this.lessonForm = item ? { ...item } : { id: 0, lesson_no: nextNo, title: '', parts: '', playlist_url: '', test_video_url: '', sample_video_url: '', content: '' }
+      this.lessonForm = item ? { ...item } : { id: 0, lesson_no: nextNo, title: '', parts: '', playlist_url: '', test_video_url: '', sample_video_url: '', material_url: '', content: '' }
       this.lessonForm.curriculum_id = this.curriculum.id
       this.isLessonActive = true
     },
