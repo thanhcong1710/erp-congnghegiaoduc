@@ -137,18 +137,15 @@
       </div>
     </vs-popup>
 
-    <review-submission :submission-id="reviewId" :active.sync="isReviewActive" @saved="getData" />
   </div>
 </template>
 
 <script>
 import axios from '../../../../http/axios.js'
-import ReviewSubmission from './ReviewSubmission.vue'
 
 const COLORS = ['#7367f0', '#28c76f', '#f59f4c', '#ea5455', '#00b8d4', '#9c6ade', '#4f7cf7', '#16a394']
 
 export default {
-  components: { ReviewSubmission },
   data() {
     return {
       tab: 'links',
@@ -162,8 +159,6 @@ export default {
       students: [],
       subMap: {},
       keyword: '',
-      reviewId: null,
-      isReviewActive: false,
       isMsgActive: false,
       msgStudent: null,
       msgText: ''
@@ -307,8 +302,8 @@ export default {
     openCell(s, a) {
       const sub = this.cellSub(s, a)
       if (!sub || sub.status === 'pending') return
-      this.reviewId = sub.id
-      this.isReviewActive = true
+      // Mở trang chấm bài riêng (dùng tốt trên điện thoại)
+      this.$router.push(`/lms/homework/submissions/${sub.id}`)
     },
 
     // ===== Lịch bài tập =====

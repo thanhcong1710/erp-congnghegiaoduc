@@ -125,12 +125,14 @@ class ClassHomeworkController extends Controller
      */
     public function submission($id, MediaStorageService $storage)
     {
-        $sub = u::first("SELECT hs.*, s.name AS student_name, s.lms_code, a.lesson_id,
-                l.lesson_no, l.title AS lesson_title, l.material_url, l.playlist_url
+        $sub = u::first("SELECT hs.*, s.name AS student_name, s.lms_code, a.lesson_id, a.deadline_at,
+                l.lesson_no, l.title AS lesson_title, l.material_url, l.playlist_url, l.test_video_url, l.sample_video_url,
+                c.cls_name, c.product_id, (SELECT name FROM users WHERE id = hs.reviewer_id) AS reviewer_name
             FROM hw_submissions AS hs
             JOIN students AS s ON s.id = hs.student_id
             JOIN hw_assignments AS a ON a.id = hs.assignment_id
             JOIN hw_lessons AS l ON l.id = a.lesson_id
+            JOIN classes AS c ON c.id = hs.class_id
             WHERE hs.id = " . (int) $id);
         if (!$sub || !$this->service->findClassForUser((int) $sub->class_id, Auth::user())) {
             return $this->fail('Không tìm thấy bài nộp');
@@ -139,8 +141,44 @@ class ClassHomeworkController extends Controller
         $sub->questions = $storage->decorateQuestions(u::query("SELECT * FROM hw_questions
             WHERE lesson_id = {$sub->lesson_id} ORDER BY sort_order, part_no, question_no, id"));
         $sub->answers = u::query("SELECT * FROM hw_answers WHERE submission_id = {$sub->id} ORDER BY part_no, question_no, id");
+        $sub->nav = $this->navigation($sub);
 
         return response()->json((object) ['status' => 1, 'data' => $sub]);
+    }
+
+    /**
+     * Điều hướng chấm liên tục trong lớp: bài trước / bài sau (theo buổi, tên HV) + bài chờ chấm kế tiếp
+     */
+    private function navigation($sub): array
+    {
+        $rows = u::query("SELECT hs.id, hs.status
+            FROM hw_submissions AS hs
+            JOIN hw_assignments AS a ON a.id = hs.assignment_id
+            JOIN hw_lessons AS l ON l.id = a.lesson_id
+            JOIN students AS s ON s.id = hs.student_id
+            WHERE hs.class_id = {$sub->class_id} AND hs.status <> 'pending'
+            ORDER BY l.lesson_no, s.name, hs.id");
+        $ids = array_map('intval', array_column($rows, 'id'));
+        $pos = array_search((int) $sub->id, $ids, true);
+        $nextPending = null;
+        // Bài chờ chấm kế tiếp: ưu tiên sau vị trí hiện tại, nếu hết thì quay lại từ đầu
+        $ordered = $pos === false ? $rows : array_merge(array_slice($rows, $pos + 1), array_slice($rows, 0, $pos));
+        foreach ($ordered as $r) {
+            if ($r->status !== 'reviewed') {
+                $nextPending = (int) $r->id;
+                break;
+            }
+        }
+        return [
+            'prev' => $pos !== false && $pos > 0 ? $ids[$pos - 1] : null,
+            'next' => $pos !== false && $pos < count($ids) - 1 ? $ids[$pos + 1] : null,
+            'next_pending' => $nextPending,
+            'position' => $pos === false ? 0 : $pos + 1,
+            'total' => count($ids),
+            'pending' => count(array_filter($rows, function ($r) {
+                return $r->status !== 'reviewed';
+            })),
+        ];
     }
 
     /**

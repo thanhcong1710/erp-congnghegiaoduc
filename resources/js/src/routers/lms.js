@@ -553,6 +553,20 @@ export default {
         },
       },
       {
+        path: "/lms/homework/submissions/:id",
+        name: "lms-homework-submission-review",
+        component: () => import("@/views/lms/homework/submissions/review.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Bài tập theo lớp", url: "/lms/homework/classes" },
+            { title: "Chấm bài", active: true },
+          ],
+          pageTitle: "Chấm bài",
+          rule: "editor",
+        },
+      },
+      {
         path: "/lms/homework/curriculums",
         name: "lms-homework-curriculums",
         component: () => import("@/views/lms/homework/curriculums/index.vue"),
