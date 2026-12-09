@@ -186,15 +186,21 @@
               <textarea v-model="drafts[l.assignment_id].text" rows="12" :disabled="l.status === 'reviewed'"
                 placeholder="✍️ Gõ bài làm của em vào đây (ghi rõ Email 1, Email 2...)"></textarea>
             </template>
+            <!-- Thanh nộp bài (dính đáy khi cuộn): tiến độ + trạng thái nộp + nút -->
             <div v-if="l.status !== 'reviewed'" class="submit-bar">
-              <span v-if="answerable(l).length" class="answered">✏️ Đã làm <b>{{ answeredCount(l) }}/{{ answerable(l).length }}</b> câu <i v-if="draftSavedAt[l.assignment_id]">· đã lưu nháp</i></span>
+              <div class="submit-info">
+                <span v-if="answerable(l).length" class="answered">✏️ Đã làm <b>{{ answeredCount(l) }}/{{ answerable(l).length }}</b> câu</span>
+                <span v-if="draftSavedAt[l.assignment_id]" class="draft-saved">💾 Đã lưu nháp</span>
+                <span v-if="l.submitted_at" class="sent-at">✅ Đã nộp {{ fmtDateTime(l.submitted_at) }}</span>
+              </div>
               <button class="btn btn-primary" :disabled="saving" @click="submitWriting(l)">
                 {{ saving ? '⏳ Đang nộp...' : (l.submitted_at ? '🔄 Nộp lại bài' : '🚀 Nộp bài') }}
               </button>
+              <div v-if="l.submitted_at" class="submit-note">Em có thể sửa và nộp lại cho tới khi giáo viên chấm.</div>
             </div>
           </template>
 
-          <p v-if="l.submitted_at" class="submitted-at">✅ Em đã nộp lúc {{ fmtDateTime(l.submitted_at) }}<template v-if="l.status !== 'reviewed'"> · có thể nộp lại trước khi giáo viên chấm</template></p>
+          <p v-if="l.submitted_at && (isSpeaking || l.status === 'reviewed')" class="submitted-at">✅ Em đã nộp lúc {{ fmtDateTime(l.submitted_at) }}<template v-if="l.status !== 'reviewed'"> · có thể nộp lại trước khi giáo viên chấm</template></p>
         </div>
       </div>
 
@@ -629,11 +635,14 @@ textarea:disabled { background: #fafafc; }
 .submitted-at { font-size: 14px; color: #17804a; margin-top: 10px; }
 .link-origin { display: inline-block; font-size: 13px; color: #8a8aa0; margin-top: 4px; }
 /* Thanh nộp bài dính đáy màn hình khi đang làm */
-.submit-bar { position: sticky; bottom: 0; z-index: 5; background: rgba(255, 255, 255, .96); backdrop-filter: blur(4px); margin: 14px -16px -18px; padding: 10px 16px 14px; border-top: 1px solid #f0f0f4; }
-.submit-bar .btn-primary { margin-top: 6px; }
-.answered { font-size: 14px; color: #55556a; }
+.submit-bar { position: sticky; bottom: 0; z-index: 5; background: rgba(255, 255, 255, .97); backdrop-filter: blur(4px); margin: 16px -16px 0; padding: 10px 16px 12px; border-top: 1px solid #f0f0f4; box-shadow: 0 -6px 14px rgba(30, 30, 60, .05); }
+.submit-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
+.answered { color: #55556a; }
 .answered b { color: #b30000; }
-.answered i { color: #22a55b; font-style: normal; font-size: 13px; }
+.draft-saved { color: #22a55b; font-size: 13px; }
+.sent-at { margin-left: auto; color: #17804a; font-size: 13px; font-weight: 600; background: #e6f7ee; border-radius: 20px; padding: 2px 10px; }
+.submit-bar .btn-primary { margin-top: 8px; }
+.submit-note { text-align: center; font-size: 13px; color: #8a8aa0; margin-top: 6px; }
 
 .hw-footer { text-align: center; font-size: 13px; color: #9a9ab0; padding: 16px 0 30px; line-height: 1.6; }
 .hw-error, .hw-loading { text-align: center; padding: 80px 20px; color: var(--muted); }
