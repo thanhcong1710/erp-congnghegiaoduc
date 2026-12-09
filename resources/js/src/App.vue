@@ -36,7 +36,7 @@ export default {
       return this.$store.state.auth.isUserLoggedIn()
     },
     shouldShowAiChat() {
-      const excludedPaths = ['/pages/login', '/pages/print/'];
+      const excludedPaths = ['/pages/login', '/pages/print/', '/hw/'];
       return !excludedPaths.some(path => this.$route.path.startsWith(path));
     }
   },

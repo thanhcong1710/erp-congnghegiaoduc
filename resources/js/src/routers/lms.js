@@ -526,6 +526,33 @@ export default {
         },
       },
       {
+        path: "/lms/homework/classes",
+        name: "lms-homework-classes",
+        component: () => import("@/views/lms/homework/classes/index.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Bài tập theo lớp", active: true },
+          ],
+          pageTitle: "Bài tập theo lớp",
+          rule: "editor",
+        },
+      },
+      {
+        path: "/lms/homework/classes/:id",
+        name: "lms-homework-class-detail",
+        component: () => import("@/views/lms/homework/classes/detail.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Bài tập theo lớp", url: "/lms/homework/classes" },
+            { title: "Chi tiết lớp", active: true },
+          ],
+          pageTitle: "Bài tập của lớp",
+          rule: "editor",
+        },
+      },
+      {
         path: "/lms/homework/curriculums",
         name: "lms-homework-curriculums",
         component: () => import("@/views/lms/homework/curriculums/index.vue"),

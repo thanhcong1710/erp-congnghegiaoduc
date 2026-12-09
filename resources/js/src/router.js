@@ -107,6 +107,15 @@ const router = new Router({
         // PAGES
         // =============================================================================
         {
+          // Trang bài tập của học viên – link riêng, không cần đăng nhập
+          path: '/hw/:token',
+          name: 'student-homework',
+          component: () => import('@/views/pages/homework/StudentHomework.vue'),
+          meta: {
+            rule: 'editor'
+          }
+        },
+        {
           path: '/pages/login',
           name: 'page-login',
           component: () => import('@/views/pages/login/Login.vue'),

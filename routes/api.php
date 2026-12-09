@@ -24,6 +24,14 @@ Route::group(['middleware' => 'api'], function ($router) {
     Route::prefix('export')->group(function () {
         Route::get('import/{import_id}', 'ExportsController@import');
     });
+    // Trang bài tập của học viên (link riêng, không cần đăng nhập)
+    Route::prefix('hw-public/{token}')->middleware('throttle:60,1')->group(function () {
+        Route::get('/', 'Homework\StudentPortalController@show');
+        Route::post('viewed', 'Homework\StudentPortalController@markViewed');
+        Route::post('submit-writing', 'Homework\StudentPortalController@submitWriting');
+        Route::post('presign', 'Homework\StudentPortalController@presignUpload');
+        Route::post('submit-media', 'Homework\StudentPortalController@submitMedia');
+    });
     Route::group(['middleware' => 'jwt.auth'], function ($router) {
         Route::post('revoke-token', 'AuthController@revokeToken');
         Route::get('menu', 'MenuController@index');
@@ -565,6 +573,14 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('lessons/delete/{id}', 'Homework\CurriculumController@deleteLesson');
                 Route::get('lessons/{lessonId}/questions', 'Homework\CurriculumController@listQuestions');
                 Route::post('lessons/{lessonId}/questions', 'Homework\CurriculumController@saveQuestions');
+            });
+            Route::prefix('classes')->group(function () {
+                Route::post('list', 'Homework\ClassHomeworkController@list');
+                Route::get('show/{classId}', 'Homework\ClassHomeworkController@show');
+                Route::post('links/regenerate/{linkId}', 'Homework\ClassHomeworkController@regenerateLink');
+                Route::post('assignments/update/{id}', 'Homework\ClassHomeworkController@updateAssignment');
+                Route::get('submissions/{id}', 'Homework\ClassHomeworkController@submission');
+                Route::post('submissions/{id}/review', 'Homework\ClassHomeworkController@review');
             });
         });
 

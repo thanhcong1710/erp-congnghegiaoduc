@@ -141,6 +141,12 @@ export default [
         permission: 'lms_homework',
         submenu: [
           {
+            url: '/lms/homework/classes',
+            name: 'Bài tập theo lớp',
+            slug: 'lms-homework-classes',
+            permission: 'lms_homework',
+          },
+          {
             url: '/lms/homework/curriculums',
             name: 'Giáo trình bài tập',
             slug: 'lms-homework-curriculums',
