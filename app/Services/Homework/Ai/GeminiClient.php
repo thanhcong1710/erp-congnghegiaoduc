@@ -14,12 +14,38 @@ class GeminiClient
     private $apiKey;
     private $apiUrl;
     private $model;
+    private $httpProxy;
 
     public function __construct()
     {
-        $this->apiKey = config('ai.gemini.api_key');
-        $this->apiUrl = rtrim(config('ai.gemini.api_url'), '/');
+        $this->apiKey = config('homework.ai.api_key');
+        $this->apiUrl = rtrim(config('homework.ai.api_url'), '/');
         $this->model = config('homework.ai.model');
+        $this->httpProxy = config('homework.ai.http_proxy');
+    }
+
+    /**
+     * HTTP client có key + proxy (nếu cấu hình)
+     */
+    private function http(int $timeout, array $headers = [])
+    {
+        if (!$this->apiKey) {
+            throw new \Exception('Chưa cấu hình HOMEWORK_AI_API_KEY (Gemini) trên server');
+        }
+        $http = Http::timeout($timeout)->withHeaders(['x-goog-api-key' => $this->apiKey] + $headers);
+        return $this->httpProxy ? $http->withOptions(['proxy' => $this->httpProxy]) : $http;
+    }
+
+    /**
+     * Rút gọn lỗi Google thành 1 dòng dễ đọc (không lộ chi tiết dài)
+     */
+    private function apiError(string $prefix, $res): \Exception
+    {
+        $msg = $res->json()['error']['message'] ?? mb_substr($res->body(), 0, 200);
+        if (stripos($msg, 'API key not valid') !== false) {
+            $msg = 'API key Gemini không hợp lệ – kiểm tra HOMEWORK_AI_API_KEY trong .env rồi chạy config:clear';
+        }
+        return new \Exception($prefix . ' (' . $res->status() . '): ' . $msg);
     }
 
     public function model(): string
@@ -64,14 +90,13 @@ class GeminiClient
             $config['mediaResolution'] = $options['media_resolution'];
         }
 
-        $res = Http::timeout($options['timeout'] ?? 180)
-            ->withHeaders(['x-goog-api-key' => $this->apiKey])
+        $res = $this->http($options['timeout'] ?? 180)
             ->post("{$this->apiUrl}/models/{$this->model}:generateContent", [
                 'contents' => [['role' => 'user', 'parts' => $parts]],
                 'generationConfig' => $config,
             ]);
         if (!$res->successful()) {
-            throw new \Exception('Gemini ' . $res->status() . ': ' . mb_substr($res->body(), 0, 400));
+            throw $this->apiError('Gemini', $res);
         }
         $json = $res->json();
         $text = '';
@@ -112,8 +137,7 @@ class GeminiClient
     public function uploadFile(string $path, string $mime, string $displayName): array
     {
         $uploadBase = str_replace('/v1beta', '/upload/v1beta', $this->apiUrl);
-        $start = Http::timeout(60)->withHeaders([
-            'x-goog-api-key' => $this->apiKey,
+        $start = $this->http(60, [
             'X-Goog-Upload-Protocol' => 'resumable',
             'X-Goog-Upload-Command' => 'start',
             'X-Goog-Upload-Header-Content-Length' => (string) filesize($path),
@@ -121,11 +145,11 @@ class GeminiClient
         ])->post("{$uploadBase}/files", ['file' => ['display_name' => $displayName]]);
         $uploadUrl = $start->header('X-Goog-Upload-URL');
         if (!$uploadUrl) {
-            throw new \Exception('Không khởi tạo được upload lên Gemini: ' . mb_substr($start->body(), 0, 300));
+            throw $this->apiError('Không khởi tạo được upload lên Gemini', $start);
         }
 
         // Upload dạng stream để không nạp cả file vào RAM
-        $res = (new Client(['timeout' => 600]))->post($uploadUrl, [
+        $res = (new Client(['timeout' => 600] + ($this->httpProxy ? ['proxy' => $this->httpProxy] : [])))->post($uploadUrl, [
             'headers' => [
                 'Content-Length' => (string) filesize($path),
                 'X-Goog-Upload-Offset' => '0',
@@ -144,8 +168,7 @@ class GeminiClient
     {
         for ($i = 0; $i < 60 && ($file['state'] ?? '') === 'PROCESSING'; $i++) {
             sleep(3);
-            $file = Http::timeout(30)->withHeaders(['x-goog-api-key' => $this->apiKey])
-                ->get("{$this->apiUrl}/{$file['name']}")->json();
+            $file = $this->http(30)->get("{$this->apiUrl}/{$file['name']}")->json();
         }
         if (($file['state'] ?? '') !== 'ACTIVE') {
             throw new \Exception('Gemini chưa xử lý xong file (state=' . ($file['state'] ?? '?') . ')');
@@ -156,7 +179,7 @@ class GeminiClient
     public function deleteFile(string $name): void
     {
         try {
-            Http::timeout(30)->withHeaders(['x-goog-api-key' => $this->apiKey])->delete("{$this->apiUrl}/{$name}");
+            $this->http(30)->delete("{$this->apiUrl}/{$name}");
         } catch (\Exception $e) {
             // File tự xoá sau 48h nên bỏ qua lỗi
         }

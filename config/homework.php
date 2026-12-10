@@ -31,6 +31,11 @@ return [
 
     // AI gợi ý chấm bài (Gemini – API key theo config/ai.php)
     'ai' => [
+        // Key Gemini riêng cho chấm bài (tài khoản tính tiền theo lượt), tách khỏi AI chatbot
+        'api_key' => env('HOMEWORK_AI_API_KEY', env('GEMINI_API_KEY')),
+        // Gọi thẳng Google (File API upload video không đi qua proxy được)
+        'api_url' => env('HOMEWORK_AI_API_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'http_proxy' => env('HOMEWORK_AI_HTTP_PROXY', env('GEMINI_HTTP_PROXY')),
         'model' => env('HOMEWORK_AI_MODEL', env('GEMINI_MODEL', 'gemini-2.5-flash')),
         'prompt_version' => 'v1',
         'thinking_budget' => (int) env('HOMEWORK_AI_THINKING_BUDGET', 0), // 0 = tắt "suy nghĩ" để tiết kiệm token
