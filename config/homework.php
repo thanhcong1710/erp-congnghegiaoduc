@@ -67,8 +67,8 @@ return [
         'batch_discount' => 0.5,
 
         // Đơn giá bán cho khách (VNĐ/lượt) – 1 lượt = 1 bài nộp; VIDEO tối đa video_minutes_per_unit phút/lượt
-        'price_text_vnd' => (int) env('HOMEWORK_AI_PRICE_TEXT', 2000),
-        'price_video_vnd' => (int) env('HOMEWORK_AI_PRICE_VIDEO', 5000),
+        'price_text_vnd' => (int) env('HOMEWORK_AI_PRICE_TEXT', 1000),
+        'price_video_vnd' => (int) env('HOMEWORK_AI_PRICE_VIDEO', 3000),
         'video_minutes_per_unit' => 10,
 
         // Hạn mức lượt tính tiền mỗi tháng (0 = không giới hạn)

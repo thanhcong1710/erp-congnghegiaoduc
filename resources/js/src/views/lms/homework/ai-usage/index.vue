@@ -31,11 +31,6 @@
             <div><b>{{ money(amount) }}</b><span>Thành tiền theo đơn giá</span>
               <small>TEXT {{ money(data.prices.text) }} · VIDEO {{ money(data.prices.video) }}/lượt</small></div>
           </div>
-          <div class="tile">
-            <div class="t-icon" style="background:#fff2e3">⚙️</div>
-            <div><b>{{ money(costVnd) }}</b><span>Chi phí Gemini thực tế</span>
-              <small>${{ costUsd.toFixed(3) }} · lãi gộp {{ margin }}%</small></div>
-          </div>
         </template>
       </div>
       <p class="note">1 lượt = 1 bài nộp được AI chấm (VIDEO: tối đa 10 phút/lượt). Bấm lại câu đã có gợi ý, chấm lỗi → không tính lượt.
@@ -54,7 +49,6 @@
               <th class="r">Lượt VIDEO</th>
               <th class="r">Lần gọi</th>
               <th v-if="data.is_admin" class="r">Thành tiền</th>
-              <th v-if="data.is_admin" class="r">Chi phí (USD)</th>
             </tr>
           </thead>
           <tbody>
@@ -64,9 +58,8 @@
               <td class="r">{{ row.video }}</td>
               <td class="r">{{ row.calls }}</td>
               <td v-if="data.is_admin" class="r"><b>{{ money(row.amount) }}</b></td>
-              <td v-if="data.is_admin" class="r">{{ row.cost.toFixed(4) }}</td>
             </tr>
-            <tr v-if="!rows.length"><td :colspan="data.is_admin ? 6 : 4" class="empty">Chưa có lượt gọi AI trong tháng này</td></tr>
+            <tr v-if="!rows.length"><td :colspan="data.is_admin ? 5 : 4" class="empty">Chưa có lượt gọi AI trong tháng này</td></tr>
           </tbody>
         </table>
       </div>
@@ -135,15 +128,6 @@ export default {
     amount() {
       return this.units('text') * this.data.prices.text + this.units('video') * this.data.prices.video
     },
-    costUsd() {
-      return this.data.summary.reduce((s, r) => s + Number(r.cost_usd || 0), 0)
-    },
-    costVnd() {
-      return Math.round(this.costUsd * this.data.prices.usd_vnd)
-    },
-    margin() {
-      return this.amount ? Math.round((1 - this.costVnd / this.amount) * 100) : 0
-    },
     errors() {
       return this.data.summary.reduce((s, r) => s + Number(r.errors || 0), 0)
     },
@@ -153,10 +137,9 @@ export default {
       const map = {}
       this.data[this.tab].forEach(r => {
         const [key, label] = keyOf(r)
-        const row = map[key] || (map[key] = { key, label, text: 0, video: 0, calls: 0, cost: 0, amount: 0 })
+        const row = map[key] || (map[key] = { key, label, text: 0, video: 0, calls: 0, amount: 0 })
         row[r.billing_type] += Number(r.units || 0)
         row.calls += Number(r.calls || 0)
-        row.cost += Number(r.cost_usd || 0)
       })
       return Object.values(map).map(r => {
         if (this.data.is_admin) r.amount = r.text * this.data.prices.text + r.video * this.data.prices.video
@@ -201,8 +184,8 @@ export default {
     },
     exportCsv() {
       const col = this.tabs.find(t => t.key === this.tab).col
-      const head = [col, 'Lượt TEXT', 'Lượt VIDEO', 'Lần gọi'].concat(this.data.is_admin ? ['Thành tiền (đ)', 'Chi phí (USD)'] : [])
-      const lines = [head].concat(this.rows.map(r => [r.label, r.text, r.video, r.calls].concat(this.data.is_admin ? [r.amount, r.cost.toFixed(4)] : [])))
+      const head = [col, 'Lượt TEXT', 'Lượt VIDEO', 'Lần gọi'].concat(this.data.is_admin ? ['Thành tiền (đ)'] : [])
+      const lines = [head].concat(this.rows.map(r => [r.label, r.text, r.video, r.calls].concat(this.data.is_admin ? [r.amount] : [])))
       const csv = '﻿' + lines.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))

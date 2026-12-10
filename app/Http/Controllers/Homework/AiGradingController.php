@@ -178,11 +178,11 @@ class AiGradingController extends Controller
             }
         }
         $select = "u.billing_type, SUM(u.unit_count) AS units, COUNT(*) AS calls,
-            SUM(u.status = 'error') AS errors, SUM(u.cost_usd) AS cost_usd";
+            SUM(u.status = 'error') AS errors";
         $data = [
             'month' => $month,
             'is_admin' => $isAdmin,
-            'prices' => ['text' => config('homework.ai.price_text_vnd'), 'video' => config('homework.ai.price_video_vnd'), 'usd_vnd' => config('homework.ai.usd_vnd_rate')],
+            'prices' => ['text' => config('homework.ai.price_text_vnd'), 'video' => config('homework.ai.price_video_vnd')],
             'quota' => ['text' => config('homework.ai.quota_text_monthly'), 'video' => config('homework.ai.quota_video_monthly')],
             'summary' => DB::select("SELECT $select FROM hw_ai_usages u WHERE $cond GROUP BY u.billing_type", $bind),
             'by_class' => DB::select("SELECT u.class_id, c.cls_name, $select FROM hw_ai_usages u LEFT JOIN classes c ON c.id = u.class_id
@@ -192,13 +192,8 @@ class AiGradingController extends Controller
             'by_day' => DB::select("SELECT DATE(u.created_at) AS day, $select FROM hw_ai_usages u WHERE $cond
                 GROUP BY DATE(u.created_at), u.billing_type ORDER BY day", $bind),
         ];
+        // Không trả chi phí Gemini thực tế ra ngoài; giáo viên không xem đơn giá / số tiền
         if (!$isAdmin) {
-            // Giáo viên không xem chi phí / số tiền
-            foreach (['summary', 'by_class', 'by_teacher', 'by_day'] as $k) {
-                foreach ($data[$k] as $row) {
-                    unset($row->cost_usd);
-                }
-            }
             unset($data['prices']);
         }
         return $this->ok('', $data);
