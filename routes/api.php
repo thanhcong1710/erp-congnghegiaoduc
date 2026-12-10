@@ -447,6 +447,7 @@ Route::group(['middleware' => 'api'], function ($router) {
         });
 
         Route::post('dashboard', 'DashboardController@index');
+        Route::get('dashboard/sales-live', 'SalesLiveController@dashboard');
         Route::group(['prefix' => 'dashboard'], function () {
             Route::post('overview', 'DashboardController@overview');
             Route::post('01', 'DashboardController@dashboard01');

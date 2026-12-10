@@ -22,7 +22,6 @@
               <div>
                 <div class="sl-kpi-label">TỔNG THỰC THU</div>
                 <div class="sl-kpi-value">{{ money(summary.collected) }}</div>
-                <div class="sl-up" :class="{ zero: !summary.today_collected }">▲ {{ money(summary.today_collected) }} hôm nay</div>
               </div>
             </div>
             <div class="sl-kpi">

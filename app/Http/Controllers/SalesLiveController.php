@@ -34,9 +34,22 @@ class SalesLiveController extends Controller
             return response()->json((object) ['status' => 0, 'message' => 'Link không hợp lệ'], 404);
         }
 
+        return $this->boardResponse($request);
+    }
+
+    /**
+     * Bản nhúng trong Dashboard (cần đăng nhập, mọi role đều xem được) – dùng chung dữ liệu/cache với bản TV.
+     */
+    public function dashboard(Request $request)
+    {
+        return $this->boardResponse($request);
+    }
+
+    private function boardResponse(Request $request)
+    {
         $period = in_array($request->period, self::PERIODS, true) ? $request->period : 'month';
 
-        // Cache ngắn để nhiều TV cùng mở không dồn query vào DB
+        // Cache ngắn để nhiều TV/người dùng cùng mở không dồn query vào DB
         $data = Cache::remember("sales_live:$period", 15, function () use ($period) {
             return $this->buildBoard($period);
         });

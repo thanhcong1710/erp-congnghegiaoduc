@@ -28,6 +28,9 @@
       </div>
     </div>
 
+    <!-- SALES LIVE: bảng xếp hạng thực thu toàn công ty (mọi role) -->
+    <sales-live-widget />
+
     <!-- SALES DASHBOARD -->
     <template v-if="overviewData.is_sales && !overviewData.is_admin">
       <div class="mb-5 flex items-center">
@@ -607,11 +610,13 @@ import Multiselect from "vue-multiselect";
 import axios from '../http/axios.js'
 import VueApexCharts from 'vue-apexcharts'
 import u from '../until/helper.js';
+import SalesLiveWidget from './dashboard/SalesLiveWidget.vue'
 
 export default {
   components: {
     VueApexCharts,
     Multiselect,
+    SalesLiveWidget,
   },
   data () {
     return {
