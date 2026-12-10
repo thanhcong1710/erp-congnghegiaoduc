@@ -30,4 +30,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Bảng Sales Live trình chiếu TV (không cần đăng nhập, bảo vệ bằng key trên URL)
+    'sales_live' => [
+        'key' => env('SALES_LIVE_KEY'),
+    ],
+
 ];

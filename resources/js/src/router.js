@@ -116,6 +116,15 @@ const router = new Router({
           }
         },
         {
+          // Bảng Sales Live trình chiếu TV – link có key, không cần đăng nhập
+          path: '/sales-live/:key',
+          name: 'sales-live',
+          component: () => import('@/views/pages/sales-live/SalesLive.vue'),
+          meta: {
+            rule: 'editor'
+          }
+        },
+        {
           path: '/pages/login',
           name: 'page-login',
           component: () => import('@/views/pages/login/Login.vue'),

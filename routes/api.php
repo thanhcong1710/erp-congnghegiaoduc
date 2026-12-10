@@ -32,6 +32,8 @@ Route::group(['middleware' => 'api'], function ($router) {
         Route::post('presign', 'Homework\StudentPortalController@presignUpload');
         Route::post('submit-media', 'Homework\StudentPortalController@submitMedia');
     });
+    // Bảng Sales Live trình chiếu TV (link có key, không cần đăng nhập)
+    Route::get('sales-live/{key}', 'SalesLiveController@show')->middleware('throttle:30,1');
     Route::group(['middleware' => 'jwt.auth'], function ($router) {
         Route::post('revoke-token', 'AuthController@revokeToken');
         Route::get('menu', 'MenuController@index');
