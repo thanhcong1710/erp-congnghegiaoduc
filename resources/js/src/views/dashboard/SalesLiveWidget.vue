@@ -19,13 +19,6 @@
       <!-- KPI -->
       <div class="slw-kpis">
         <div class="slw-kpi">
-          <div class="slw-kpi-icon">₫</div>
-          <div>
-            <div class="slw-kpi-label">Tổng thực thu</div>
-            <div class="slw-kpi-value">{{ money(summary.collected) }}</div>
-          </div>
-        </div>
-        <div class="slw-kpi">
           <div class="slw-kpi-icon">🛒</div>
           <div>
             <div class="slw-kpi-label">Đơn phát sinh</div>
@@ -231,7 +224,7 @@ export default {
 .slw-tabs button.on { background: #fff; color: #c8101f; }
 
 /* KPI */
-.slw-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+.slw-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
 .slw-kpi {
   display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 14px;
   background: linear-gradient(180deg, #fff 0%, #fdf0f2 100%); box-shadow: 0 4px 14px rgba(215, 26, 42, .1);
@@ -330,7 +323,6 @@ export default {
   .slw-tabs button { flex: 1; }
   .slw-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
   .slw-kpi { padding: 12px; gap: 10px; }
-  .slw-kpi:first-child { grid-column: 1 / -1; }
   .slw-kpi-icon { width: 38px; height: 38px; font-size: 18px; }
   .slw-kpi-value { font-size: 22px; }
   .slw-hero { padding: 14px; gap: 12px; align-items: flex-start; }

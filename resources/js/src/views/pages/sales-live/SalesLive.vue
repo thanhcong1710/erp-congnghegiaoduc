@@ -1,6 +1,7 @@
 <template>
-  <!-- Bảng Sales Live trình chiếu TV: khung cố định 1920x1080, tự co giãn vừa màn hình, không scroll trang -->
-  <div class="sl-viewport">
+  <!-- Bảng Sales Live trình chiếu TV: khung cố định 1920x1080, tự co giãn vừa màn hình, không scroll trang.
+       embedded = nhúng trong Dashboard: co theo bề rộng khung chứa, giữ tỉ lệ 16:9 -->
+  <div class="sl-viewport" :class="{ embedded }" :style="viewportStyle">
     <div class="sl-stage" :style="stageStyle">
       <div v-if="error" class="sl-error">{{ error }}</div>
 
@@ -17,13 +18,6 @@
           </div>
 
           <div class="sl-kpis">
-            <div class="sl-kpi">
-              <div class="sl-kpi-icon">₫</div>
-              <div>
-                <div class="sl-kpi-label">TỔNG THỰC THU</div>
-                <div class="sl-kpi-value">{{ money(summary.collected) }}</div>
-              </div>
-            </div>
             <div class="sl-kpi">
               <div class="sl-kpi-icon">🛒</div>
               <div>
@@ -181,6 +175,9 @@ const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ N
 
 export default {
   name: 'SalesLive',
+  props: {
+    embedded: { type: Boolean, default: false }
+  },
   data () {
     return {
       board: null,
@@ -211,6 +208,9 @@ export default {
       const pad = n => String(n).padStart(2, '0')
       return `${WEEKDAYS[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
     },
+    viewportStyle () {
+      return this.embedded ? { height: Math.round(STAGE_H * this.scale) + 'px' } : {}
+    },
     stageStyle () {
       return { transform: `translate(-50%, -50%) scale(${this.scale})` }
     },
@@ -221,28 +221,34 @@ export default {
     }
   },
   mounted () {
-    document.body.style.overflow = 'hidden'
+    if (!this.embedded) document.body.style.overflow = 'hidden'
     this.fit()
     window.addEventListener('resize', this.fit)
+    // Bản nhúng: khung chứa đổi rộng (thu/mở menu) thì co lại theo
+    if (this.embedded && window.ResizeObserver) {
+      this.resizeObserver = new ResizeObserver(this.fit)
+      this.resizeObserver.observe(this.$el)
+    }
     // Giữ top 10 đứng yên một lúc rồi mới bắt đầu tự cuộn
     this.scrollPausedUntil = Date.now() + SCROLL_TOP_HOLD_MS
     this.load()
     this.timers.push(setInterval(() => { this.now = new Date() }, 1000))
     this.timers.push(setInterval(this.load, REFRESH_MS))
     this.timers.push(setInterval(this.autoScroll, SCROLL_STEP_MS))
-    if (this.$route.query.rotate !== '0') {
+    if (!this.embedded && this.$route.query.rotate !== '0') {
       this.timers.push(setInterval(() => { this.screen = (this.screen + 1) % 2 }, ROTATE_MS))
     }
   },
   beforeDestroy () {
-    document.body.style.overflow = ''
+    if (!this.embedded) document.body.style.overflow = ''
     window.removeEventListener('resize', this.fit)
+    if (this.resizeObserver) this.resizeObserver.disconnect()
     this.timers.forEach(clearInterval)
   },
   methods: {
     load () {
-      const period = this.$route.query.period || 'month'
-      axios.get(`/api/sales-live/${encodeURIComponent(this.$route.params.key)}`, { params: { period } })
+      const period = (!this.embedded && this.$route.query.period) || 'month'
+      axios.get(this.apiUrl(), { params: { period }, headers: this.apiHeaders() })
         .then(res => {
           if (res.data.status !== 1) return
           this.markNewOrder(res.data.data.feed)
@@ -254,6 +260,13 @@ export default {
           if (err.response && err.response.status === 404) this.error = 'Link không hợp lệ'
         })
     },
+    // Bản TV gọi bằng key trên link; bản nhúng Dashboard gọi API cần đăng nhập
+    apiUrl () {
+      return this.embedded ? '/api/dashboard/sales-live' : `/api/sales-live/${encodeURIComponent(this.$route.params.key)}`
+    },
+    apiHeaders () {
+      return this.embedded ? { Authorization: `Bearer ${localStorage.getItem('accessToken')}` } : {}
+    },
     // Có đơn mới so với lần tải trước → nháy hiệu ứng chúc mừng
     markNewOrder (feed) {
       const newest = feed && feed[0]
@@ -263,6 +276,10 @@ export default {
       }
     },
     fit () {
+      if (this.embedded) {
+        this.scale = (this.$el ? this.$el.clientWidth : 0) / STAGE_W
+        return
+      }
       this.scale = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H)
     },
     pauseScroll () {
@@ -321,6 +338,10 @@ export default {
     linear-gradient(160deg, #fff5f6 0%, #fde6ea 55%, #f8d3d9 100%);
   font-family: 'Montserrat', 'Segoe UI', Helvetica, Arial, sans-serif;
   color: #2b1a1d;
+}
+.sl-viewport.embedded {
+  position: relative; top: auto; left: auto; right: auto; bottom: auto; z-index: auto;
+  width: 100%; border-radius: 16px; box-shadow: 0 6px 20px rgba(215, 26, 42, .15);
 }
 .sl-stage {
   position: absolute;

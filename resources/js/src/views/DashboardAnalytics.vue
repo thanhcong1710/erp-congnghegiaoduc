@@ -9,6 +9,12 @@
 
 <template>
   <div id="dashboard-analytics" v-if="overviewData">
+    <!-- SALES LIVE (mọi role): desktop/tablet hiện đúng bảng TV, mobile dùng bản gọn cho dễ đọc -->
+    <div class="mb-6">
+      <sales-live-widget v-if="isMobile" />
+      <sales-live v-else embedded />
+    </div>
+
     <!-- GREETING CARD (Common for all roles) -->
     <div class="vx-row mb-6">
       <div class="vx-col w-full">
@@ -27,9 +33,6 @@
         </vx-card>
       </div>
     </div>
-
-    <!-- SALES LIVE: bảng xếp hạng thực thu toàn công ty (mọi role) -->
-    <sales-live-widget />
 
     <!-- SALES DASHBOARD -->
     <template v-if="overviewData.is_sales && !overviewData.is_admin">
@@ -611,12 +614,14 @@ import axios from '../http/axios.js'
 import VueApexCharts from 'vue-apexcharts'
 import u from '../until/helper.js';
 import SalesLiveWidget from './dashboard/SalesLiveWidget.vue'
+import SalesLive from './pages/sales-live/SalesLive.vue'
 
 export default {
   components: {
     VueApexCharts,
     Multiselect,
     SalesLiveWidget,
+    SalesLive,
   },
   data () {
     return {
@@ -666,6 +671,10 @@ export default {
         branch_id:"",
       },
     }
+  },
+  computed: {
+    // Dưới 768px bảng TV thu nhỏ quá bé → dùng bản gọn
+    isMobile () { return (this.$store.state.windowWidth || window.innerWidth) < 768 }
   },
   created () {
     this.getTimeGreeting()
