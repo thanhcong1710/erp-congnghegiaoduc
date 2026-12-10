@@ -480,13 +480,10 @@
         <div class="vx-col w-full mb-3">
           <label class="vs-input--label">Số tiền thu <span class="text-danger">(*)</span></label>
           <div class="flex items-center">
-            <input
-              type="number"
+            <MoneyInput
               class="vs-inputx vs-input--input normal flex-1"
               v-model="receiptModal.amount"
               placeholder="Nhập số tiền thu"
-              :max="contract_info.debt_amount"
-              min="1000"
             />
             <vs-button size="small" class="ml-2" type="border" @click="receiptModal.amount = contract_info.debt_amount">Đóng hết nợ</vs-button>
           </div>
@@ -528,12 +525,14 @@
   import select from 'vue-select'
   import axios from '../../../http/axios.js'
   import u from '../../../until/helper.js'
+  import MoneyInput from '../../../components/MoneyInput.vue'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
   
   export default {
     components: {
+      MoneyInput,
       datepicker,
       "vue-select": select,
       search
@@ -557,10 +556,10 @@
       openReceiptModal() {
         this.receiptModal = {
           active: true,
-          amount: this.contract_info.debt_amount,
+          amount: '',
           method: 1,
           charge_date: moment().format('YYYY-MM-DD'),
-          note: (this.contract_info.total_charged > 0) ? 'Thu phí đợt tiếp theo' : 'Thu tiền đợt 1',
+          note: '',
         };
       },
       submitReceipt() {

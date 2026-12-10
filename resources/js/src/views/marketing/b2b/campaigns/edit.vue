@@ -85,7 +85,7 @@
                         ></vue-select>
                       </td>
                       <td class="td vs-table--td">
-                        <input type="number" v-model="input.amount" class="vs-inputx vs-input--input normal">
+                        <MoneyInput v-model="input.amount" class="vs-inputx vs-input--input normal" />
                       </td>
                       <td class="td vs-table--td">
                         <input type="number" v-model="input.bonus_session" class="vs-inputx vs-input--input normal">
@@ -130,11 +130,13 @@
   import vSelect from 'vue-select'
   import axios from '../../../../http/axios.js'
   import u from '../../../../until/helper.js'
+  import MoneyInput from '../../../../components/MoneyInput.vue'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
 
   export default {
     components: {
+      MoneyInput,
       datepicker,
       "vue-select": vSelect
     },

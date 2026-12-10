@@ -50,7 +50,7 @@
         <div class="mb-6 vx-col md:w-1/3 w-full">
           <label>Ngân sách</label>
           <div class=w-full>
-            <input class="vs-inputx vs-input--input normal" v-model="campaign.amount" type="number">
+            <MoneyInput class="vs-inputx vs-input--input normal" v-model="campaign.amount" />
           </div>
         </div>
         <div class="mb-6 vx-col md:w-1/3 w-full">
@@ -106,7 +106,7 @@
             <div class="mb-6 vx-col md:w-1/2 w-full">
               <label>Giá trị voucher</label>
               <div class=w-full>
-                <input class="vs-inputx vs-input--input normal" v-model="campaign.voucher_amount" type="number">
+                <MoneyInput class="vs-inputx vs-input--input normal" v-model="campaign.voucher_amount" />
               </div>
             </div>
             <div class="mb-6 vx-col md:w-1/2 w-full">
@@ -156,11 +156,13 @@
   import vSelect from 'vue-select'
   import axios from '../../../http/axios.js'
   import u from '../../../until/helper.js'
+  import MoneyInput from '../../../components/MoneyInput.vue'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
 
   export default {
     components: {
+      MoneyInput,
       datepicker,
       "vue-select": vSelect
     },

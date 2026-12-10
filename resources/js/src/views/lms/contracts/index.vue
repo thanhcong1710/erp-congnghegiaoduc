@@ -502,13 +502,10 @@
         <div class="vx-col w-full mb-3">
           <label class="filter-label">Số tiền thu <span class="text-danger">(*)</span></label>
           <div class="flex items-center gap-2">
-            <input
-              type="number"
+            <MoneyInput
               class="custom-form-input flex-1"
               v-model="receiptModal.amount"
               placeholder="Nhập số tiền thu"
-              :max="receiptModal.contract.debt_amount"
-              min="1000"
             />
             <button
               type="button"
@@ -571,11 +568,13 @@ import axios from '../../../http/axios.js';
 import Multiselect from 'vue-multiselect';
 import DatePicker from 'vue2-datepicker';
 import u from '../../../until/helper.js';
+import MoneyInput from '../../../components/MoneyInput.vue';
 import moment from 'moment';
 import RegisteredScheduleTags from '../../../components/RegisteredScheduleTags.vue';
 
 export default {
   components: {
+    MoneyInput,
     vSelect,
     Multiselect,
     DatePicker,
@@ -693,10 +692,10 @@ export default {
       this.receiptModal = {
         active: true,
         contract: item,
-        amount: item.debt_amount,
+        amount: '',
         method: 1,
         charge_date: moment().format('YYYY-MM-DD'),
-        note: item.total_charged > 0 ? 'Thu phí đợt tiếp theo' : 'Thu tiền đợt 1'
+        note: ''
       };
     },
     submitReceipt() {

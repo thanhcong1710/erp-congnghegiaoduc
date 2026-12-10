@@ -32,7 +32,7 @@
         <div class="mb-6 vx-col md:w-1/3 w-full">
           <label>Giá gốc gói phí <span class="text-danger"> (*)</span></label>
           <div class=w-full>
-            <input type="number" v-model="discount_code.price" class="vs-inputx vs-input--input normal">
+            <MoneyInput v-model="discount_code.price" class="vs-inputx vs-input--input normal" />
           </div>
         </div>
         <div class="mb-6 vx-col md:w-1/3 w-full">
@@ -132,11 +132,13 @@
   import vSelect from 'vue-select'
   import axios from '../../../http/axios.js'
   import u from '../../../until/helper.js'
+  import MoneyInput from '../../../components/MoneyInput.vue'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
 
   export default {
     components: {
+      MoneyInput,
       datepicker,
       "vue-select": vSelect
     },

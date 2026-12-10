@@ -389,12 +389,9 @@
                 <div class="vx-row other-discount-row">
                   <div class="vx-col md:w-1/3 w-full mb-3">
                     <label class="other-discount-label">Giảm trừ khác (đ)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1000"
+                    <MoneyInput
                       class="vs-inputx vs-input--input normal other-discount-input"
-                      v-model.number="contract.other_discount_amount"
+                      v-model="contract.other_discount_amount"
                       placeholder="0"
                       @input="caculatorSession"
                     />
@@ -559,13 +556,10 @@
               <div class="vx-col md:w-1/3 w-full mb-3">
                 <label>Số tiền thu lần 1 <span class="text-danger">(*)</span></label>
                 <div class="flex items-center">
-                  <input
-                    type="number"
+                  <MoneyInput
                     class="vs-inputx vs-input--input normal flex-1"
                     v-model="contract.initial_payment_amount"
                     placeholder="Nhập số tiền thu"
-                    :max="contract.total_amount"
-                    min="1000"
                   />
                   <vs-button size="small" class="ml-2" type="border" @click="contract.initial_payment_amount = contract.total_amount">Đóng đủ</vs-button>
                 </div>
@@ -620,6 +614,7 @@
   import select from 'vue-select'
   import axios from '../../../http/axios.js'
   import u from '../../../until/helper.js'
+  import MoneyInput from '../../../components/MoneyInput.vue'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
@@ -627,6 +622,7 @@
   
   export default {
     components: {
+      MoneyInput,
       datepicker,
       "vue-select": select,
       search,
@@ -741,10 +737,10 @@
           b2b_bonus_session:'',
           sibling_discount:'',
           sibling: false,
-          initial_payment_amount: 0,
+          initial_payment_amount: '',
           initial_payment_method: 1,
           initial_payment_date: moment().format('YYYY-MM-DD'),
-          initial_payment_note: 'Lên phiếu thu lần 1 khi nhập học',
+          initial_payment_note: '',
           source_id: '',
           source_detail_id: '',
         },
@@ -1054,7 +1050,7 @@
         return !!m && (m.material_code === 'BK_CUSTOM' || m.code === 'BK_CUSTOM');
       },
       formatMoneyInput(v) {
-        return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       },
       onCustomBookPrice(m, e) {
         const amount = Number(String(e.target.value || '').replace(/\D/g, '')) || 0;
@@ -1262,12 +1258,11 @@
         this.contract.book_receivable = bookReceivable;
 
         // Tổng tiền thanh toán (Học phí + Sách)
-        const prevTotal = Number(this.contract.total_amount) || 0;
         this.contract.total_amount = this.contract.tuition_receivable + this.contract.book_receivable;
 
-        // Số tiền thu lần 1: nếu đang = tổng cũ (chưa sửa tay) hoặc vượt tổng mới → đồng bộ theo tổng mới
+        // Số tiền thu lần 1: không tự điền (sale tự nhập), chỉ chặn khi vượt tổng mới
         const initPay = Number(this.contract.initial_payment_amount) || 0;
-        if (initPay > 0 && (initPay === prevTotal || initPay > this.contract.total_amount)) {
+        if (initPay > this.contract.total_amount) {
           this.contract.initial_payment_amount = this.contract.total_amount;
         }
 
@@ -1276,15 +1271,9 @@
           Number(this.contract.discount_code_session || 0) + 
           Number(this.contract.coupon_session || 0) + 
           Number(this.contract.b2b_bonus_session || 0);
-
-        if (this.has_first_receipt && (!this.contract.initial_payment_amount || this.contract.initial_payment_amount <= 0)) {
-          this.contract.initial_payment_amount = this.contract.total_amount;
-        }
       },
       toggleFirstReceipt() {
-        if (this.has_first_receipt && (!this.contract.initial_payment_amount || this.contract.initial_payment_amount <= 0)) {
-          this.contract.initial_payment_amount = this.contract.total_amount;
-        }
+        // Không tự điền số tiền thu lần 1 – sale tự nhập để tránh nhầm
       },
       save() {
         let mess = "";
@@ -1315,6 +1304,10 @@
         }
         if (this.contract.start_date == "") {
           mess += " - Ngày dự kiến học không được để trống<br/>";
+          resp = false;
+        }
+        if (this.has_first_receipt && !(Number(this.contract.initial_payment_amount) > 0)) {
+          mess += " - Vui lòng nhập Số tiền thu lần 1<br/>";
           resp = false;
         }
         if (this.has_first_receipt && Number(this.contract.initial_payment_amount) > Number(this.contract.total_amount)) {

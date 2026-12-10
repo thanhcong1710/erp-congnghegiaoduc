@@ -1061,11 +1061,8 @@
                   <td class="col-staff font-semibold">{{ item.full_name }}</td>
                   <td class="col-staff">{{ item.team_name || '-' }}</td>
                   <td class="col-num">
-                    <input
-                      v-model.number="item.target_amount"
-                      type="number"
-                      min="0"
-                      step="1000000"
+                    <MoneyInput
+                      v-model="item.target_amount"
                       class="erp-control text-right font-semibold"
                       placeholder="Nhập chỉ tiêu VNĐ..."
                     />
@@ -1098,6 +1095,7 @@
 import DatePicker from 'vue2-datepicker'
 import axios from '../../../http/axios.js'
 import u from '../../../until/helper.js'
+import MoneyInput from '../../../components/MoneyInput.vue'
 import RoleReport from './RoleReport.vue'
 
 const SALE_REPORT_CODES = ['overview', 'overview_contracts', 'team', 'business_source', 'business_product']
@@ -1105,6 +1103,7 @@ const SALE_REPORT_CODES = ['overview', 'overview_contracts', 'team', 'business_s
 export default {
   name: 'LmsUnifiedReports',
   components: {
+    MoneyInput,
     DatePicker,
     RoleReport
   },

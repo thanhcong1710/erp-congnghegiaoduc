@@ -414,12 +414,9 @@
                 <div class="vx-row other-discount-row">
                   <div class="vx-col md:w-1/3 w-full mb-3">
                     <label class="other-discount-label">Giảm trừ khác (đ)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1000"
+                    <MoneyInput
                       class="vs-inputx vs-input--input normal other-discount-input"
-                      v-model.number="contract.other_discount_amount"
+                      v-model="contract.other_discount_amount"
                       :disabled="!contract.can_edit_all"
                       placeholder="0"
                       @input="caculatorSession"
@@ -657,13 +654,10 @@
         <div class="vx-col w-full mb-3">
           <label class="vs-input--label">Số tiền thu <span class="text-danger">(*)</span></label>
           <div class="flex items-center">
-            <input
-              type="number"
+            <MoneyInput
               class="vs-inputx vs-input--input normal flex-1"
               v-model="receiptModal.amount"
               placeholder="Nhập số tiền thu"
-              :max="contract.debt_amount"
-              min="1000"
             />
             <vs-button size="small" class="ml-2" type="border" @click="receiptModal.amount = contract.debt_amount">Đóng hết nợ</vs-button>
           </div>
@@ -705,6 +699,7 @@
   import select from 'vue-select'
   import axios from '../../../http/axios.js'
   import u from '../../../until/helper.js'
+  import MoneyInput from '../../../components/MoneyInput.vue'
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
@@ -713,6 +708,7 @@
   
   export default {
     components: {
+      MoneyInput,
       datepicker,
       "vue-select": select,
       search,
@@ -992,10 +988,10 @@
       openReceiptModal() {
         this.receiptModal = {
           active: true,
-          amount: this.contract.debt_amount,
+          amount: '',
           method: 1,
           charge_date: moment().format('YYYY-MM-DD'),
-          note: (this.contract.total_charged > 0) ? 'Thu phí đợt tiếp theo' : 'Thu tiền đợt 1',
+          note: '',
         };
       },
       submitReceipt() {
@@ -1225,7 +1221,7 @@
         return !!m && (m.material_code === 'BK_CUSTOM' || m.code === 'BK_CUSTOM');
       },
       formatMoneyInput(v) {
-        return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       },
       onCustomBookPrice(m, e) {
         const amount = Number(String(e.target.value || '').replace(/\D/g, '')) || 0;
