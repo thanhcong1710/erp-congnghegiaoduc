@@ -77,28 +77,43 @@ class GeminiClient
 
     private function generateOnce(array $parts, array $options): array
     {
+        $model = $options['model'] ?? $this->model;
+        $res = $this->http($options['timeout'] ?? 180)
+            ->post("{$this->apiUrl}/models/{$model}:generateContent", $this->requestBody($parts, $options));
+        if (!$res->successful()) {
+            throw $this->apiError('Gemini', $res);
+        }
+        return $this->parseResponse($res->json(), $model);
+    }
+
+    /**
+     * Body generateContent (dùng chung cho gọi trực tiếp và Batch API)
+     * options: model, temperature, max_tokens, thinking_budget, media_resolution
+     */
+    public function requestBody(array $parts, array $options = []): array
+    {
+        $model = $options['model'] ?? $this->model;
         $config = [
             'temperature' => $options['temperature'] ?? 0.2,
             'maxOutputTokens' => $options['max_tokens'] ?? 16384,
             'responseMimeType' => 'application/json',
         ];
         // Model 2.5 hỗ trợ giới hạn "thinking" để giảm token đầu ra
-        if (strpos($this->model, '2.5') !== false) {
-            $config['thinkingConfig'] = ['thinkingBudget' => (int) config('homework.ai.thinking_budget')];
+        if (strpos($model, '2.5') !== false) {
+            $budget = $options['thinking_budget'] ?? config('homework.ai.thinking_budget');
+            $config['thinkingConfig'] = ['thinkingBudget' => (int) $budget];
         }
         if (!empty($options['media_resolution'])) {
             $config['mediaResolution'] = $options['media_resolution'];
         }
+        return ['contents' => [['role' => 'user', 'parts' => $parts]], 'generationConfig' => $config];
+    }
 
-        $res = $this->http($options['timeout'] ?? 180)
-            ->post("{$this->apiUrl}/models/{$this->model}:generateContent", [
-                'contents' => [['role' => 'user', 'parts' => $parts]],
-                'generationConfig' => $config,
-            ]);
-        if (!$res->successful()) {
-            throw $this->apiError('Gemini', $res);
-        }
-        $json = $res->json();
+    /**
+     * Đọc JSON trả lời + usage từ 1 response generateContent
+     */
+    public function parseResponse(array $json, string $model): array
+    {
         $text = '';
         foreach ($json['candidates'][0]['content']['parts'] ?? [] as $p) {
             $text .= $p['text'] ?? '';
@@ -109,11 +124,11 @@ class GeminiClient
             $finish = $json['candidates'][0]['finishReason'] ?? '';
             throw new \Exception('Gemini trả JSON không hợp lệ (finish=' . $finish . ')');
         }
-        return ['data' => $data, 'usage' => $this->usage($json['usageMetadata'] ?? [])];
+        return ['data' => $data, 'usage' => $this->usage($json['usageMetadata'] ?? []) + ['model' => $model]];
     }
 
     /**
-     * Tách token theo loại để tính chi phí (audio đắt hơn text/ảnh/video)
+     * Tách token theo loại để tính chi phí (audio đắt hơn text/ảnh/video; token cache được giảm giá)
      */
     private function usage(array $meta): array
     {
@@ -127,8 +142,69 @@ class GeminiClient
         return [
             'input_tokens' => $prompt - $audio,
             'audio_tokens' => $audio,
+            'cached_tokens' => (int) ($meta['cachedContentTokenCount'] ?? 0),
             'output_tokens' => (int) ($meta['candidatesTokenCount'] ?? 0) + (int) ($meta['thoughtsTokenCount'] ?? 0),
         ];
+    }
+
+    /**
+     * Tạo lô Batch API (inline). $requests: [['key' => '...', 'request' => requestBody()]]
+     * Trả tên lô dạng "batches/xxx".
+     */
+    public function createBatch(string $model, array $requests, string $displayName): string
+    {
+        $res = $this->http(120)->post("{$this->apiUrl}/models/{$model}:batchGenerateContent", [
+            'batch' => [
+                'display_name' => $displayName,
+                'input_config' => ['requests' => ['requests' => array_map(function ($r) {
+                    return ['request' => $r['request'], 'metadata' => ['key' => $r['key']]];
+                }, $requests)]],
+            ],
+        ]);
+        if (!$res->successful() || empty($res->json()['name'])) {
+            throw $this->apiError('Không tạo được lô Batch', $res);
+        }
+        return $res->json()['name'];
+    }
+
+    /**
+     * Trạng thái lô: ['state' => pending|done|failed, 'responses' => [key => response|['error'=>..]]]
+     */
+    public function getBatch(string $name): array
+    {
+        $res = $this->http(60)->get("{$this->apiUrl}/{$name}");
+        if (!$res->successful()) {
+            throw $this->apiError('Không đọc được lô Batch', $res);
+        }
+        $json = $res->json();
+        $state = strtoupper((string) ($json['metadata']['state'] ?? $json['state'] ?? ''));
+        if (preg_match('/FAILED|CANCELLED|EXPIRED/', $state)) {
+            return ['state' => 'failed', 'responses' => [], 'error' => $state];
+        }
+        if (strpos($state, 'SUCCEEDED') === false) {
+            return ['state' => 'pending', 'responses' => []];
+        }
+        return ['state' => 'done', 'responses' => $this->batchResponses($json)];
+    }
+
+    /**
+     * Lấy danh sách kết quả inline (API có vài dạng lồng nhau – thử lần lượt)
+     */
+    private function batchResponses(array $json): array
+    {
+        $list = $json['response']['inlinedResponses']['inlinedResponses']
+            ?? $json['response']['inlinedResponses']
+            ?? $json['metadata']['output']['inlinedResponses']['inlinedResponses']
+            ?? $json['output']['inlinedResponses']['inlinedResponses']
+            ?? [];
+        $out = [];
+        foreach ($list as $item) {
+            $key = $item['metadata']['key'] ?? null;
+            if ($key !== null) {
+                $out[$key] = $item['response'] ?? ['error' => $item['error'] ?? 'Không có kết quả'];
+            }
+        }
+        return $out;
     }
 
     /**

@@ -7,49 +7,25 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * AI gợi ý chấm Writing theo từng câu (tranh / email / luận) + nâng band.
- * Điểm thô theo thang ETS của từng câu, code cứng kiểm tra & giới hạn điểm.
+ * Prompt v2:
+ * - Tách lần gọi: các câu tranh gộp 1 lần (model rẻ), mỗi email/essay 1 lần riêng (chấm kỹ hơn).
+ * - Chỉ essay bật "thinking"; câu tranh dùng mô tả tranh đã duyệt thay cho ảnh (nếu có).
+ * - Điểm AI được giới hạn lại bằng luật cứng (WritingScoreRules).
  */
 class WritingAiGrader
 {
-    const RUBRIC = <<<TXT
-Bạn là giám khảo TOEIC Writing giàu kinh nghiệm, chấm bài tập về nhà của học viên Việt Nam.
-Chấm theo thang điểm thô của ETS cho TỪNG câu, nghiêm khắc và nhất quán (cùng bài phải ra cùng điểm).
-
-THANG ĐIỂM:
-- picture (viết 1 câu theo tranh với 2 từ khoá), 0–3:
-  3 = 1 câu, không lỗi ngữ pháp, dùng đủ 2 từ khoá (được đổi dạng từ hợp lý), đúng nội dung tranh.
-  2 = có lỗi ngữ pháp nhưng không làm sai nghĩa; đủ 2 từ khoá; đúng tranh.
-  1 = lỗi làm sai/khó hiểu nghĩa, HOẶC thiếu ít nhất 1 từ khoá, HOẶC không khớp tranh.
-  0 = bỏ trống, không phải tiếng Anh, hoặc không liên quan.
-- email (trả lời email theo Directions), 0–4:
-  4 = làm đủ mọi yêu cầu trong Directions, câu đa dạng, từ vựng phù hợp, bố cục rõ (chào/nội dung/kết), rất ít lỗi.
-  3 = đủ yêu cầu nhưng có chỗ chưa rõ, hoặc lỗi ngữ pháp/từ vựng nhỏ lặp lại.
-  2 = thiếu 1 yêu cầu, HOẶC tổ chức yếu, HOẶC lỗi làm khó hiểu.
-  1 = thiếu ≥ 2 yêu cầu hoặc rất khó hiểu.  0 = bỏ trống/lạc đề.
-- essay (luận nêu quan điểm, TOEIC Q8), 0–5:
-  5 = quan điểm rõ, lý do + ví dụ thuyết phục, bố cục mạch lạc, đa dạng cấu trúc, rất ít lỗi.
-  4 = khá tốt, một số chỗ phát triển ý chưa đủ hoặc lỗi nhỏ.
-  3 = có quan điểm nhưng phát triển hạn chế, lỗi ảnh hưởng độ rõ ràng.
-  2 = phát triển rất ít, tổ chức yếu, nhiều lỗi.  1 = rời rạc, khó hiểu.  0 = bỏ trống/lạc đề.
-- text (dạng khác): chấm theo yêu cầu trong đề, thang 0–max_score.
-- Nếu đề yêu cầu viết BẰNG TIẾNG VIỆT: score = null, chỉ nhận xét bố cục và cách triển khai ý.
-
-QUY TẮC:
-- "keyword_hint" là kết quả code so khớp từ khoá (found / maybe / missing) – chỉ để tham khảo, bạn tự xác nhận (đổi dạng từ như stand→standing, scissor→scissors là hợp lệ).
-- Mỗi lỗi ghi: câu/cụm gốc → bản sửa → giải thích ngắn bằng tiếng Việt. Tối đa 5 lỗi quan trọng nhất mỗi câu.
-- "suggestion": 1 phiên bản đúng/tốt hơn của chính bài học viên (giữ ý), với email/essay chỉ viết lại đoạn cần sửa nhất.
-- Câu tranh mà "image" = null (không có ảnh): KHÔNG đoán nội dung tranh, đặt matches_picture = null, chỉ chấm ngữ pháp + từ khoá, và gợi ý không thêm chi tiết bịa.
-- "comment_vi": 1–2 câu nhận xét tiếng Việt, giọng giáo viên thân thiện, cụ thể, LUÔN xưng hô "em" với học viên.
-- "confidence": 0–1, mức chắc chắn về điểm (thấp nếu bài mơ hồ/khó đánh giá).
-TXT;
+    const RUBRIC = WritingPrompt::STATIC_PROMPT;
+    const MAX_ERRORS = ['picture' => 2, 'email' => 8, 'essay' => 12, 'text' => 8];
 
     private $client;
     private $usage;
+    private $rules;
 
-    public function __construct(GeminiClient $client, AiUsageService $usage)
+    public function __construct(GeminiClient $client, AiUsageService $usage, WritingScoreRules $rules)
     {
         $this->client = $client;
         $this->usage = $usage;
+        $this->rules = $rules;
     }
 
     /**
@@ -66,7 +42,7 @@ TXT;
                 continue; // câu tranh chỉ 1 câu, không cần nâng band
             }
             $done = $action === 'grade'
-                ? ($it->a->ai_status === 'done' && $it->a->ai_hash === $this->answerHash($it->a))
+                ? ($it->a->ai_status === 'done' && $it->a->ai_hash === $this->answerHash($it))
                 : !empty($it->a->ai_upgrade);
             if ($force || !$done) {
                 $items[] = $it;
@@ -75,9 +51,6 @@ TXT;
         return $items;
     }
 
-    /**
-     * Chấm các câu được chọn (đồng bộ). Trả số câu đã chấm.
-     */
     public function grade($submission, array $items, int $userId): int
     {
         return $this->run($submission, $items, $userId, 'grade');
@@ -88,47 +61,113 @@ TXT;
         return $this->run($submission, $items, $userId, 'upgrade_band');
     }
 
-    public function markProcessing(array $items): void
+    public function markProcessing(array $items, string $status = 'processing'): void
     {
         foreach ($items as $it) {
-            u::updateSimpleRow(['ai_status' => 'processing'], ['id' => $it->a->id], 'hw_answers');
+            u::updateSimpleRow(['ai_status' => $status], ['id' => $it->a->id], 'hw_answers');
         }
+    }
+
+    /**
+     * Số lần gọi AI cần cho các câu này (để quyết định trả ngay hay chạy nền)
+     */
+    public function callCount(array $items, string $action = 'grade'): int
+    {
+        return count($this->planCalls($items, $action));
+    }
+
+    /**
+     * Chia câu thành các lần gọi: [['type','items','parts','options']]
+     */
+    public function planCalls(array $items, string $action = 'grade'): array
+    {
+        if (!$items) {
+            return [];
+        }
+        if ($action === 'upgrade_band') {
+            return [$this->makeCall('upgrade', $items, 'upgrade_band')];
+        }
+        $calls = [];
+        $pictures = array_values(array_filter($items, function ($it) {
+            return $it->q->question_type === 'picture';
+        }));
+        foreach (array_chunk($pictures, max(1, (int) config('homework.ai.picture_batch_size'))) as $chunk) {
+            $calls[] = $this->makeCall('picture', $chunk, 'grade');
+        }
+        foreach ($items as $it) {
+            if ($it->q->question_type !== 'picture') {
+                $calls[] = $this->makeCall($it->q->question_type ?: 'text', [$it], 'grade');
+            }
+        }
+        return $calls;
+    }
+
+    private function makeCall(string $type, array $items, string $action): array
+    {
+        $options = ['model' => $this->modelFor($type), 'max_tokens' => 8192];
+        if ($type === 'essay') {
+            $options['thinking_budget'] = (int) config('homework.ai.thinking_budget_essay');
+        }
+        return ['type' => $type, 'action' => $action, 'items' => $items, 'options' => $options,
+            'parts' => $action === 'grade' ? $this->gradeParts($items) : $this->upgradeParts($items)];
     }
 
     private function run($submission, array $items, int $userId, string $action): int
     {
-        if (!$items) {
-            return 0;
-        }
-        $hash = $this->contentHash($submission, $action);
-        $billable = $this->usage->isBillable((int) $submission->id, $action, $hash);
-        $base = ['billing_type' => 'text', 'action' => $action, 'content_hash' => $hash, 'user_id' => $userId,
-            'model' => $this->client->model(), 'question_ids' => array_map(function ($it) {
-                return $it->q->id;
-            }, $items)];
-        try {
-            $parts = $this->buildParts($items, $action);
-            $result = $this->client->generateJson($parts);
-            $count = $action === 'grade'
-                ? $this->saveGrades($items, $result['data']['answers'] ?? [])
-                : $this->saveUpgrades($items, $result['data']['answers'] ?? []);
-            $this->usage->record($submission, $base + ['usage' => $result['usage'], 'billable' => $billable]);
-            return $count;
-        } catch (\Exception $e) {
-            foreach ($items as $it) {
-                if ($action === 'grade') {
-                    u::updateSimpleRow(['ai_status' => 'error'], ['id' => $it->a->id], 'hw_answers');
-                }
+        $count = 0;
+        $errors = [];
+        foreach ($this->planCalls($items, $action) as $call) {
+            try {
+                $result = $this->client->generateJson($call['parts'], $call['options']);
+                $count += $this->saveCallResult($submission, $call, $result, $userId, 'sync');
+            } catch (\Exception $e) {
+                $this->failCall($submission, $call, $userId, $e->getMessage());
+                $errors[] = $e->getMessage();
             }
-            $this->usage->record($submission, $base + ['status' => 'error', 'error' => $e->getMessage()]);
-            throw $e;
         }
+        if (!$count && $errors) {
+            throw new \Exception($errors[0]);
+        }
+        return $count;
+    }
+
+    /**
+     * Lưu kết quả 1 lần gọi (dùng chung cho gọi trực tiếp và Batch) + ghi usage
+     */
+    public function saveCallResult($submission, array $call, array $result, ?int $userId, string $mode): int
+    {
+        $answers = $result['data']['answers'] ?? [];
+        $count = $call['action'] === 'grade'
+            ? $this->saveGrades($call['items'], $answers, $result['usage']['model'] ?? $call['options']['model'])
+            : $this->saveUpgrades($call['items'], $answers);
+        $this->usage->record($submission, $this->usageBase($submission, $call, $userId) + [
+            'usage' => $result['usage'], 'mode' => $mode,
+            'billable' => $this->usage->isBillable((int) $submission->id, $call['action'], $this->contentHash($submission, $call['action'])),
+        ]);
+        return $count;
+    }
+
+    public function failCall($submission, array $call, ?int $userId, string $error, string $mode = 'sync'): void
+    {
+        if ($call['action'] === 'grade') {
+            $this->markProcessing($call['items'], 'error');
+        }
+        $this->usage->record($submission, $this->usageBase($submission, $call, $userId) + ['status' => 'error', 'error' => $error, 'mode' => $mode]);
+    }
+
+    private function usageBase($submission, array $call, ?int $userId): array
+    {
+        return ['billing_type' => 'text', 'action' => $call['action'], 'user_id' => $userId,
+            'content_hash' => $this->contentHash($submission, $call['action']), 'model' => $call['options']['model'],
+            'question_ids' => array_map(function ($it) {
+                return $it->q->id;
+            }, $call['items'])];
     }
 
     /**
      * Ghép câu hỏi + câu trả lời của bài nộp
      */
-    private function loadItems($submission): array
+    public function loadItems($submission): array
     {
         $questions = u::query("SELECT * FROM hw_questions WHERE lesson_id = " . (int) $submission->lesson_id . "
             AND question_type <> 'section' ORDER BY sort_order, id");
@@ -145,14 +184,16 @@ TXT;
         return $items;
     }
 
-    private function buildParts(array $items, string $action): array
+    /**
+     * Phần cố định đứng đầu (được cache) → ảnh tranh chưa có mô tả → danh sách câu cần chấm
+     */
+    private function gradeParts(array $items): array
     {
-        $parts = [['text' => $action === 'grade' ? self::RUBRIC : $this->upgradeInstruction()]];
-        // Ảnh tranh: mỗi ảnh gửi 1 lần, câu hỏi tham chiếu theo IMG k
+        $parts = [['text' => WritingPrompt::STATIC_PROMPT]];
         $imageIndex = [];
         foreach ($items as $it) {
             $key = $it->q->image_key;
-            if ($key && !isset($imageIndex[$key]) && is_file(public_path($key))) {
+            if ($key && !$this->captionFor($it->q) && !isset($imageIndex[$key]) && is_file(public_path($key))) {
                 $imageIndex[$key] = count($imageIndex);
                 $parts[] = ['text' => '[IMG ' . $imageIndex[$key] . ']'];
                 $parts[] = ['inline_data' => [
@@ -162,38 +203,60 @@ TXT;
             }
         }
         $tasks = array_map(function ($it) use ($imageIndex) {
-            return [
-                'question_id' => (int) $it->q->id,
-                'type' => $it->q->question_type,
-                'max_score' => (int) $it->q->max_score,
-                'image' => isset($imageIndex[$it->q->image_key]) ? 'IMG ' . $imageIndex[$it->q->image_key] : null,
-                'keywords' => $it->q->keywords,
-                'keyword_hint' => $this->keywordHint($it->q->keywords, $it->a->answer_text),
-                'prompt' => $it->q->question_type === 'picture' ? null : $it->q->prompt_text,
-                'answer' => $it->a->answer_text,
-                'word_count' => str_word_count((string) $it->a->answer_text),
-            ];
+            return $this->gradeTask($it, $imageIndex);
         }, $items);
-        $parts[] = ['text' => "CÁC CÂU CẦN XỬ LÝ (JSON):\n" . json_encode($tasks, JSON_UNESCAPED_UNICODE) . "\n\n" . $this->outputSpec($action)];
+        $parts[] = ['text' => "CÁC CÂU CẦN CHẤM (JSON):\n" . json_encode($tasks, JSON_UNESCAPED_UNICODE)];
         return $parts;
     }
 
-    private function outputSpec(string $action): string
+    private function gradeTask($it, array $imageIndex): array
     {
-        if ($action === 'grade') {
-            return 'Trả về JSON: {"answers":[{"question_id":int,"score":int|null,"checks":{"keywords_used":bool|null,'
-                . '"keyword_form_ok":bool|null,"matches_picture":bool|null,"task_completed":bool|null},'
-                . '"errors":[{"original":"","fix":"","explain_vi":""}],"suggestion":"","comment_vi":"","confidence":0.0}]}'
-                . ' – đủ mọi question_id ở trên.';
-        }
-        return 'Trả về JSON: {"answers":[{"question_id":int,"upgraded":"bài viết lại","improvements_vi":["điểm nâng cấp 1","..."]}]}';
+        $type = $it->q->question_type;
+        $isPicture = $type === 'picture';
+        $caption = $isPicture ? $this->captionFor($it->q) : null;
+        return array_filter([
+            'id' => (int) $it->q->id,
+            'type' => $type,
+            'max' => (int) $it->q->max_score,
+            'image' => !$caption && isset($imageIndex[$it->q->image_key]) ? 'IMG ' . $imageIndex[$it->q->image_key] : null,
+            'picture_description' => $caption,
+            'keywords' => $it->q->keywords,
+            'keyword_hint' => $this->keywordHint($it->q->keywords, $it->a->answer_text),
+            'prompt' => $isPicture ? null : $it->q->prompt_text,
+            'answer' => $isPicture ? $it->a->answer_text : WritingPrompt::numberSentences((string) $it->a->answer_text),
+            'word_count' => $isPicture ? null : str_word_count((string) $it->a->answer_text),
+        ], function ($v) {
+            return $v !== null && $v !== '';
+        });
     }
 
-    private function upgradeInstruction(): string
+    private function upgradeParts(array $items): array
     {
-        return "Bạn là giáo viên TOEIC Writing. Với mỗi bài làm dưới đây, hãy VIẾT LẠI chính bài của học viên lên mức điểm cao hơn 1 bậc "
-            . "(giữ nguyên ý và bố cục của học viên, nâng cấp từ vựng, cấu trúc câu, liên kết; đáp ứng đủ yêu cầu của đề). "
-            . "Không viết quá dài so với bài gốc (tối đa +40% số từ). Kèm 3–5 gạch đầu dòng tiếng Việt giải thích điểm đã nâng cấp.";
+        $tasks = array_map(function ($it) {
+            return ['question_id' => (int) $it->q->id, 'type' => $it->q->question_type,
+                'prompt' => $it->q->prompt_text, 'answer' => $it->a->answer_text];
+        }, $items);
+        return [['text' => WritingPrompt::UPGRADE_PROMPT], ['text' => "CÁC BÀI CẦN NÂNG BAND (JSON):\n" . json_encode($tasks, JSON_UNESCAPED_UNICODE)]];
+    }
+
+    /**
+     * Mô tả tranh lưu sẵn trong rubric_json (B1) – theo caption_mode
+     */
+    public function captionFor($question): ?string
+    {
+        $mode = config('homework.ai.caption_mode');
+        $meta = json_decode($question->rubric_json ?? '', true) ?: [];
+        $caption = trim((string) ($meta['caption'] ?? ''));
+        if ($mode === 'off' || $caption === '') {
+            return null;
+        }
+        return $mode === 'any' || ($meta['caption_status'] ?? '') === 'approved' ? $caption : null;
+    }
+
+    public function modelFor(string $type): string
+    {
+        $cheap = config('homework.ai.model_picture');
+        return $type === 'picture' && $cheap ? $cheap : $this->client->model();
     }
 
     /**
@@ -223,10 +286,11 @@ TXT;
         return $hint;
     }
 
-    private function saveGrades(array $items, array $results): int
+    private function saveGrades(array $items, array $results, string $model): int
     {
         $byId = [];
         foreach ($results as $r) {
+            $r = isset($r['id']) ? WritingPrompt::expandResult($r) : $r;
             $byId[(int) ($r['question_id'] ?? 0)] = $r;
         }
         $count = 0;
@@ -236,27 +300,39 @@ TXT;
                 u::updateSimpleRow(['ai_status' => 'error'], ['id' => $it->a->id], 'hw_answers');
                 continue;
             }
-            $max = (int) $it->q->max_score;
-            $score = isset($r['score']) && is_numeric($r['score']) ? max(0, min($max, (int) round($r['score']))) : null;
-            $feedback = [
-                'score' => $score, 'max' => $max,
-                'checks' => $r['checks'] ?? [],
-                'errors' => array_slice($r['errors'] ?? [], 0, 5),
-                'suggestion' => $r['suggestion'] ?? '',
-                'comment_vi' => $r['comment_vi'] ?? '',
-                'confidence' => isset($r['confidence']) ? (float) $r['confidence'] : null,
-            ];
+            $feedback = $this->buildFeedback($it, $r);
             u::updateSimpleRow([
-                'ai_score' => $score,
+                'ai_score' => $feedback['score'],
                 'ai_feedback' => json_encode($feedback, JSON_UNESCAPED_UNICODE),
                 'ai_status' => 'done',
-                'ai_hash' => $this->answerHash($it->a),
-                'ai_model' => $this->client->model(),
+                'ai_hash' => $this->answerHash($it),
+                'ai_model' => $model,
                 'ai_graded_at' => date('Y-m-d H:i:s'),
             ], ['id' => $it->a->id], 'hw_answers');
             $count++;
         }
         return $count;
+    }
+
+    /**
+     * Chuẩn hoá điểm (kẹp trong thang) rồi áp luật giới hạn điểm
+     */
+    private function buildFeedback($it, array $r): array
+    {
+        $type = $it->q->question_type ?: 'text';
+        $max = (int) $it->q->max_score;
+        $raw = isset($r['score']) && is_numeric($r['score']) ? max(0, min($max, (int) round($r['score']))) : null;
+        $feedback = [
+            'max' => $max,
+            'checks' => $r['checks'] ?? [],
+            'errors' => array_slice($r['errors'] ?? [], 0, self::MAX_ERRORS[$type] ?? 8),
+            'suggestion' => $r['suggestion'] ?? '',
+            'comment_vi' => $r['comment_vi'] ?? '',
+            'confidence' => isset($r['confidence']) ? (float) $r['confidence'] : null,
+            'prompt_version' => config('homework.ai.prompt_version'),
+        ];
+        [$score, $applied] = $this->rules->apply($type, $raw, $feedback, (string) $it->a->answer_text);
+        return ['score' => $score, 'ai_raw_score' => $raw, 'rules' => $applied] + $feedback;
     }
 
     private function saveUpgrades(array $items, array $results): int
@@ -276,9 +352,13 @@ TXT;
         return $count;
     }
 
-    private function answerHash($answer): string
+    /**
+     * Mã bài làm 1 câu: đổi prompt / model / bài làm / mô tả tranh → được chấm lại
+     */
+    private function answerHash($it): string
     {
-        return hash('sha256', config('homework.ai.prompt_version') . '|' . $this->client->model() . '|' . $answer->answer_text);
+        return hash('sha256', config('homework.ai.prompt_version') . '|' . $this->modelFor((string) $it->q->question_type)
+            . '|' . $it->a->answer_text . '|' . $this->captionFor($it->q));
     }
 
     /**

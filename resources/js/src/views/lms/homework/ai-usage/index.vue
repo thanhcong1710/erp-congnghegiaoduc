@@ -70,6 +70,44 @@
           </tbody>
         </table>
       </div>
+
+      <!-- Độ chính xác AI (admin/CEO) -->
+      <template v-if="data.is_admin && acc">
+        <h3 class="sec-title">🎯 Độ chính xác AI</h3>
+        <p class="note">So điểm AI với điểm giáo viên chốt (các câu có cả 2 điểm, theo ngày chốt bài).
+          Lưu ý: nếu giáo viên bấm "Dùng gợi ý" mà không sửa thì điểm trùng AI.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Dạng bài</th><th>Prompt</th><th class="r">Số câu</th><th class="r">Khớp tuyệt đối</th><th class="r">Lệch ≤ 1</th>
+                <th class="r">Sai số TB</th><th class="r">AI cao hơn GV</th><th class="r">Điểm TB AI / GV</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in acc.scores" :key="r.type + r.prompt_version">
+                <td>{{ typeLabel(r.type) }}</td><td>{{ r.prompt_version }}</td><td class="r">{{ r.n }}</td>
+                <td class="r"><b>{{ pct(r.exact) }}</b></td><td class="r">{{ pct(r.within1) }}</td><td class="r">{{ r.mae }}</td>
+                <td class="r">{{ r.bias > 0 ? '+' : '' }}{{ r.bias }}</td><td class="r">{{ r.avg_ai }} / {{ r.avg_teacher }}</td>
+              </tr>
+              <tr v-if="!acc.scores.length"><td colspan="8" class="empty">Chưa có câu nào vừa có điểm AI vừa có điểm giáo viên trong tháng</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap mt-4">
+          <table>
+            <thead>
+              <tr><th>Giáo viên đánh giá</th><th>Loại lỗi</th><th>Prompt</th><th class="r">👍 Đúng</th><th class="r">👎 Sai</th><th class="r">Tỉ lệ đúng</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="(r, i) in acc.feedback" :key="i">
+                <td>{{ r.target === 'score' ? 'Điểm AI' : 'Lỗi AI nêu' }}</td><td>{{ r.target === 'score' ? '—' : errorLabel(r.error_type) }}</td>
+                <td>{{ r.prompt_version || '—' }}</td><td class="r">{{ r.up }}</td><td class="r">{{ r.down }}</td>
+                <td class="r"><b>{{ pct(Number(r.up) / (Number(r.up) + Number(r.down) || 1)) }}</b></td>
+              </tr>
+              <tr v-if="!acc.feedback.length"><td colspan="6" class="empty">{{ acc.feedback_ready ? 'Chưa có đánh giá 👍/👎 nào trong tháng' : 'Chưa chạy migration hw_ai_feedbacks' }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
     </template>
   </div>
 </template>
@@ -89,7 +127,8 @@ export default {
         { key: 'by_day', text: 'Theo ngày', col: 'Ngày' }
       ],
       tab: 'by_class',
-      data: null
+      data: null,
+      acc: null
     }
   },
   computed: {
@@ -133,8 +172,25 @@ export default {
       this.$vs.loading()
       axios.g(`/api/homework/classes/ai-usages/report?month=${this.month}&billing_type=${this.type}`).then(res => {
         this.$vs.loading.close()
-        if (res.data.status == 1) this.data = res.data.data
+        if (res.data.status == 1) {
+          this.data = res.data.data
+          if (this.data.is_admin) this.getAccuracy()
+        }
       }).catch(() => this.$vs.loading.close())
+    },
+    getAccuracy() {
+      axios.g(`/api/homework/classes/ai-usages/accuracy?month=${this.month}`).then(res => {
+        this.acc = res.data.status == 1 ? res.data.data : null
+      })
+    },
+    pct(v) {
+      return Math.round(Number(v || 0) * 100) + '%'
+    },
+    typeLabel(t) {
+      return { picture: 'Tả tranh', email: 'Email', essay: 'Essay', text: 'Khác' }[t] || t
+    },
+    errorLabel(t) {
+      return { grammar: 'Ngữ pháp', vocab: 'Từ vựng', coherence: 'Liên kết', content: 'Nội dung', style: 'Văn phong', punct: 'Dấu câu', '-': 'Khác' }[t] || t
     },
     units(type) {
       const r = this.data.summary.find(x => x.billing_type === type)
@@ -184,4 +240,7 @@ th { text-align: left; font-size: 13px; font-weight: 600; color: #8a8aa0; backgr
 td { padding: 10px 14px; border-bottom: 1px solid #f2f2f6; font-size: 14px; white-space: nowrap; }
 .r { text-align: right; }
 .empty { text-align: center; color: #9a9ab0; padding: 30px; }
+.sec-title { font-size: 18px; font-weight: 700; color: #2b2b3c; margin: 28px 2px 4px; }
+.mt-4 { margin-top: 16px; }
+.table-wrap.mt-4 { border-radius: 12px; }
 </style>

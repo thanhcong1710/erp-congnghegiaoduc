@@ -103,14 +103,31 @@
 
           <!-- AI gợi ý cho câu này -->
           <div v-if="aiOf(item) && aiOf(item).ai_status === 'processing'" class="ai-box muted"><span class="spin"></span> AI đang chấm câu này...</div>
+          <div v-else-if="aiOf(item) && aiOf(item).ai_status === 'queued' && !aiOf(item).ai_feedback" class="ai-box muted">
+            🌙 AI sẽ chấm sẵn câu này trong đêm.
+            <button class="chip" :disabled="aiBusy" @click="runAi([item.q.id])">Chấm ngay</button>
+          </div>
           <div v-else-if="aiOf(item) && aiOf(item).ai_feedback" class="ai-box">
             <div class="ai-head">
               <span>🤖 AI: <b>{{ aiOf(item).ai_feedback.score === null ? '—' : aiOf(item).ai_feedback.score }}/{{ item.q.max_score }}</b></span>
               <span v-for="c in checkBadges(aiOf(item).ai_feedback.checks)" :key="c.text" :class="['check', c.ok ? 'ok' : 'bad']">{{ c.ok ? '✓' : '✗' }} {{ c.text }}</span>
               <span v-if="aiOf(item).ai_feedback.confidence !== null && aiOf(item).ai_feedback.confidence < 0.6" class="low-conf">cần xem lại</span>
+              <span v-if="canVote" class="votes">
+                <button :class="['vote', { on: vote(item, 'score') === 1 }]" title="Điểm AI hợp lý" @click="sendVote(item, 'score', -1, 1)">👍</button>
+                <button :class="['vote', { on: vote(item, 'score') === -1 }]" title="Điểm AI chưa đúng" @click="sendVote(item, 'score', -1, -1)">👎</button>
+              </span>
+            </div>
+            <div v-if="aiOf(item).ai_feedback.rules && aiOf(item).ai_feedback.rules.length" class="ai-rules">
+              AI chấm {{ aiOf(item).ai_feedback.ai_raw_score }} → hạ điểm: {{ aiOf(item).ai_feedback.rules.join('; ') }}
             </div>
             <div v-for="(e, ei) in aiOf(item).ai_feedback.errors" :key="ei" class="ai-err">
+              <span v-if="e.sentence" class="sent">Câu {{ e.sentence }}</span>
+              <span v-if="e.type" :class="['etype', e.type]">{{ errorTypeLabel(e.type) }}</span>
               <s>{{ e.original }}</s> → <b>{{ e.fix }}</b> <span>· {{ e.explain_vi }}</span>
+              <span v-if="canVote" class="votes">
+                <button :class="['vote', { on: vote(item, 'error', ei) === 1 }]" title="AI nói đúng" @click="sendVote(item, 'error', ei, 1)">👍</button>
+                <button :class="['vote', { on: vote(item, 'error', ei) === -1 }]" title="AI nói sai" @click="sendVote(item, 'error', ei, -1)">👎</button>
+              </span>
             </div>
             <div v-if="aiOf(item).ai_feedback.suggestion" class="ai-suggest">💡 {{ aiOf(item).ai_feedback.suggestion }}</div>
             <div class="ai-comment">{{ aiOf(item).ai_feedback.comment_vi }}</div>
@@ -238,6 +255,9 @@ export default {
     aiSuggestedCount() {
       return this.items.filter(it => it.a && this.aiOf(it) && this.aiOf(it).ai_feedback).length
     },
+    canVote() {
+      return !!(this.ai && this.ai.feedback_ready)
+    },
     hasNext() {
       return this.sub && (this.sub.nav.next_pending || this.sub.nav.next)
     }
@@ -292,6 +312,23 @@ export default {
     aiOf(item) {
       if (!this.ai || !item.a) return null
       return this.ai.answers.find(x => x.id == item.a.id) || null
+    },
+    errorTypeLabel(t) {
+      return { grammar: 'Ngữ pháp', vocab: 'Từ vựng', coherence: 'Liên kết', content: 'Nội dung', style: 'Văn phong', punct: 'Dấu câu' }[t] || t
+    },
+    // ===== Giáo viên đánh giá 👍/👎 lỗi / điểm AI =====
+    vote(item, target, index) {
+      const v = this.ai && this.ai.votes && this.ai.votes[item.a.id]
+      if (!v) return 0
+      return target === 'score' ? v.score || 0 : (v.errors && v.errors[index]) || 0
+    },
+    sendVote(item, target, index, verdict) {
+      axios.p(`/api/homework/classes/submissions/${this.sub.id}/ai-feedback`, {
+        answer_id: item.a.id, target, error_index: index, verdict
+      }).then(res => {
+        if (res.data.status == 1) this.ai = { ...this.ai, votes: res.data.data.votes }
+        else this.$vs.notify({ text: res.data.message, color: 'danger', time: 2500 })
+      })
     },
     checkBadges(checks) {
       const labels = { keywords_used: 'từ khoá', keyword_form_ok: 'dạng từ', matches_picture: 'đúng tranh', task_completed: 'đủ yêu cầu' }
@@ -525,6 +562,15 @@ export default {
 .ai-err s { color: #d64545; }
 .ai-err b { color: #1f9d57; }
 .ai-err span { color: #6b6b80; }
+.ai-err .sent { display: inline-block; font-size: 13px; font-weight: 600; color: #5a4fd8; background: #ebe9ff; border-radius: 6px; padding: 0 6px; margin-right: 4px; }
+.ai-err .etype { display: inline-block; font-size: 13px; border-radius: 6px; padding: 0 6px; margin-right: 4px; background: #f0f0f6; color: #55556a; }
+.ai-err .etype.grammar { background: #fdecea; color: #c0392b; }
+.ai-err .etype.vocab { background: #fff4e0; color: #b9770e; }
+.ai-err .etype.coherence, .ai-err .etype.content { background: #e8f1ff; color: #2f5fc4; }
+.ai-rules { font-size: 13px; color: #b9770e; background: #fff8e8; border-radius: 8px; padding: 4px 8px; margin-bottom: 6px; }
+.votes { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
+.vote { border: 1px solid #e2dffd; background: #fff; border-radius: 8px; font-size: 13px; padding: 1px 6px; cursor: pointer; opacity: .55; }
+.vote.on { opacity: 1; border-color: #7367f0; background: #f1f0ff; }
 .ai-suggest { margin-top: 6px; color: #2f5fc4; }
 .ai-comment { margin-top: 4px; color: #4a4a5e; }
 .ai-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

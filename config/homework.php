@@ -38,9 +38,32 @@ return [
         // Proxy riêng (nếu thật sự cần) – KHÔNG dùng chung proxy của chatbot
         'http_proxy' => env('HOMEWORK_AI_HTTP_PROXY'),
         'model' => env('HOMEWORK_AI_MODEL', env('GEMINI_MODEL', 'gemini-2.5-flash')),
-        'prompt_version' => 'v1',
+        // Câu tả tranh đơn giản → model rẻ hơn (để trống = dùng model chính)
+        'model_picture' => env('HOMEWORK_AI_MODEL_PICTURE', 'gemini-2.5-flash-lite'),
+        'prompt_version' => 'v2',
         'thinking_budget' => (int) env('HOMEWORK_AI_THINKING_BUDGET', 0), // 0 = tắt "suy nghĩ" để tiết kiệm token
-        'sync_max_questions' => 6, // chấm ≤ N câu thì trả kết quả ngay, nhiều hơn thì chạy nền
+        'thinking_budget_essay' => (int) env('HOMEWORK_AI_THINKING_ESSAY', 1024), // chỉ essay mới bật suy nghĩ
+        'sync_max_calls' => 2, // ≤ N lần gọi AI thì trả kết quả ngay, nhiều hơn thì chạy nền
+        'picture_batch_size' => 10, // số câu tranh tối đa trong 1 lần gọi
+        // Mô tả tranh lưu sẵn thay cho gửi ảnh: approved = chỉ dùng mô tả đã duyệt | any = cả bản nháp | off
+        'caption_mode' => env('HOMEWORK_AI_CAPTION_MODE', 'approved'),
+
+        // Luật giới hạn điểm bằng code (sau khi AI chấm) – để điểm sát thực tế, không "rộng tay"
+        'rules' => [
+            'essay_words' => [150 => 3, 250 => 4],      // < 150 từ tối đa 3, < 250 từ tối đa 4
+            'essay_lang_errors' => [10 => 3, 5 => 4],   // ≥ 10 lỗi ngữ pháp/từ vựng tối đa 3, ≥ 5 tối đa 4
+            'essay_idea_errors' => [4 => 4],            // ≥ 4 lỗi mạch ý/nội dung tối đa 4
+            'email_lang_errors' => [8 => 2, 4 => 3],
+            'email_task_missing_max' => 2,              // thiếu yêu cầu Directions tối đa 2
+            'picture_grammar_max' => 2,                 // có lỗi ngữ pháp tối đa 2
+            'picture_keyword_missing_max' => 1,         // thiếu từ khoá / sai tranh tối đa 1
+        ],
+
+        // Chấm sẵn ban đêm bằng Gemini Batch API (rẻ hơn ~50%, trả kết quả trong vòng 24h)
+        'batch_enabled' => (bool) env('HOMEWORK_AI_BATCH', false),
+        'batch_lookback_days' => 3,
+        'batch_max_requests' => 300,
+        'batch_discount' => 0.5,
 
         // Đơn giá bán cho khách (VNĐ/lượt) – 1 lượt = 1 bài nộp; VIDEO tối đa video_minutes_per_unit phút/lượt
         'price_text_vnd' => (int) env('HOMEWORK_AI_PRICE_TEXT', 2000),
@@ -55,6 +78,11 @@ return [
         'usd_per_m_input' => (float) env('HOMEWORK_AI_USD_INPUT', 0.30),
         'usd_per_m_audio' => (float) env('HOMEWORK_AI_USD_AUDIO', 1.00),
         'usd_per_m_output' => (float) env('HOMEWORK_AI_USD_OUTPUT', 2.50),
+        'usd_per_m_cached' => (float) env('HOMEWORK_AI_USD_CACHED', 0.075), // token vào được cache (implicit caching)
+        // Giá riêng model rẻ (USD / 1 triệu token) – model không có trong danh sách dùng giá mặc định ở trên
+        'model_prices' => [
+            'gemini-2.5-flash-lite' => ['input' => 0.10, 'audio' => 0.30, 'output' => 0.40, 'cached' => 0.025],
+        ],
         'usd_vnd_rate' => (int) env('HOMEWORK_AI_USD_VND', 26000),
     ],
 ];

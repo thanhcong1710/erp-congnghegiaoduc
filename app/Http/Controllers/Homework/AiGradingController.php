@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Homework;
 use App\Enums\SystemCode;
 use App\Http\Controllers\Controller;
 use App\Jobs\HomeworkAiGradeJob;
+use App\Services\Homework\Ai\AiAccuracyService;
 use App\Services\Homework\Ai\AiUsageService;
 use App\Services\Homework\Ai\SpeakingAiGrader;
 use App\Services\Homework\Ai\WritingAiGrader;
@@ -54,7 +55,7 @@ class AiGradingController extends Controller
             return $this->fail('Đã hết hạn mức lượt AI (TEXT) của tháng này');
         }
         $userId = (int) Auth::user()->id;
-        if (count($items) <= (int) config('homework.ai.sync_max_questions')) {
+        if ($writing->callCount($items, $action) <= (int) config('homework.ai.sync_max_calls')) {
             try {
                 $action === 'upgrade_band' ? $writing->upgrade($sub, $items, $userId) : $writing->grade($sub, $items, $userId);
             } catch (\Exception $e) {
@@ -115,7 +116,45 @@ class AiGradingController extends Controller
             'total' => $sub->ai_total_score,
             'graded_at' => $sub->ai_graded_at,
             'answers' => $answers,
+            'votes' => app(AiAccuracyService::class)->votesOf($submissionId, (int) Auth::user()->id),
+            'feedback_ready' => app(AiAccuracyService::class)->feedbackReady(),
         ];
+    }
+
+    /**
+     * POST submissions/{id}/ai-feedback { answer_id, target: error|score, error_index, verdict: 1|-1 }
+     * Giáo viên đánh giá ✓/✗ lỗi / điểm AI nêu – dữ liệu để đo & cải tiến prompt
+     */
+    public function feedback(Request $request, $id, AiAccuracyService $accuracy)
+    {
+        if (!$accuracy->feedbackReady()) {
+            return $this->fail('Chức năng chưa sẵn sàng (chưa chạy migration hw_ai_feedbacks)');
+        }
+        if (!$this->findSubmission((int) $id)) {
+            return $this->fail('Không tìm thấy bài nộp');
+        }
+        $answer = DB::selectOne('SELECT * FROM hw_answers WHERE id = ? AND submission_id = ?', [(int) $request->answer_id, (int) $id]);
+        if (!$answer || !$answer->ai_feedback) {
+            return $this->fail('Câu này chưa có gợi ý AI');
+        }
+        $target = $request->target === 'score' ? 'score' : 'error';
+        $accuracy->vote($answer, $target, (int) $request->error_index, (int) $request->verdict, (int) Auth::user()->id);
+        return $this->ok('Đã ghi nhận đánh giá', ['votes' => $accuracy->votesOf((int) $id, (int) Auth::user()->id)]);
+    }
+
+    /**
+     * GET ai-usages/accuracy?month=YYYY-MM&class_id= – độ khớp điểm AI với GV + phiếu ✓/✗ (admin/CEO)
+     */
+    public function accuracy(Request $request, AiAccuracyService $accuracy)
+    {
+        if (!Auth::user()->hasRole([SystemCode::ROLE_ADMIN, SystemCode::ROLE_CEO_BRANCH])) {
+            return $this->fail('Chỉ quản trị viên xem được báo cáo độ chính xác AI');
+        }
+        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->month) ? $request->month : date('Y-m');
+        $from = $month . '-01 00:00:00';
+        $to = date('Y-m-01 00:00:00', strtotime($from . ' +1 month'));
+        $classId = $request->class_id ? (int) $request->class_id : null;
+        return $this->ok('', ['month' => $month, 'feedback_ready' => $accuracy->feedbackReady()] + $accuracy->report($from, $to, $classId));
     }
 
     /**

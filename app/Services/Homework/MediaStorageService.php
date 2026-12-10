@@ -96,6 +96,8 @@ class MediaStorageService
             $meta = json_decode($q->rubric_json ?? '', true) ?: [];
             $q->title = $meta['title'] ?? null;
             $q->hint = $meta['hint'] ?? null;
+            $q->caption = $meta['caption'] ?? null; // mô tả tranh lưu sẵn cho AI chấm
+            $q->caption_status = $meta['caption_status'] ?? null;
         }
         return $questions;
     }

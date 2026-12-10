@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Homework;
 
 use App\Http\Controllers\Controller;
 use App\Providers\UtilityServiceProvider as u;
+use App\Services\Homework\Ai\PictureCaptionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -176,6 +177,52 @@ class CurriculumController extends Controller
         return response()->json((object) ['status' => 1, 'message' => 'Lưu câu hỏi thành công']);
     }
 
+    /**
+     * Giữ các khoá khác trong rubric_json (mô tả tranh đã duyệt...), chỉ cập nhật title/hint
+     */
+    private function rubricJson($q): string
+    {
+        $meta = json_decode($q->rubric_json ?? '', true) ?: [];
+        $meta['title'] = $q->title ?? null;
+        $meta['hint'] = $q->hint ?? null;
+        return json_encode($meta, JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * POST questions/{id}/caption { caption, status: draft|approved } – giáo viên sửa / duyệt mô tả tranh
+     */
+    public function saveCaption(Request $request, $id, PictureCaptionService $captions)
+    {
+        $caption = trim((string) $request->caption);
+        if ($caption === '') {
+            return response()->json((object) ['status' => 0, 'message' => 'Mô tả tranh không được để trống']);
+        }
+        try {
+            $meta = $captions->save((int) $id, $caption, (string) $request->status, (int) Auth::user()->id);
+        } catch (\Exception $e) {
+            return response()->json((object) ['status' => 0, 'message' => $e->getMessage()]);
+        }
+        $message = $meta['caption_status'] === 'approved' ? 'Đã duyệt mô tả tranh' : 'Đã lưu bản nháp mô tả tranh';
+        return response()->json((object) ['status' => 1, 'message' => $message, 'data' => $meta]);
+    }
+
+    /**
+     * POST questions/{id}/caption/generate – AI tạo mô tả nháp cho 1 câu (chưa lưu, giáo viên xem rồi lưu)
+     */
+    public function generateCaption($id, PictureCaptionService $captions)
+    {
+        $q = u::first('SELECT * FROM hw_questions WHERE id = ' . (int) $id);
+        if (!$q) {
+            return response()->json((object) ['status' => 0, 'message' => 'Không tìm thấy câu hỏi']);
+        }
+        try {
+            $r = $captions->generate($q);
+        } catch (\Exception $e) {
+            return response()->json((object) ['status' => 0, 'message' => 'AI chưa tạo được mô tả, vui lòng thử lại']);
+        }
+        return response()->json((object) ['status' => 1, 'message' => 'AI đã tạo mô tả – kiểm tra rồi bấm Duyệt', 'data' => ['caption' => $r['caption']]]);
+    }
+
     private function lessonPayload(Request $request): array
     {
         return [
@@ -207,7 +254,7 @@ class CurriculumController extends Controller
             'sample_answer' => $q->sample_answer ?? null,
             'video_offset' => isset($q->video_offset) && $q->video_offset !== '' ? (int) $q->video_offset : null,
             'max_score' => isset($q->max_score) ? (int) $q->max_score : 3,
-            'rubric_json' => json_encode(['title' => $q->title ?? null, 'hint' => $q->hint ?? null], JSON_UNESCAPED_UNICODE),
+            'rubric_json' => $this->rubricJson($q),
             'source' => $q->source ?? 'manual',
             'created_at' => $now,
             'updated_at' => $now,

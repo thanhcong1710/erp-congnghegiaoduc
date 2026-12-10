@@ -51,12 +51,10 @@ class HomeworkAiGradeJob
                 return;
             }
             $items = $writing->pendingItems($sub, $this->questionIds, $this->force, $this->action);
-            // Chia nhỏ để mỗi lần gọi AI không quá dài
-            foreach (array_chunk($items, 15) as $chunk) {
-                $this->action === 'upgrade_band'
-                    ? $writing->upgrade($sub, $chunk, $this->userId)
-                    : $writing->grade($sub, $chunk, $this->userId);
-            }
+            // Grader tự chia lần gọi: tranh gộp 1 lô, mỗi email/essay 1 lần
+            $this->action === 'upgrade_band'
+                ? $writing->upgrade($sub, $items, $this->userId)
+                : $writing->grade($sub, $items, $this->userId);
         } catch (\Exception $e) {
             Log::error('HomeworkAiGradeJob: ' . $e->getMessage(), ['submission' => $this->submissionId]);
         }

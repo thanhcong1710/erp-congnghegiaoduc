@@ -58,6 +58,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('autoWithdraw:process')->dailyAt('2:30')->withoutOverlapping();
         $schedule->command('snapshot:agreement-revenue')->dailyAt('23:45')->withoutOverlapping();
         $schedule->command('erp:update-agreements-data')->dailyAt('23:50')->withoutOverlapping();
+        // AI chấm sẵn bài Writing ban đêm (Batch API, chỉ chạy khi HOMEWORK_AI_BATCH=true)
+        $batchEnabled = function () {
+            return (bool) config('homework.ai.batch_enabled');
+        };
+        $schedule->command('homework:ai-batch submit')->dailyAt('22:00')->when($batchEnabled)->withoutOverlapping();
+        $schedule->command('homework:ai-batch collect')->everyThirtyMinutes()->when($batchEnabled)->withoutOverlapping();
     }
 
     /**

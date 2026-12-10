@@ -576,6 +576,9 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('lessons/delete/{id}', 'Homework\CurriculumController@deleteLesson');
                 Route::get('lessons/{lessonId}/questions', 'Homework\CurriculumController@listQuestions');
                 Route::post('lessons/{lessonId}/questions', 'Homework\CurriculumController@saveQuestions');
+                // Mô tả tranh lưu sẵn cho AI chấm (thay ảnh)
+                Route::post('questions/{id}/caption', 'Homework\CurriculumController@saveCaption');
+                Route::post('questions/{id}/caption/generate', 'Homework\CurriculumController@generateCaption');
             });
             Route::prefix('classes')->group(function () {
                 Route::post('list', 'Homework\ClassHomeworkController@list');
@@ -588,6 +591,8 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('submissions/{id}/ai', 'Homework\AiGradingController@grade');
                 Route::get('submissions/{id}/ai', 'Homework\AiGradingController@status');
                 Route::get('ai-usages/report', 'Homework\AiGradingController@report');
+                Route::post('submissions/{id}/ai-feedback', 'Homework\AiGradingController@feedback');
+                Route::get('ai-usages/accuracy', 'Homework\AiGradingController@accuracy');
             });
         });
 

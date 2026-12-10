@@ -97,6 +97,7 @@
             <th>Câu trả lời mẫu</th>
             <th style="width:90px">Mốc video (giây)</th>
             <th style="width:80px">Điểm tối đa</th>
+            <th v-if="isWriting" style="width:340px">Mô tả tranh cho AI <small class="text-grey">(thay ảnh khi chấm)</small></th>
             <th style="width:50px"></th>
           </tr>
         </thead>
@@ -108,6 +109,21 @@
           <td><vs-textarea class="w-full mb-0" rows="2" v-model="q.sample_answer" /></td>
           <td><vs-input type="number" class="w-full" v-model="q.video_offset" /></td>
           <td><vs-input type="number" class="w-full" v-model="q.max_score" /></td>
+          <td v-if="isWriting" class="cap-cell">
+            <template v-if="q.question_type === 'picture' && q.id">
+              <div class="cap-top">
+                <img v-if="q.image_url" :src="q.image_url" class="cap-img" />
+                <span :class="['cap-status', q.caption_status || 'none']">{{ captionStatusText(q) }}</span>
+              </div>
+              <textarea v-model="q.caption" rows="3" class="cap-input" placeholder="VD: A man is mopping the floor in a hotel lobby."></textarea>
+              <div class="cap-actions">
+                <button class="cap-btn" :disabled="q._busy" @click="generateCaption(q)">🤖 Tạo bằng AI</button>
+                <button class="cap-btn" :disabled="q._busy || !q.caption" @click="saveCaption(q, 'draft')">Lưu nháp</button>
+                <button class="cap-btn ok" :disabled="q._busy || !q.caption" @click="saveCaption(q, 'approved')">✓ Duyệt</button>
+              </div>
+            </template>
+            <span v-else-if="q.question_type === 'picture'" class="text-grey">Lưu câu hỏi trước</span>
+          </td>
           <td><vs-button size="small" color="danger" @click="questions.splice(i, 1)"><i class="fa fa-times"></i></vs-button></td>
         </tr>
       </table>
@@ -191,6 +207,30 @@ export default {
         prompt_text: '', keywords: '', sample_answer: '', video_offset: '', max_score: 3
       })
     },
+    // ===== Mô tả tranh cho AI chấm =====
+    captionStatusText(q) {
+      return { approved: '✓ Đã duyệt', draft: 'Bản nháp – chưa dùng' }[q.caption_status] || 'Chưa có mô tả'
+    },
+    generateCaption(q) {
+      this.$set(q, '_busy', true)
+      axios.p(`/api/homework/curriculums/questions/${q.id}/caption/generate`, {}).then(res => {
+        q._busy = false
+        this.notify(res.data)
+        if (res.data.status == 1) q.caption = res.data.data.caption
+      }).catch(() => { q._busy = false })
+    },
+    saveCaption(q, status) {
+      this.$set(q, '_busy', true)
+      axios.p(`/api/homework/curriculums/questions/${q.id}/caption`, { caption: q.caption, status }).then(res => {
+        q._busy = false
+        this.notify(res.data)
+        if (res.data.status == 1) {
+          q.caption_status = res.data.data.caption_status
+          // Giữ mô tả khi bấm "Lưu câu hỏi" (lưu lại toàn bộ rubric_json)
+          q.rubric_json = JSON.stringify(res.data.data)
+        }
+      }).catch(() => { q._busy = false })
+    },
     saveQuestions() {
       this.post(`/api/homework/curriculums/lessons/${this.currentLesson.id}/questions`, { questions: this.questions }, () => {
         this.isQuestionsActive = false
@@ -226,4 +266,15 @@ export default {
 .hw-module .vs-chip { font-size: 13px; }
 .hw-module h4 { font-size: 20px; font-weight: 700; color: #2b2b3c; }
 .hw-module .text-grey { font-size: 14px; }
+.cap-cell { vertical-align: top; }
+.cap-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cap-img { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid #ececf3; }
+.cap-status { font-size: 13px; border-radius: 6px; padding: 2px 8px; background: #f0f0f6; color: #6b6b80; }
+.cap-status.approved { background: #e6f7ee; color: #1f9d57; }
+.cap-status.draft { background: #fff4e0; color: #b9770e; }
+.cap-input { width: 100%; font-size: 14px; border: 1px solid #e3e3ec; border-radius: 8px; padding: 6px 8px; resize: vertical; }
+.cap-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.cap-btn { font-size: 13px; border: 1px solid #e2dffd; background: #fff; color: #5a4fd8; border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+.cap-btn.ok { background: #1f9d57; border-color: #1f9d57; color: #fff; }
+.cap-btn:disabled { opacity: .5; cursor: default; }
 </style>

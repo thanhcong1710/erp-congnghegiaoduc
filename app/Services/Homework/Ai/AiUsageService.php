@@ -4,6 +4,7 @@ namespace App\Services\Homework\Ai;
 
 use App\Providers\UtilityServiceProvider as u;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Ghi nhận lượt gọi AI & quy tắc tính tiền:
@@ -47,12 +48,20 @@ class AiUsageService
         return max(1, (int) ceil(((int) $seconds) / $perUnit));
     }
 
-    public function costUsd(array $usage): float
+    /**
+     * Chi phí USD theo bảng giá của model; token cache tính giá rẻ; Batch API được giảm giá
+     */
+    public function costUsd(array $usage, ?string $model = null, string $mode = 'sync'): float
     {
         $c = config('homework.ai');
-        return round(($usage['input_tokens'] * $c['usd_per_m_input']
-            + $usage['audio_tokens'] * $c['usd_per_m_audio']
-            + $usage['output_tokens'] * $c['usd_per_m_output']) / 1e6, 6);
+        $p = $c['model_prices'][$model] ?? [
+            'input' => $c['usd_per_m_input'], 'audio' => $c['usd_per_m_audio'],
+            'output' => $c['usd_per_m_output'], 'cached' => $c['usd_per_m_cached'],
+        ];
+        $cached = min((int) ($usage['cached_tokens'] ?? 0), (int) $usage['input_tokens']);
+        $cost = (($usage['input_tokens'] - $cached) * $p['input'] + $cached * $p['cached']
+            + $usage['audio_tokens'] * $p['audio'] + $usage['output_tokens'] * $p['output']) / 1e6;
+        return round($mode === 'batch' ? $cost * (float) $c['batch_discount'] : $cost, 6);
     }
 
     /**
@@ -60,11 +69,12 @@ class AiUsageService
      */
     public function record($submission, array $data): void
     {
-        $usage = $data['usage'] ?? ['input_tokens' => 0, 'audio_tokens' => 0, 'output_tokens' => 0];
+        $usage = ($data['usage'] ?? []) + ['input_tokens' => 0, 'audio_tokens' => 0, 'output_tokens' => 0, 'cached_tokens' => 0];
         $ok = ($data['status'] ?? 'ok') === 'ok';
         $billable = $ok && !empty($data['billable']);
+        $mode = $data['mode'] ?? 'sync';
         $now = date('Y-m-d H:i:s');
-        u::insertSimpleRow([
+        $row = [
             'submission_id' => $submission->id,
             'class_id' => $submission->class_id,
             'branch_id' => $this->branchOf((int) $submission->class_id),
@@ -79,7 +89,7 @@ class AiUsageService
             'audio_tokens' => $usage['audio_tokens'],
             'provider' => 'gemini',
             'model' => $data['model'] ?? null,
-            'cost_usd' => $this->costUsd($usage),
+            'cost_usd' => $this->costUsd($usage, $data['model'] ?? null, $mode),
             'billable' => $billable ? 1 : 0,
             'unit_count' => $billable ? ($data['units'] ?? 1) : 0,
             'content_hash' => $data['content_hash'] ?? null,
@@ -88,7 +98,19 @@ class AiUsageService
             'triggered_by' => $data['user_id'] ?? null,
             'created_at' => $now,
             'updated_at' => $now,
-        ], 'hw_ai_usages');
+        ];
+        // Cột mới (migration 2026_12_10_180000) – bỏ qua nếu server chưa chạy migration
+        if ($this->hasOptimizationColumns()) {
+            $row['cached_tokens'] = (int) $usage['cached_tokens'];
+            $row['mode'] = $mode;
+        }
+        u::insertSimpleRow($row, 'hw_ai_usages');
+    }
+
+    private function hasOptimizationColumns(): bool
+    {
+        static $has = null;
+        return $has ?? ($has = Schema::hasColumn('hw_ai_usages', 'cached_tokens'));
     }
 
     private function branchOf(int $classId): ?int

@@ -29,6 +29,18 @@ class HomeworkAiCheck extends Command
             return 1;
         }
 
+        // Model rẻ cho câu tả tranh
+        $cheap = config('homework.ai.model_picture');
+        if ($cheap && $cheap !== $client->model()) {
+            try {
+                $client->generateJson([['text' => 'Trả về JSON {"ok": true}']], ['model' => $cheap, 'max_tokens' => 50, 'timeout' => 30]);
+                $this->info("✓ Model câu tranh OK: $cheap");
+            } catch (\Exception $e) {
+                $this->error("✗ Model câu tranh ($cheap) lỗi: " . $e->getMessage() . ' – có thể đặt HOMEWORK_AI_MODEL_PICTURE= để dùng model chính');
+                return 1;
+            }
+        }
+
         $tmp = tempnam(sys_get_temp_dir(), 'hwchk_');
         file_put_contents($tmp, 'test upload');
         try {
