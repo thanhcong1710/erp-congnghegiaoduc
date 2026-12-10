@@ -3,7 +3,7 @@
 namespace App\Services\Homework;
 
 use App\Providers\UtilityServiceProvider as u;
-use App\Services\AI\GeminiService;
+use App\Services\Homework\Ai\GeminiClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -18,7 +18,8 @@ class WritingDocConverter
 
     private $gemini;
 
-    public function __construct(GeminiService $gemini)
+    // Dùng client riêng của Homework (gọi thẳng Google, không qua proxy chatbot)
+    public function __construct(GeminiClient $gemini)
     {
         $this->gemini = $gemini;
     }
@@ -30,19 +31,16 @@ class WritingDocConverter
     {
         $doc = $this->fetchBlocks($materialUrl);
         $prompt = $this->buildPrompt($doc['lines']);
-        // AI đôi khi trả JSON hỏng → thử lại tối đa 2 lần
-        for ($attempt = 1; ; $attempt++) {
-            try {
-                $result = $this->gemini->generateJson($prompt);
-                break;
-            } catch (\Exception $e) {
-                if ($attempt >= 3) {
-                    throw $e;
-                }
-            }
-        }
+        // GeminiClient tự thử lại tối đa 3 lần khi JSON hỏng / lỗi tạm thời
+        $result = $this->gemini->generateJson([['text' => $prompt]], [
+            'temperature' => 0.1,
+            'max_tokens' => 32768,
+            'timeout' => 240,
+        ]);
+        $usage = $result['usage'];
+        $usage['total_tokens'] = $usage['input_tokens'] + $usage['audio_tokens'] + $usage['output_tokens'];
         $items = $this->normalize($result['data']['items'] ?? [], count($doc['images']));
-        return ['items' => $items, 'images' => $doc['images'], 'usage' => $result['usage']];
+        return ['items' => $items, 'images' => $doc['images'], 'usage' => $usage];
     }
 
     /**
