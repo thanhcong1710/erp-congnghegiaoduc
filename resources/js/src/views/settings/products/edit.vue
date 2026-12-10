@@ -17,6 +17,16 @@
             <input type="text" v-model="product.name" class="vs-inputx vs-input--input normal">
           </div>
         </div>
+
+        <div class="mb-6 vx-col md:w-1/3 w-full" v-if="groups.length">
+          <label>Nhóm sản phẩm</label>
+          <div class=w-full>
+            <select v-model="product.group_id" class="vs-inputx vs-input--input normal product-group-select">
+              <option :value="null">- Chưa phân nhóm -</option>
+              <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
+            </select>
+          </div>
+        </div>
         
         <div class="mb-6 vx-col md:w-1/3 w-full">
           <label>Trạng thái</label>
@@ -95,13 +105,21 @@
           name: '',
           description: '',
           status:1,
+          group_id: null,
         },
+        groups: [],
       }
     },
     created() {
+      this.loadGroups();
       this.loadDetail();
     },
     methods: {
+      loadGroups() {
+        axios.g('/api/settings/products/groups').then(response => {
+          this.groups = (response.data && response.data.data) || []
+        }).catch(() => {})
+      },
       loadDetail(){
         this.$vs.loading();
         axios.g(`/api/settings/products/show/${this.$route.params.id}`)
@@ -168,3 +186,8 @@
     
   }
 </script>
+
+<style scoped>
+  .product-group-select { height: 38px; font-size: 14px; background: #fff; border: 1.5px solid #cbd5e1; cursor: pointer; }
+  .product-group-select:focus { border-color: #7367f0; }
+</style>

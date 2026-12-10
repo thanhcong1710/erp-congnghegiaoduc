@@ -181,7 +181,7 @@
             <div class="vx-col md:w-1/2 w-full mb-4">
               <label >Khóa học</label>
               <vue-select
-                    label="name"
+                    label="label"
                     placeholder="Chọn khóa học"
                     :options="html.products.list"
                     v-model="html.products.item"
@@ -865,7 +865,7 @@
         })
       await axios.g(`/api/system/products`)
         .then(response => {
-        this.html.products.list = response.data
+        this.html.products.list = (response.data || []).map(p => Object.assign({}, p, { label: p.group_name ? p.group_name + ' › ' + p.name : p.name }))
       })
       this.loadDetail();
     },
@@ -1110,6 +1110,12 @@
         if (savedGift) this.contract.gift_note = savedGift;
         this.caculatorSession();
       },
+      // Nhóm sản phẩm (TTD Toán tư duy = Ucrea/I.G/Black Hole, TA, TTH) – lấy từ /api/system/products, chưa có thì theo id cũ
+      productGroupOf(productId) {
+        const p = (this.html.products.list || []).find(x => x.id == productId)
+        if (p && p.group_code) return p.group_code
+        return ({ 1: 'TTD', 2: 'TTD', 5: 'TTD', 3: 'TA', 4: 'TTH' })[Number(productId)] || ''
+      },
       applyStemkeyPolicy(months, productId) {
         let scholarship = 0;
         let checkin = 0;
@@ -1117,7 +1123,8 @@
         months = Number(months);
         productId = Number(productId);
 
-        if (productId === 1 || productId === 2) {
+        const group = this.productGroupOf(productId);
+        if (group === 'TTD') {
           if (months === 3) {
             scholarship = 0; checkin = 5; gift = '';
           } else if (months === 6) {
@@ -1127,7 +1134,7 @@
           } else if (months === 24) {
             scholarship = 30; checkin = 10; gift = '2 buổi/tuần/12 tháng STEMKey homework';
           }
-        } else if (productId === 4) {
+        } else if (group === 'TTH') {
           if (months === 1) {
             scholarship = 0; checkin = 0; gift = '';
           } else if (months === 6) {
@@ -1135,7 +1142,7 @@
           } else if (months === 9) {
             scholarship = 10; checkin = 5; gift = '';
           }
-        } else if (productId === 3) {
+        } else if (group === 'TA') {
           if (months === 4) {
             scholarship = 5; checkin = 5; gift = '2 buổi/tuần/3 tháng kèm bài tập';
           } else if (months === 8) {
@@ -1195,7 +1202,7 @@
         else if (months >= 12) discountRate = 15;
         else if (months >= 6) discountRate = 10;
         else if (months >= 3) {
-          discountRate = (this.contract.product_id == 4) ? 10 : 5;
+          discountRate = (this.productGroupOf(this.contract.product_id) === 'TTH') ? 10 : 5;
         }
 
         const origPrice = Number(item.unit_price) || 0;

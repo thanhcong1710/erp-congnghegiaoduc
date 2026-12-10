@@ -63,7 +63,10 @@ class RoleReportsController extends Controller
             'catalog' => $catalog,
             'branches' => u::query("SELECT id, name FROM branches WHERE status = 1 AND id IN ($allBranches) ORDER BY name"),
             'sources' => u::query("SELECT id, name FROM sources ORDER BY id"),
-            'products' => u::query("SELECT id, name FROM products WHERE status = 1 ORDER BY name"),
+            'products' => \App\Services\ProductGroup::enabled()
+                ? u::query("SELECT p.id, p.name, p.group_id FROM products AS p LEFT JOIN product_groups AS g ON g.id = p.group_id WHERE p.status = 1 ORDER BY IFNULL(g.sort, 999), p.name")
+                : u::query("SELECT id, name FROM products WHERE status = 1 ORDER BY name"),
+            'product_groups' => \App\Services\ProductGroup::groups(),
             'methods' => array_map(function ($k, $v) { return ['id' => $k, 'name' => $v]; }, array_keys(self::METHODS), self::METHODS),
             'staff_by_report' => $staffByReport,
         ]]);
@@ -200,6 +203,18 @@ class RoleReportsController extends Controller
     private function num($v) { return (float)($v ?? 0); }
 
     private function pct($a, $b) { return $b > 0 ? round($a * 100 / $b, 2) : 0; }
+
+    /** Lọc sản phẩm: id > 0 = 1 sản phẩm, id < 0 = cả nhóm sản phẩm (-group_id) */
+    private function productCond($productId, $alias = 'c')
+    {
+        $productId = (int)$productId;
+        if ($productId > 0) return " AND $alias.product_id = $productId";
+        if ($productId < 0) {
+            $ids = \App\Services\ProductGroup::productIds(-$productId);
+            return " AND $alias.product_id IN (" . ($ids ? implode(',', $ids) : '0') . ")";
+        }
+        return '';
+    }
 
     private function namesOf($table, array $ids, $col = 'name')
     {
@@ -800,7 +815,7 @@ class RoleReportsController extends Controller
     {
         $cond = "p.charge_date BETWEEN '{$x->start}' AND '{$x->end}' AND p.branch_id IN ({$x->branch_ids})"
             . ($x->method !== null ? " AND p.method = {$x->method}" : '')
-            . ($x->product_id ? " AND c.product_id = {$x->product_id}" : '');
+            . $this->productCond($x->product_id);
         $rows = u::query("SELECT p.id, p.code, p.charge_date, p.amount, p.method, p.branch_id, p.creator_id, p.note,
                 c.code AS contract_code, c.product_id, c.ec_id, c.must_charge, c.debt_amount, s.name AS student_name, s.lms_code
             FROM payments AS p LEFT JOIN contracts AS c ON c.id = p.contract_id LEFT JOIN students AS s ON s.id = COALESCE(p.student_id, c.student_id)
@@ -862,7 +877,7 @@ class RoleReportsController extends Controller
     private function financeDebt($x)
     {
         $cond = "c.type = 1 AND c.status IN (" . self::ACTIVE_CONTRACT_STATUSES . ") AND c.debt_amount > 0 AND c.branch_id IN ({$x->branch_ids})"
-            . ($x->product_id ? " AND c.product_id = {$x->product_id}" : '');
+            . $this->productCond($x->product_id);
         $rows = u::query("SELECT c.id, c.code, c.status, c.created_at, c.must_charge, c.total_charged, c.debt_amount, c.branch_id, c.product_id, c.ec_id, c.cm_id,
                 s.name AS student_name, s.lms_code, s.gud_mobile1, s.gud_name1, DATEDIFF(CURDATE(), DATE(c.created_at)) AS days,
                 (SELECT MAX(p.charge_date) FROM payments AS p WHERE p.contract_id = c.id) AS last_paid

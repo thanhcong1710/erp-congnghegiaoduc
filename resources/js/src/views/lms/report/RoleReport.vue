@@ -73,7 +73,16 @@
           <label class="rr-label">Sản phẩm</label>
           <select v-model.number="filters.product_id" class="rr-control">
             <option :value="0">- Tất cả sản phẩm -</option>
-            <option v-for="p in meta.products" :key="p.id" :value="p.id">{{ p.name }}</option>
+            <template v-if="meta.product_groups && meta.product_groups.length">
+              <optgroup v-for="g in meta.product_groups" :key="'g' + g.id" :label="g.name">
+                <option :value="-g.id">Tất cả {{ g.name }}</option>
+                <option v-for="p in meta.products.filter(x => x.group_id == g.id)" :key="p.id" :value="p.id">{{ p.name }}</option>
+              </optgroup>
+              <option v-for="p in meta.products.filter(x => !x.group_id)" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </template>
+            <template v-else>
+              <option v-for="p in meta.products" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </template>
           </select>
         </div>
         <div v-if="has('method')" class="rr-cell">

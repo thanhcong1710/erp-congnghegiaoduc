@@ -49,6 +49,7 @@
                   <!---->
                   <th colspan="1" rowspan="1" class="text-center">STT</th>
                   <th colspan="1" rowspan="1">Khóa học</th>
+                  <th colspan="1" rowspan="1" style="white-space: nowrap;">Nhóm sản phẩm</th>
                   <th colspan="1" rowspan="1" class="text-center">Mã</th>
                   <th colspan="1" rowspan="1" class="text-center">Trạng thái</th>
                   <th colspan="1" rowspan="1" class="text-center">Thao tác</th>
@@ -59,6 +60,7 @@
                 
                 <td class="td vs-table--td text-center">{{ index + 1 + (pagination.cpage - 1) * pagination.limit }}</td>
                 <td class="td vs-table--td">{{item.name}}</td>
+                <td class="td vs-table--td" style="white-space: nowrap;">{{ item.group_name || '—' }}</td>
                 <td class="td vs-table--td text-center">{{item.code}}</td>
                 <td class="td vs-table--td text-center">{{item.status == 1 ? 'Kích hoạt' : 'Không kích hoạt'}}</td>
                 <td class="td vs-table--td text-center list-action"> 

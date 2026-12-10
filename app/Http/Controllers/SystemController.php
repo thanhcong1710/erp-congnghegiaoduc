@@ -68,7 +68,14 @@ class SystemController extends Controller
     }
 
     public function getProducts(){
-        $data = u::query("SELECT *, 0 AS selected FROM products WHERE status=1");
+        // Kèm nhóm sản phẩm (Toán tư duy / Tiếng Anh / Tiền tiểu học), sắp theo nhóm để các ô chọn gom liền nhau
+        if (\App\Services\ProductGroup::enabled()) {
+            $data = u::query("SELECT p.*, 0 AS selected, g.code AS group_code, g.name AS group_name
+                FROM products AS p LEFT JOIN product_groups AS g ON g.id = p.group_id
+                WHERE p.status=1 ORDER BY IFNULL(g.sort, 999), p.id");
+        } else {
+            $data = u::query("SELECT *, 0 AS selected FROM products WHERE status=1");
+        }
         return response()->json($data);
     }
 

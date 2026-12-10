@@ -6,6 +6,7 @@ use App\User;
 use App\Http\Controllers\Controller;
 use App\Models\LogStudents;
 use App\Providers\UtilityServiceProvider as u;
+use App\Services\ProductGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -35,7 +36,8 @@ class ProductsController extends Controller
         $total = u::first("SELECT count(b.id) AS total 
             FROM products AS b WHERE $cond");
         
-        $list = u::query("SELECT b.*, (SELECT count(id) FROM contracts WHERE product_id=b.id) AS disabled_delete
+        $groupSel = ProductGroup::enabled() ? ", (SELECT name FROM product_groups WHERE id = b.group_id) AS group_name" : "";
+        $list = u::query("SELECT b.*, (SELECT count(id) FROM contracts WHERE product_id=b.id) AS disabled_delete $groupSel
             FROM products AS b 
             WHERE $cond $order_by $limitation");
         $data = u::makingPagination($list, $total->total, $page, $limit);
@@ -51,7 +53,7 @@ class ProductsController extends Controller
             'created_at'=>date('Y-m-d H:i:s'),
             'creator_id'=>Auth::user()->id,
             'status' =>  data_get($request, 'status'),
-        ), 'products');
+        ) + $this->groupData($request), 'products');
 
         $result = array(
             'status' => 1,
@@ -87,11 +89,25 @@ class ProductsController extends Controller
             'status' =>  data_get($request, 'status'),
             'updated_at'=>date('Y-m-d H:i:s'),
             'updator_id'=>Auth::user()->id,
-        ),array('id'=>data_get($request, 'id')), 'products');
+        ) + $this->groupData($request),array('id'=>data_get($request, 'id')), 'products');
         $result = array(
             'status' => 1,
             'message' => 'Cập nhật thông tin khóa học thành công'
         );
         return response()->json($result);
+    }
+
+    /** Danh sách nhóm sản phẩm (Toán tư duy / Tiếng Anh / Tiền tiểu học) */
+    public function groups()
+    {
+        return response()->json((object)['status' => 1, 'message' => '', 'data' => ProductGroup::groups()]);
+    }
+
+    /** Cột group_id khi đã có migration nhóm sản phẩm */
+    private function groupData(Request $request)
+    {
+        if (!ProductGroup::enabled() || !$request->has('group_id')) return [];
+        $gid = (int)$request->input('group_id');
+        return ['group_id' => $gid > 0 ? $gid : null];
     }
 }
