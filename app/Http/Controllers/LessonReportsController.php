@@ -157,7 +157,8 @@ class LessonReportsController extends Controller
             $id = $scope->user_id;
             $classCond .= " AND (cl.teacher_id = $id OR cl.ta_id = $id OR EXISTS (SELECT 1 FROM schedules AS s WHERE s.class_id = cl.id AND s.teacher_id = $id))";
         }
-        $classes = u::query("SELECT cl.id, cl.cls_name, cl.branch_id FROM classes AS cl WHERE $classCond ORDER BY cl.cls_name");
+        $groupCol = \App\Services\ProductGroup::enabled() ? "(SELECT group_id FROM products WHERE id = cl.product_id)" : "NULL";
+        $classes = u::query("SELECT cl.id, cl.cls_name, cl.branch_id, cl.product_id, cl.teacher_id, $groupCol AS group_id FROM classes AS cl WHERE $classCond ORDER BY cl.cls_name");
         $teachers = [];
         if (!$scope->teacher_only) {
             $teachers = u::query("SELECT DISTINCT u.id, u.name FROM users AS u
@@ -170,6 +171,7 @@ class LessonReportsController extends Controller
             'classes' => $classes,
             'teachers' => $teachers,
             'teacher_only' => $scope->teacher_only,
+            'groups' => \App\Services\ProductGroup::groups(),
             'ready' => $this->tableReady(),
         ]]);
     }
@@ -189,6 +191,9 @@ class LessonReportsController extends Controller
         $cond = " s.status = 1 AND s.class_date BETWEEN '$from' AND '$to' AND " . $this->scopeCond($scope);
         if ($branchId = (int)$request->input('branch_id')) $cond .= " AND cl.branch_id = $branchId ";
         if ($classId = (int)$request->input('class_id')) $cond .= " AND s.class_id = $classId ";
+        if ($groupId = (int)$request->input('group_id')) {
+            $cond .= " AND cl.product_id IN (" . (implode(',', \App\Services\ProductGroup::productIds($groupId)) ?: '0') . ") ";
+        }
         if (!$scope->teacher_only && ($teacherId = (int)$request->input('teacher_id'))) {
             $cond .= " AND (s.teacher_id = $teacherId OR cl.teacher_id = $teacherId OR cl.ta_id = $teacherId) ";
         }
@@ -199,6 +204,8 @@ class LessonReportsController extends Controller
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date) AS total_students,
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status IN (1, 3)) AS present,
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status = 0 AND ss.status <> 2) AS pending_attendance,
+                (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status = 2) AS absent,
+                (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND (ss.attendance_status = 4 OR (ss.status = 2 AND ss.attendance_status = 0))) AS reserve,
                 (SELECT count(*) FROM make_up_sessions AS m WHERE m.to_class_id = s.class_id AND m.to_class_date = s.class_date AND m.status IN (1, 2)) AS makeup_count,
                 (SELECT s2.id FROM schedules AS s2 WHERE s2.class_id = s.class_id AND s2.status = 1 AND YEARWEEK(s2.class_date, 3) = YEARWEEK(s.class_date, 3)
                     ORDER BY s2.class_date DESC, s2.id DESC LIMIT 1) AS report_schedule_id,

@@ -323,8 +323,8 @@ Route::group(['middleware' => 'api'], function ($router) {
             });
 
             Route::prefix('attendances')->group(function () {
-                Route::get('filters', 'AttendancesController@filters');
                 Route::post('search-students', 'AttendancesController@searchStudents');
+                Route::post('session-students', 'AttendancesController@sessionStudents');
                 Route::post('load-classes', 'AttendancesController@loadClasses');
                 Route::post('load-students', 'AttendancesController@loadStudents');
                 Route::post('save', 'AttendancesController@save');

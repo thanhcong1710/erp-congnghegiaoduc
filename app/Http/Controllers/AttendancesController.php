@@ -14,31 +14,6 @@ use App\Services\ProductGroup;
 
 class AttendancesController extends Controller
 {
-    /** Bộ lọc màn Điểm danh: cơ sở, nhóm sản phẩm, giáo viên, lớp (kèm số lượt chưa điểm danh) */
-    public function filters(Request $request){
-        $branchIds = $this->branchIds();
-        $groupCol = ProductGroup::enabled() ? "(SELECT group_id FROM products WHERE id = cl.product_id)" : "NULL";
-        $today = date('Y-m-d');
-        $classes = u::query("SELECT cl.id, cl.cls_name, cl.branch_id, cl.product_id, $groupCol AS group_id, cl.teacher_id, cl.class_day, cl.shift_name, cl.max_students,
-                (SELECT name FROM products WHERE id = cl.product_id) AS product_name,
-                (SELECT name FROM branches WHERE id = cl.branch_id) AS branch_name,
-                (SELECT name FROM users WHERE id = cl.teacher_id) AS teacher_name,
-                (SELECT count(id) FROM contracts WHERE class_id = cl.id AND status = 6) AS num_students,
-                (SELECT count(id) FROM schedule_has_student WHERE class_id = cl.id AND class_date <= '$today' AND attendance_status = 0 AND status <> 2) AS pending,
-                (SELECT MAX(class_date) FROM schedule_has_student WHERE class_id = cl.id AND class_date <= '$today' AND attendance_status > 0) AS last_marked
-            FROM classes AS cl WHERE cl.status = 1 AND cl.branch_id IN ($branchIds) ORDER BY cl.cls_name");
-        foreach ($classes as $c) $c->class_day_text = u::getClassDayText($c->class_day);
-        $teachers = u::query("SELECT DISTINCT u.id, u.name FROM users AS u JOIN classes AS cl ON cl.teacher_id = u.id
-            WHERE cl.status = 1 AND cl.branch_id IN ($branchIds) ORDER BY u.name");
-        return response()->json((object)['status' => 1, 'message' => '', 'data' => [
-            'branches' => u::query("SELECT id, name FROM branches WHERE status = 1 AND id IN ($branchIds) ORDER BY name"),
-            'groups' => ProductGroup::groups(),
-            'products' => u::query("SELECT id, name" . (ProductGroup::enabled() ? ", group_id" : "") . " FROM products WHERE status = 1 ORDER BY id"),
-            'teachers' => $teachers,
-            'classes' => $classes,
-        ]]);
-    }
-
     /** Tìm học sinh (tên, mã, SĐT phụ huynh) → lớp đang học để mở nhanh điểm danh */
     public function searchStudents(Request $request){
         $kw = trim((string)$request->input('keyword'));
@@ -53,6 +28,35 @@ class AttendancesController extends Controller
                 OR EXISTS (SELECT 1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id AND (cp.mobile_1 LIKE ? OR cp.name LIKE ?)))
             ORDER BY (c.status = 6) DESC, s.name LIMIT 30", [$like, $like, $like, $like, $like, $like]);
         return response()->json((object)['status' => 1, 'message' => '', 'data' => $rows]);
+    }
+
+    /** Học sinh của 1 buổi (lớp + ngày) để điểm danh trên lịch tuần */
+    public function sessionStudents(Request $request){
+        $classId = (int)$request->input('class_id');
+        $date = (string)$request->input('class_date');
+        if (!$classId || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return response()->json((object)['status' => 0, 'message' => 'Thiếu lớp / ngày học', 'data' => null]);
+        }
+        $cls = u::first("SELECT cl.id, cl.cls_name, cl.branch_id, cl.max_students,
+                (SELECT name FROM users WHERE id = cl.teacher_id) AS teacher_name,
+                (SELECT name FROM products WHERE id = cl.product_id) AS product_name
+            FROM classes AS cl WHERE cl.id = $classId AND cl.branch_id IN (" . $this->branchIds() . ")");
+        if (!$cls) return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy lớp hoặc bạn không có quyền', 'data' => null]);
+        $students = DB::select("SELECT ss.id, ss.student_id, ss.contract_id, ss.note, ss.status,
+                IF(ss.status = 2 AND ss.attendance_status = 0, 4, IF(ss.attendance_status = 3, 1, ss.attendance_status)) AS attendance_status,
+                s.name, s.lms_code,
+                COALESCE(NULLIF((SELECT cp.name FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), ''), s.gud_name1) AS parent_name,
+                COALESCE(NULLIF((SELECT cp.mobile_1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), ''), s.gud_mobile1) AS parent_mobile,
+                (SELECT c.left_sessions FROM contracts AS c WHERE c.id = ss.contract_id) AS left_sessions
+            FROM schedule_has_student AS ss JOIN students AS s ON s.id = ss.student_id
+            WHERE ss.class_id = ? AND ss.class_date = ? ORDER BY s.name", [$classId, $date]);
+        $sch = u::first("SELECT s.id, s.subject_stt, sj.code FROM schedules AS s LEFT JOIN subjects AS sj ON sj.id = s.subject_id
+            WHERE s.class_id = $classId AND s.class_date = '$date' AND s.status = 1 ORDER BY s.id LIMIT 1");
+        $makeups = DB::select("SELECT m.id, s.name, s.lms_code, m.status, (SELECT cls_name FROM classes WHERE id = m.from_class_id) AS from_class
+            FROM make_up_sessions AS m JOIN students AS s ON s.id = m.student_id WHERE m.to_class_id = ? AND m.to_class_date = ? AND m.status IN (1, 2)", [$classId, $date]);
+        return response()->json((object)['status' => 1, 'message' => '', 'data' => [
+            'class' => $cls, 'schedule' => $sch, 'students' => $students, 'makeups' => $makeups,
+        ]]);
     }
 
     private function branchIds(){
