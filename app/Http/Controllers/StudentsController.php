@@ -384,6 +384,14 @@ class StudentsController extends Controller
         if (!empty($product_ids)) {
             $cond .= " AND c.product_id IN (" . implode(",", $product_ids) . ")";
         }
+        // Người quản lý = Sale phụ trách: term_student_user.ec_id, Sale của HĐ hiện tại hoặc người quản lý KH bên CRM
+        $manager_ids = array_values(array_filter(array_map('intval', (array)data_get($request, 'manager_id', []))));
+        if (!empty($manager_ids)) {
+            $mIn = implode(",", $manager_ids);
+            $cond .= " AND (c.ec_id IN ($mIn)
+                OR EXISTS (SELECT 1 FROM term_student_user AS mt WHERE mt.student_id = s.id AND mt.status = 1 AND mt.ec_id IN ($mIn))
+                OR EXISTS (SELECT 1 FROM crm_students AS mcs JOIN crm_parents AS mcp ON mcp.id = mcs.parent_id WHERE mcs.lms_id = s.id AND mcp.owner_id IN ($mIn)))";
+        }
         // Chăm sóc sau nhập học (lms_student_cares) – tách riêng khỏi chăm sóc CRM
         $nextCareExpr = StudentCaresController::latestSub('next_care_date');
         $lastCareExpr = StudentCaresController::latestSub('care_date');

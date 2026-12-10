@@ -387,7 +387,7 @@ class ImportsController extends Controller
         $list_data = u::query("SELECT * FROM crm_import_parents WHERE import_id = $import_id AND status = 1 ORDER BY id");
         $this->addItemDataParent($list_data, $arr_owner, $source_id, $creator_id, $source_detail_id, $branch_id, $prefer_file_owner);
         $allow_overwrite = $request->has('allow_overwrite') ? (bool)$request->allow_overwrite : true;
-        $list_overwrite = !$allow_overwrite ? [] : u::query("SELECT i.*, p.owner_id AS curr_owner_id FROM crm_import_parents AS i LEFT JOIN crm_parents AS p ON p.id = i.parent_id
+        $list_overwrite = !$allow_overwrite ? [] : u::query("SELECT i.*, p.owner_id AS curr_owner_id, p.branch_id AS curr_branch_id FROM crm_import_parents AS i LEFT JOIN crm_parents AS p ON p.id = i.parent_id
             WHERE i.import_id = $import_id AND i.status = 4 AND i.is_lock = 0 AND i.parent_id > 0 ORDER BY i.id");
         $this->OverwirteItemDataParent($list_overwrite, $arr_owner, $source_id, $creator_id, $source_detail_id, $branch_id, $prefer_file_owner);
 
@@ -464,7 +464,7 @@ class ImportsController extends Controller
                 $item = (object)$item;
                 $owner_id = (int)$this->pickOwner($item, $arr_owner, $rr, $prefer_file_owner);
                 $parents[] = "(" . $s($item->name) . "," . $s($item->email) . "," . $s($item->gud_mobile1) . "," . $s($item->address) . "," . $s($item->note)
-                    . ",'$created_at',$creator_id,1,$source_id,$source_detail_id,$owner_id," . $s($item->gud_mobile2) . ",'$created_at',$branch_id," . (int)$item->import_id . ")";
+                    . ",'$created_at',$creator_id,1,$source_id,$source_detail_id,$owner_id," . $s($item->gud_mobile2) . ",'$created_at',$branch_id," . ($branch_id ?: 'NULL') . "," . (int)$item->import_id . ")";
                 foreach ([1, 2] as $n) {
                     $name = $item->{"student_name_$n"};
                     if ($name) {
@@ -473,7 +473,7 @@ class ImportsController extends Controller
                     }
                 }
             }
-            u::query("INSERT INTO crm_parents (`name`,email,mobile_1,`address`,note,created_at,creator_id,`status`,source_id,source_detail_id,owner_id,mobile_2,last_assign_date,tmp_branch_id,import_id) VALUES " . implode(',', $parents));
+            u::query("INSERT INTO crm_parents (`name`,email,mobile_1,`address`,note,created_at,creator_id,`status`,source_id,source_detail_id,owner_id,mobile_2,last_assign_date,tmp_branch_id,branch_id,import_id) VALUES " . implode(',', $parents));
             if (count($students)) {
                 u::query("INSERT INTO crm_students (`name`,`birthday`,birthday_year_only,created_at,creator_id,gud_mobile_1,checkin_at,checkin_branch_accounting_id) VALUES " . implode(',', $students));
             }
@@ -488,6 +488,8 @@ class ImportsController extends Controller
         $created_at = date('Y-m-d H:i:s');
         $creator_id = (int)$creator_id;
         $branch_id = (int)$branch_id;
+        $branch_names = [];
+        foreach (u::query("SELECT id, name FROM branches") as $b) $branch_names[(int)$b->id] = $b->name;
         $rr = 0;
         $seen = [];
         foreach (array_chunk($list, self::CHUNK) as $chunk) {
@@ -503,15 +505,23 @@ class ImportsController extends Controller
                 $seen[$parent_id] = 1;
                 $owner_id = (int)$this->pickOwner($item, $arr_owner, $rr, $prefer_file_owner);
                 $last_owner = (int)data_get($item, 'curr_owner_id');
-                $owners[] = "($parent_id,'$created_at',$creator_id,$owner_id,'$created_at',1)";
+                // Import ghi đè: KH chuyển sang cơ sở đang import (10/12/2026)
+                $cur_branch = (int)data_get($item, 'curr_branch_id');
+                $new_branch = $branch_id ?: $cur_branch;
+                $owners[] = "($parent_id,'$created_at',$creator_id,$owner_id,'$created_at',1," . ($new_branch ?: 'NULL') . ")";
+                if ($branch_id && $cur_branch !== $branch_id) {
+                    $from = $cur_branch ? ($branch_names[$cur_branch] ?? $cur_branch) : 'chưa có';
+                    $to = $branch_names[$branch_id] ?? $branch_id;
+                    $logs[] = "($parent_id,'" . addslashes("Chuyển cơ sở khi import: từ $from thành $to") . "',$creator_id,'$created_at',1)";
+                }
                 $overwrites[] = "($parent_id,$last_owner,$owner_id,'$created_at',$creator_id,$branch_id)";
                 $logs[] = "($parent_id,'Ghi đè người phụ trách khi import: từ $last_owner thành $owner_id',$creator_id,'$created_at',1)";
             }
             if (!count($owners)) {
                 continue;
             }
-            u::query("INSERT INTO crm_parents (id,updated_at,updator_id,owner_id,last_assign_date,is_lock) VALUES " . implode(',', $owners)
-                . " ON DUPLICATE KEY UPDATE `updated_at` = VALUES(`updated_at`), `updator_id` = VALUES(`updator_id`), `owner_id` = VALUES(`owner_id`), `last_assign_date` = VALUES(`last_assign_date`), `is_lock` = VALUES(`is_lock`)");
+            u::query("INSERT INTO crm_parents (id,updated_at,updator_id,owner_id,last_assign_date,is_lock,branch_id) VALUES " . implode(',', $owners)
+                . " ON DUPLICATE KEY UPDATE `updated_at` = VALUES(`updated_at`), `updator_id` = VALUES(`updator_id`), `owner_id` = VALUES(`owner_id`), `last_assign_date` = VALUES(`last_assign_date`), `is_lock` = VALUES(`is_lock`), `branch_id` = VALUES(`branch_id`)");
             u::query("INSERT INTO crm_parent_overwrite (`parent_id`,last_owner_id,owner_id,`created_at`,creator_id,branch_id) VALUES " . implode(',', $overwrites));
             u::query("INSERT INTO crm_parent_logs (`parent_id`,`content`,creator_id,created_at,`status`) VALUES " . implode(',', $logs));
         }

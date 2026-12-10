@@ -84,7 +84,7 @@ export default {
       enabled: true,
       loading: false,
       saving: false,
-      warnDays: 10,
+      warnDays: 15,
       list: [],
       methods: methodsCache || [],
       form: this.emptyForm()
@@ -134,7 +134,7 @@ export default {
         this.loading = false
         const d = (res.data && res.data.data) || {}
         this.enabled = d.enabled !== false
-        this.warnDays = d.warn_days || 10
+        this.warnDays = d.warn_days || 15
         this.list = d.list || []
       })
     },

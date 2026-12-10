@@ -296,6 +296,15 @@
                     </div>
 
                     <div class="mb-3">
+                      <label class="crm-field-label">Cơ sở <span class="text-danger">(*)</span></label>
+                      <select class="vs-inputx vs-input--input normal" v-model="parent.branch_id" :disabled="disabled_edit">
+                        <option value="" disabled>Chọn cơ sở</option>
+                        <option v-for="b in branches" :key="'pb' + b.id" :value="b.id">{{ b.name }}</option>
+                        <option v-if="parent.branch_id && !branches.some(b => b.id == parent.branch_id)" :value="parent.branch_id">{{ parent.branch_name }}</option>
+                      </select>
+                    </div>
+
+                    <div class="mb-3">
                       <label class="crm-field-label">Nghề nghiệp</label>
                       <vue-select
                         label="title"

@@ -783,6 +783,15 @@
           <input class="vs-inputx vs-input--input normal" type="text" v-model="edit_parent.address" placeholder="Số nhà, ngõ, đường, thôn/xóm...">
         </div>
 
+        <!-- Cơ sở của khách hàng -->
+        <div class="vx-col md:w-1/2 w-full mb-3">
+          <label class="font-medium text-sm">Cơ sở <span class="text-danger">(*)</span></label>
+          <select class="vs-inputx vs-input--input normal" v-model="edit_parent.branch_id">
+            <option value="" disabled>Chọn cơ sở</option>
+            <option v-for="b in branch_list" :key="'eb' + b.id" :value="b.id">{{ b.name }}</option>
+          </select>
+        </div>
+
         <!-- Nguồn -->
         <div class="vx-col md:w-1/2 w-full mb-3">
           <label class="font-medium text-sm">Nguồn khách hàng</label>

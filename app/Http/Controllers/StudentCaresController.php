@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 class StudentCaresController extends Controller
 {
     /** Số ngày không chăm sóc thì cảnh báo */
-    const WARN_DAYS = 10;
+    const WARN_DAYS = 15;
 
     private static $enabled = null;
 

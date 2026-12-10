@@ -119,6 +119,10 @@ class LogParents extends Model
                     $content.= "Nguồn chi tiết từ `".$pre_source_info->name."` thành `".$source_info->name."`, ";
                 }elseif($key=='note'){
                     $content.= "Ghi chú từ `".$pre_parent_info->$key."` thành `".$row."`, ";
+                }elseif($key=='branch_id'){
+                    $pre_b = u::first("SELECT name FROM branches WHERE id = ".(int)$pre_parent_info->$key);
+                    $cur_b = u::first("SELECT name FROM branches WHERE id = ".(int)$row);
+                    $content.= "Cơ sở từ `".($pre_b->name ?? '')."` thành `".($cur_b->name ?? '')."`, ";
                 }elseif($key=='c2c_mobile'){
                     $content.= "SĐT khách hàng giới thiệu từ `".$pre_parent_info->$key."` thành `".$row."`, ";
                 }elseif($key=='owner_id'){

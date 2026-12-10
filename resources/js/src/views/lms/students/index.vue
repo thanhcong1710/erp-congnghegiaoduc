@@ -98,6 +98,27 @@
           </multiselect>
         </div>
 
+        <!-- Người quản lý (Sale phụ trách) -->
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
+          <label class="filter-label"><i class="fa-solid fa-user-tie text-primary mr-1"></i> Người quản lý</label>
+          <multiselect
+            class="custom-multiselect"
+            name="search_manager"
+            placeholder="Tất cả người quản lý"
+            v-model="searchData.arr_manager"
+            :options="manager_list"
+            label="label_name"
+            :close-on-select="false"
+            :hide-selected="true"
+            :multiple="true"
+            :searchable="true"
+            track-by="id"
+            selectedLabel="" selectLabel="" deselectLabel=""
+          >
+            <span slot="noResult">Không tìm thấy</span>
+          </multiselect>
+        </div>
+
         <!-- Lịch hẹn chăm sóc -->
         <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
           <label class="filter-label"><i class="fa-regular fa-calendar-check text-primary mr-1"></i> Lịch hẹn chăm sóc</label>
@@ -591,10 +612,10 @@ export default {
         { id: 'week', label: 'Trong 7 ngày tới' },
         { id: 'upcoming', label: 'Có lịch hẹn (từ hôm nay)' },
         { id: 'none', label: 'Chưa có lịch hẹn' },
-        { id: 'stale', label: 'Quá 10 ngày chưa chăm sóc' },
+        { id: 'stale', label: 'Quá 15 ngày chưa chăm sóc' },
       ],
       careSummary: { overdue: 0, today: 0, stale: 0 },
-      careWarnDays: 10,
+      careWarnDays: 15,
       carePopup: { show: false, student: null },
       product_list: [],
       statusSummary: {},
@@ -605,9 +626,11 @@ export default {
         arr_branch: [],
         arr_status: [],
         arr_product: [],
+        arr_manager: [],
         care_filter: null,
       },
       branch_list: [],
+      manager_list: [],
       students: [],
       limitSource: [20, 50, 100, 500],
       pagination: {
@@ -654,6 +677,10 @@ export default {
     })
     axios.g(`/api/system/products`).then(response => {
       this.product_list = response.data || []
+    })
+    // Người quản lý = Sale phụ trách (Sale chỉ thấy mình + cấp dưới)
+    axios.g(`/api/users/get-data/users-manager`).then(response => {
+      this.manager_list = response.data || []
     })
     this.getData();
   },
@@ -783,6 +810,7 @@ export default {
       this.searchData.arr_branch = [];
       this.searchData.arr_status = [];
       this.searchData.arr_product = [];
+      this.searchData.arr_manager = [];
       this.searchData.care_filter = null;
       this.pagination.cpage = 1;
       this.getData();
@@ -803,6 +831,7 @@ export default {
         branch_id: this.searchData.arr_branch.map(item => item.id),
         status: this.searchData.arr_status.map(item => item.id),
         product_id: this.searchData.arr_product.map(item => item.id),
+        manager_id: (this.searchData.arr_manager || []).map(item => item.id),
         care_filter: this.searchData.care_filter ? this.searchData.care_filter.id : '',
         pagination: this.pagination,
       };

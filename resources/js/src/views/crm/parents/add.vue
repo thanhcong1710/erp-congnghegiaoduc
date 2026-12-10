@@ -85,6 +85,13 @@
         <h5 class="pf-title">Phụ trách &amp; nguồn khách hàng</h5>
         <div class="pf-grid">
           <div class="pf-field pf-c3">
+            <label>Cơ sở <span class="text-danger">(*)</span></label>
+            <select class="pf-control pf-select" v-model="parent.branch_id">
+              <option value="" disabled>Chọn cơ sở</option>
+              <option :value="item.id" v-for="item in branches" :key="'b' + item.id">{{ item.name }}</option>
+            </select>
+          </div>
+          <div class="pf-field pf-c3">
             <label>Người phụ trách <span class="text-danger">(*)</span></label>
             <select class="pf-control pf-select" v-model="parent.owner_id">
               <option value="" disabled>Chọn người phụ trách</option>
@@ -297,8 +304,10 @@
           district:"",
           address:"",
           owner_id:"",
+          branch_id:"",
           c2c_mobile:"",
         },
+        branches:[],
         users_manager:[],
         c2c_info:"",
         change_source: false,
@@ -557,6 +566,10 @@
           mess += " - Số điện thoại 2 không đúng định dạng<br/>";
           resp = false;
         }
+        if (!this.parent.branch_id) {
+          mess += " - Cơ sở không được để trống<br/>";
+          resp = false;
+        }
         if (this.parent.owner_id == "") {
           mess += " - Người phụ trách không được để trống<br/>";
           resp = false;
@@ -608,6 +621,12 @@
       }
     },
     created() {
+      // Cơ sở của khách hàng: bắt buộc, user chỉ có 1 cơ sở thì chọn sẵn
+      axios.g(`/api/system/branches-has-user`)
+        .then(response => {
+        this.branches = response.data || []
+        if (this.branches.length === 1 && !this.parent.branch_id) this.parent.branch_id = this.branches[0].id
+      })
       axios.g(`/api/users/get-data/users-manager`)
         .then(response => {
         this.users_manager = response.data

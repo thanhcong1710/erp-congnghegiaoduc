@@ -32,24 +32,26 @@ class ParentsController extends Controller
             )) ";
     }
 
-    /** Điều kiện lọc KH theo trung tâm của người quản lý (owner thuộc 1 trong các cơ sở đã chọn) */
+    /** Điều kiện lọc KH theo cơ sở của khách hàng (crm_parents.branch_id) – 10/12/2026 đổi từ cơ sở của người quản lý */
     public static function ownerBranchCond($branch_ids, $a = 'p')
     {
         $ids = array_values(array_filter(array_map('intval', (array)$branch_ids)));
         if (empty($ids)) return '';
-        $in = implode(',', $ids);
-        return " AND $a.owner_id IS NOT NULL AND (
-            EXISTS (SELECT 1 FROM branch_has_user AS bhu WHERE bhu.user_id = $a.owner_id AND bhu.branch_id IN ($in))
-            OR EXISTS (SELECT 1 FROM users AS ubr WHERE ubr.id = $a.owner_id AND ubr.branch_id IN ($in))
-        )";
+        return " AND $a.branch_id IN (" . implode(',', $ids) . ")";
     }
 
-    /** Cột: tên các trung tâm người quản lý phụ trách (nhiều cơ sở thì nối bằng dấu phẩy) */
+    /** Cột "Trung tâm": tên cơ sở của khách hàng (giữ alias owner_branch_names để FE không đổi) */
     public static function ownerBranchNamesSql($a = 'p')
     {
-        return "(SELECT GROUP_CONCAT(b.name ORDER BY b.id SEPARATOR ', ') FROM branches AS b
-                WHERE b.status = 1 AND (b.id IN (SELECT bhu.branch_id FROM branch_has_user AS bhu WHERE bhu.user_id = $a.owner_id)
-                    OR b.id = (SELECT ubr.branch_id FROM users AS ubr WHERE ubr.id = $a.owner_id))) AS owner_branch_names";
+        return "(SELECT b.name FROM branches AS b WHERE b.id = $a.branch_id) AS owner_branch_names";
+    }
+
+    /** Data kho: Sale chỉ thấy / nhận về KH thuộc cơ sở mình được phân (dòng 59) */
+    public static function warehouseBranchCond($a = 'p')
+    {
+        if (Auth::user()->checkRole(\App\Enums\SystemCode::ROLE_ADMIN)) return '';
+        $ids = implode(',', array_filter(array_map('intval', explode(',', (string)Auth::user()->getBranchesHasUser())))) ?: '0';
+        return " AND $a.branch_id IN ($ids)";
     }
 
     /** Data đang nằm trong kho (đã được cron mở khoá) */
@@ -73,7 +75,8 @@ class ParentsController extends Controller
                 u.name AS owner_name, u.branch_name AS owner_branch_name,
                 m.name AS leader_name,
                 (SELECT COUNT(*) FROM role_has_user WHERE user_id = p.owner_id AND role_id = 69) AS is_owner_leader,
-                IF(".self::warehouseCond('p').", 1, 0) AS in_warehouse
+                IF(".self::warehouseCond('p').self::warehouseBranchCond('p').", 1, 0) AS in_warehouse,
+                (SELECT name FROM branches WHERE id = p.branch_id) AS branch_name
             FROM crm_parents AS p
                 LEFT JOIN users AS u ON u.id = p.owner_id
                 LEFT JOIN users AS m ON m.id = u.manager_id
@@ -206,10 +209,10 @@ class ParentsController extends Controller
         }
         // Tab kho bỏ giới hạn người quản lý; các tab khác giữ phạm vi
         $base_cond = $cond;
-        $cond = ($type_search == 5 && !$own_only) ? $base_cond : $base_cond.$scope_cond;
+        $cond = ($type_search == 5 && !$own_only) ? $base_cond.self::warehouseBranchCond('p') : $base_cond.$scope_cond;
         // Số đếm tab: tab 0–4 luôn theo phạm vi, tab kho theo toàn trung tâm (trừ quyền chỉ thấy KH mình tạo)
         $scoped_cond = $base_cond.$scope_cond;
-        $warehouse_cond = $own_only ? $scoped_cond : $base_cond;
+        $warehouse_cond = $own_only ? $scoped_cond : $base_cond.self::warehouseBranchCond('p');
 
         $total = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $tmp_cond");
         $list = u::query("SELECT p.name,p.id,p.mobile_1,p.status,p.next_care_date, (SELECT name FROM sources WHERE id=p.source_id) AS source_name,
@@ -378,10 +381,10 @@ class ParentsController extends Controller
             $order_by = " ORDER BY COALESCE(p.last_assign_date, p.created_at) ASC ";
         }
         $base_cond = $cond;
-        $cond = ($type_search == 5 && !$own_only) ? $base_cond : $base_cond.$scope_cond;
+        $cond = ($type_search == 5 && !$own_only) ? $base_cond.self::warehouseBranchCond('p') : $base_cond.$scope_cond;
         // Số đếm tab: tab 0–4 luôn theo phạm vi, tab kho theo toàn trung tâm (trừ quyền chỉ thấy KH mình tạo)
         $scoped_cond = $base_cond.$scope_cond;
-        $warehouse_cond = $own_only ? $scoped_cond : $base_cond;
+        $warehouse_cond = $own_only ? $scoped_cond : $base_cond.self::warehouseBranchCond('p');
 
         $total = u::first("SELECT count(p.id) AS total FROM crm_parents AS p WHERE $cond $tmp_cond");
         
@@ -596,13 +599,17 @@ class ParentsController extends Controller
         } else {
             return response()->json((object)['status' => 0, 'message' => 'Thiếu thông tin khách hàng']);
         }
-        $parent_info = u::first("SELECT p.id, p.owner_id, IF(".self::warehouseCond('p').", 1, 0) AS in_warehouse
+        $parent_info = u::first("SELECT p.id, p.owner_id, p.branch_id, IF(".self::warehouseCond('p').", 1, 0) AS in_warehouse,
+                IF(1 ".self::warehouseBranchCond('p').", 1, 0) AS same_branch, (SELECT name FROM branches WHERE id = p.branch_id) AS branch_name
             FROM crm_parents AS p WHERE $where LIMIT 1");
         if (!$parent_info) {
             return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy khách hàng']);
         }
         if (!(int) $parent_info->in_warehouse) {
             return response()->json((object)['status' => 0, 'message' => 'Khách hàng chưa về kho, không thể nhận về chăm sóc']);
+        }
+        if (!(int) $parent_info->same_branch) {
+            return response()->json((object)['status' => 0, 'message' => 'Khách hàng thuộc ' . ($parent_info->branch_name ?: 'cơ sở khác') . ', chỉ Sale của cơ sở đó được nhận về chăm sóc']);
         }
         u::updateSimpleRow(array(
             'updated_at' => date('Y-m-d H:i:s'),
@@ -617,6 +624,7 @@ class ParentsController extends Controller
             'owner_id'=>Auth::user()->id,
             'created_at'=>date('Y-m-d H:i:s'),
             'creator_id'=>Auth::user()->id,
+            'branch_id'=>(int)$parent_info->branch_id ?: null,
         ), 'crm_parent_overwrite');
         LogParents::logAssign($parent_info->id,$parent_info->owner_id,Auth::user()->id,Auth::user()->id, true);
         $result =(object)array(
@@ -644,10 +652,27 @@ class ParentsController extends Controller
         return response()->json($result);
     }
 
+    /** Cơ sở hợp lệ của user hiện tại (admin: mọi cơ sở đang hoạt động) */
+    private function allowedBranchIds()
+    {
+        if (Auth::user()->checkRole(\App\Enums\SystemCode::ROLE_ADMIN)) {
+            return array_map('intval', array_column(u::query("SELECT id FROM branches WHERE status = 1"), 'id'));
+        }
+        return array_values(array_filter(array_map('intval', explode(',', (string)Auth::user()->getBranchesHasUser()))));
+    }
+
     public function add(Request $request)
     {
         $parent = data_get($request, 'parent');
+        $branch_id = (int)data_get($parent, 'branch_id');
+        if (!$branch_id) {
+            return response()->json((object)['status' => 0, 'message' => 'Vui lòng chọn cơ sở cho khách hàng']);
+        }
+        if (!in_array($branch_id, $this->allowedBranchIds(), true)) {
+            return response()->json((object)['status' => 0, 'message' => 'Bạn không được phân quyền ở cơ sở đã chọn']);
+        }
         $parent_id = u::insertSimpleRow(array(
+            'branch_id' => $branch_id,
             'name'=>data_get($parent, 'name'),
             'email'=>data_get($parent, 'email'),
             'mobile_1' => data_get($parent, 'mobile_1'),
@@ -751,6 +776,13 @@ class ParentsController extends Controller
             'updator_id' => Auth::user()->id,
             'c2c_mobile'=>$request->c2c_mobile,
         );
+        // Đổi cơ sở của KH (chỉ khi gửi kèm và thuộc cơ sở user được phân)
+        if ($request->has('branch_id') && (int)$request->branch_id && (int)$request->branch_id !== (int)data_get($pre_parent_info, 'branch_id')) {
+            if (!in_array((int)$request->branch_id, $this->allowedBranchIds(), true)) {
+                return response()->json((object)['status' => 0, 'message' => 'Bạn không được phân quyền ở cơ sở đã chọn']);
+            }
+            $data_update['branch_id'] = (int)$request->branch_id;
+        }
         $data = u::updateSimpleRow($data_update, array('id' => $parent_id), 'crm_parents');
         LogParents::logUpdateInfo($pre_parent_info,$data_update,Auth::user()->id);
         // Đồng bộ thông tin phụ huynh sang hồ sơ học sinh LMS (students) của phụ huynh này

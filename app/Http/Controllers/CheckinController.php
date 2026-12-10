@@ -202,10 +202,20 @@ class CheckinController extends Controller
     {
         $parent = data_get($request, 'parent');
         $parentInfo = u::getObject(array('mobile_1'=>data_get($parent, 'mobile_1')), 'crm_parents');
+        // Cơ sở của KH = cơ sở checkin của học sinh đầu tiên có chọn cơ sở
+        $checkinBranch = 0;
+        foreach ((array)data_get($request, 'students', []) as $st) {
+            if ((int)data_get($st, 'checkin_branch_id')) { $checkinBranch = (int)data_get($st, 'checkin_branch_id'); break; }
+        }
+        $checkinBranch = (int)data_get($parent, 'branch_id') ?: $checkinBranch;
         if($parentInfo){
             $parent_id = data_get($parentInfo, 'id');
+            if ($checkinBranch && !(int)data_get($parentInfo, 'branch_id')) {
+                u::updateSimpleRow(array('branch_id' => $checkinBranch), array('id' => $parent_id), 'crm_parents');
+            }
         }else {
             $parent_id = u::insertSimpleRow(array(
+                'branch_id' => $checkinBranch ?: null,
                 'name'=>data_get($parent, 'name'),
                 'email'=>data_get($parent, 'email'),
                 'mobile_1' => data_get($parent, 'mobile_1'),
