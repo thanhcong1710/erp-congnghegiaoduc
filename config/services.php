@@ -33,6 +33,8 @@ return [
     // Bảng Sales Live trình chiếu TV (không cần đăng nhập, bảo vệ bằng key trên URL)
     'sales_live' => [
         'key' => env('SALES_LIVE_KEY'),
+        // ID tài khoản vận hành (không phải sale thật) – loại khỏi bảng cả vai trò sale lẫn team
+        'exclude_user_ids' => env('SALES_LIVE_EXCLUDE_IDS', '35,335'),
     ],
 
 ];

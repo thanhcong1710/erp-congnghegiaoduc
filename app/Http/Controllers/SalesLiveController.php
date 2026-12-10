@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  *  - Đơn       = agreements tạo trong kỳ (status > 0, loại đơn giảm >= 30% như Report 23) – chỉ hiển thị, không tính rank.
  *  - Team      = học viên nguồn Page (source_id = 6) → "Team Page" (1 team độc lập, team_id = 0);
  *                còn lại theo ec_leader_id. Đơn không có leader → loại khỏi bảng.
+ *  - Tài khoản vận hành (SALES_LIVE_EXCLUDE_IDS) bị loại cả vai trò sale lẫn team.
+ *  - Bảng tin = các thỏa thuận mới tạo gần nhất (có ngay khi sale tạo đơn, không chờ kế toán nhập phiếu thu).
  */
 class SalesLiveController extends Controller
 {
@@ -22,6 +24,8 @@ class SalesLiveController extends Controller
     private const PAGE_SOURCE_ID = 6;
     private const ROLE_EC = 68;
     private const PERIODS = ['day', 'week', 'month'];
+    private const MAX_SALES = 200;
+    private const FEED_SIZE = 12;
 
     public function show(Request $request, $key)
     {
@@ -54,7 +58,8 @@ class SalesLiveController extends Controller
             'updated_at' => Carbon::now()->toDateTimeString(),
             'summary' => $this->summary($teams, count($people)),
             'teams' => $teams,
-            'top_sales' => array_slice($people, 0, 5),
+            'sales' => array_slice($people, 0, self::MAX_SALES),
+            'feed' => $this->latestOrders(),
         ];
     }
 
@@ -69,12 +74,33 @@ class SalesLiveController extends Controller
         return [Carbon::now()->startOfMonth(), 'Tháng ' . Carbon::now()->format('m/Y')];
     }
 
+    // Danh sách ID tài khoản bị loại (đã ép kiểu int, an toàn để nối SQL)
+    private function excludedIds(): string
+    {
+        $ids = array_filter(array_map('intval', explode(',', (string) config('services.sales_live.exclude_user_ids'))));
+        return $ids ? implode(',', $ids) : '-1';
+    }
+
     // Biểu thức xác định team của 1 thỏa thuận (NULL = không có leader → loại)
     private function teamExpr(): string
     {
         return "CASE WHEN s.source_id = " . self::PAGE_SOURCE_ID . " THEN " . self::PAGE_TEAM_ID . "
                      WHEN a.ec_leader_id > 0 THEN a.ec_leader_id
                      ELSE NULL END";
+    }
+
+    // Điều kiện chung: có sale, sale và team không thuộc danh sách loại trừ
+    private function validSaleCond(): string
+    {
+        $ex = $this->excludedIds();
+        return "a.ec_id > 0 AND a.ec_id NOT IN ($ex)
+                AND (" . $this->teamExpr() . ") IS NOT NULL
+                AND (" . $this->teamExpr() . ") NOT IN ($ex)";
+    }
+
+    private function realOrderCond(): string
+    {
+        return "a.status > 0 AND NOT (a.must_charge > 0 AND COALESCE(a.discount_amount, 0) >= 0.3 * a.must_charge)";
     }
 
     /**
@@ -96,34 +122,29 @@ class SalesLiveController extends Controller
 
     private function cashRows(string $from, string $today): array
     {
-        $team = $this->teamExpr();
         return DB::select("
-            SELECT $team AS team_id, a.ec_id,
+            SELECT " . $this->teamExpr() . " AS team_id, a.ec_id,
                    SUM(p.amount) AS collected,
                    SUM(IF(p.charge_date >= ?, p.amount, 0)) AS today_collected
             FROM payments p
             JOIN agreements a ON a.id = p.agreement_id AND a.status > 0
             JOIN students s ON s.id = a.student_id
-            WHERE p.charge_date BETWEEN ? AND ? AND a.ec_id > 0
-            GROUP BY team_id, a.ec_id
-            HAVING team_id IS NOT NULL", [$today, $from, $today]);
+            WHERE p.charge_date BETWEEN ? AND ? AND " . $this->validSaleCond() . "
+            GROUP BY team_id, a.ec_id", [$today, $from, $today]);
     }
 
     private function orderRows(string $from, string $today): array
     {
-        $team = $this->teamExpr();
         return DB::select("
-            SELECT $team AS team_id, a.ec_id,
+            SELECT " . $this->teamExpr() . " AS team_id, a.ec_id,
                    COUNT(*) AS orders,
                    SUM(a.count_recharge = 0) AS new_orders,
                    SUM(a.created_at >= ?) AS today_orders
             FROM agreements a
             JOIN students s ON s.id = a.student_id
-            WHERE a.status > 0 AND a.ec_id > 0
-              AND a.created_at BETWEEN ? AND ?
-              AND NOT (a.must_charge > 0 AND COALESCE(a.discount_amount, 0) >= 0.3 * a.must_charge)
-            GROUP BY team_id, a.ec_id
-            HAVING team_id IS NOT NULL", [$today . ' 00:00:00', $from . ' 00:00:00', $today . ' 23:59:59']);
+            WHERE a.created_at BETWEEN ? AND ?
+              AND " . $this->realOrderCond() . " AND " . $this->validSaleCond() . "
+            GROUP BY team_id, a.ec_id", [$today . ' 00:00:00', $from . ' 00:00:00', $today . ' 23:59:59']);
     }
 
     private function mergeSaleRow(array &$rows, $r, array $fields): void
@@ -141,32 +162,40 @@ class SalesLiveController extends Controller
         }
     }
 
+    // Lấy tên/ảnh của danh sách user id
+    private function usersByIds(array $ids): array
+    {
+        $ids = array_values(array_filter(array_unique(array_map('intval', $ids))));
+        if (!$ids) {
+            return [];
+        }
+        $users = [];
+        foreach (DB::select("SELECT id, name, avatar_url FROM users WHERE id IN (" . implode(',', $ids) . ")") as $u) {
+            $users[$u->id] = $u;
+        }
+        return $users;
+    }
+
+    private function teamName(int $teamId, array $users): string
+    {
+        if ($teamId === self::PAGE_TEAM_ID) {
+            return 'Team Page';
+        }
+        return $users[$teamId]->name ?? ('Team #' . $teamId);
+    }
+
     // Gắn tên/ảnh sale và tên team (leader)
     private function attachNames(array &$rows): void
     {
-        $ids = [];
-        foreach ($rows as $r) {
-            $ids[$r['ec_id']] = 1;
-            $ids[$r['team_id']] = 1;
-        }
-        $ids = array_keys(array_filter($ids));
-        $users = [];
-        if ($ids) {
-            $list = implode(',', array_map('intval', $ids));
-            foreach (DB::select("SELECT id, name, avatar_url FROM users WHERE id IN ($list)") as $u) {
-                $users[$u->id] = $u;
-            }
-        }
+        $users = $this->usersByIds(array_merge(array_column($rows, 'ec_id'), array_column($rows, 'team_id')));
         foreach ($rows as &$r) {
             $r['name'] = $users[$r['ec_id']]->name ?? ('Sale #' . $r['ec_id']);
             $r['avatar_url'] = ($users[$r['ec_id']]->avatar_url ?? null) ?: null;
-            $r['team_name'] = $r['team_id'] === self::PAGE_TEAM_ID
-                ? 'Team Page'
-                : ($users[$r['team_id']]->name ?? ('Team #' . $r['team_id']));
+            $r['team_name'] = $this->teamName($r['team_id'], $users);
         }
     }
 
-    // Cộng dồn theo team, xếp hạng theo thực thu; kèm ngôi sao (sale thu nhiều nhất) của mỗi team
+    // Cộng dồn theo team, xếp hạng theo thực thu
     private function aggregateTeams(array $sales): array
     {
         $sum = ['collected', 'today_collected', 'orders', 'new_orders', 'today_orders'];
@@ -174,16 +203,12 @@ class SalesLiveController extends Controller
         foreach ($sales as $s) {
             $t = &$teams[$s['team_id']];
             if (!$t) {
-                $t = ['team_id' => $s['team_id'], 'team_name' => $s['team_name'], 'members' => 0, 'star' => null]
-                    + array_fill_keys($sum, 0);
+                $t = ['team_id' => $s['team_id'], 'team_name' => $s['team_name'], 'members' => 0] + array_fill_keys($sum, 0);
             }
             foreach ($sum as $f) {
                 $t[$f] += $s[$f];
             }
             $t['members']++;
-            if (!$t['star'] || $s['collected'] > $t['star']['collected']) {
-                $t['star'] = $s;
-            }
             unset($t);
         }
         usort($teams, function ($a, $b) {
@@ -193,7 +218,7 @@ class SalesLiveController extends Controller
         return $teams;
     }
 
-    // Top sale toàn công ty: gộp theo người (1 sale có thể vừa có đơn Page vừa có đơn team)
+    // Xếp hạng cá nhân toàn công ty: gộp theo người (1 sale có thể vừa có đơn Page vừa có đơn team)
     private function rankSales(array $sales): array
     {
         $people = [];
@@ -217,7 +242,39 @@ class SalesLiveController extends Controller
             return $b['collected'] <=> $a['collected'] ?: $b['orders'] <=> $a['orders'];
         });
 
-        return $people;
+        return array_map(function ($p) {
+            unset($p['main_collected'], $p['team_id']);
+            return $p;
+        }, $people);
+    }
+
+    // Bảng tin: các đơn đăng ký mới nhất
+    private function latestOrders(): array
+    {
+        $rows = DB::select("
+            SELECT a.id, a.created_at, a.ec_id, " . $this->teamExpr() . " AS team_id,
+                   a.must_charge - COALESCE(a.discount_amount, 0) AS amount,
+                   a.count_recharge, tf.name AS package
+            FROM agreements a
+            JOIN students s ON s.id = a.student_id
+            LEFT JOIN tuition_fee tf ON tf.id = a.tuition_fee_id
+            WHERE " . $this->realOrderCond() . " AND " . $this->validSaleCond() . "
+            ORDER BY a.id DESC
+            LIMIT " . self::FEED_SIZE);
+
+        $users = $this->usersByIds(array_merge(array_column($rows, 'ec_id'), array_column($rows, 'team_id')));
+
+        return array_map(function ($r) use ($users) {
+            return [
+                'id' => (int) $r->id,
+                'created_at' => $r->created_at,
+                'name' => $users[$r->ec_id]->name ?? ('Sale #' . $r->ec_id),
+                'team_name' => $this->teamName((int) $r->team_id, $users),
+                'amount' => (float) $r->amount,
+                'package' => $r->package,
+                'is_upgrade' => (int) $r->count_recharge > 0,
+            ];
+        }, $rows);
     }
 
     private function summary(array $teams, int $activeSales): array
@@ -232,7 +289,7 @@ class SalesLiveController extends Controller
         $total['total_sales'] = (int) DB::selectOne("
             SELECT COUNT(DISTINCT u.id) AS c FROM users u
             JOIN role_has_user r ON r.user_id = u.id AND r.role_id = ?
-            WHERE u.status > 0", [self::ROLE_EC])->c;
+            WHERE u.status > 0 AND u.id NOT IN (" . $this->excludedIds() . ")", [self::ROLE_EC])->c;
 
         return $total;
     }
