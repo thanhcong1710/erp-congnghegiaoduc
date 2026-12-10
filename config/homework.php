@@ -38,8 +38,9 @@ return [
         // Proxy riêng (nếu thật sự cần) – KHÔNG dùng chung proxy của chatbot
         'http_proxy' => env('HOMEWORK_AI_HTTP_PROXY'),
         'model' => env('HOMEWORK_AI_MODEL', env('GEMINI_MODEL', 'gemini-2.5-flash')),
-        // Câu tả tranh đơn giản → model rẻ hơn (để trống = dùng model chính)
-        'model_picture' => env('HOMEWORK_AI_MODEL_PICTURE', 'gemini-2.5-flash-lite'),
+        // Câu tả tranh đơn giản → model rẻ hơn (để trống = dùng model chính).
+        // Lưu ý 12/2026: gemini-2.5-flash-lite (rẻ) không còn cho tài khoản mới; gemini-3.5-flash-lite giá bằng 2.5-flash → để trống.
+        'model_picture' => env('HOMEWORK_AI_MODEL_PICTURE', ''),
         'prompt_version' => 'v2',
         'thinking_budget' => (int) env('HOMEWORK_AI_THINKING_BUDGET', 0), // 0 = tắt "suy nghĩ" để tiết kiệm token
         'thinking_budget_essay' => (int) env('HOMEWORK_AI_THINKING_ESSAY', 1024), // chỉ essay mới bật suy nghĩ
@@ -81,7 +82,8 @@ return [
         'usd_per_m_cached' => (float) env('HOMEWORK_AI_USD_CACHED', 0.075), // token vào được cache (implicit caching)
         // Giá riêng model rẻ (USD / 1 triệu token) – model không có trong danh sách dùng giá mặc định ở trên
         'model_prices' => [
-            'gemini-2.5-flash-lite' => ['input' => 0.10, 'audio' => 0.30, 'output' => 0.40, 'cached' => 0.025],
+            'gemini-2.5-flash-lite' => ['input' => 0.10, 'audio' => 0.30, 'output' => 0.40, 'cached' => 0.01],
+            'gemini-3.5-flash-lite' => ['input' => 0.30, 'audio' => 0.30, 'output' => 2.50, 'cached' => 0.03],
         ],
         'usd_vnd_rate' => (int) env('HOMEWORK_AI_USD_VND', 26000),
     ],

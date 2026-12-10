@@ -98,13 +98,19 @@ class GeminiClient
             'maxOutputTokens' => $options['max_tokens'] ?? 16384,
             'responseMimeType' => 'application/json',
         ];
-        // Model 2.5 hỗ trợ giới hạn "thinking" để giảm token đầu ra
+        // Giới hạn "thinking" để giảm token đầu ra: dòng 2.5 dùng thinkingBudget, dòng 3.x dùng thinkingLevel
+        $budget = (int) ($options['thinking_budget'] ?? config('homework.ai.thinking_budget'));
         if (strpos($model, '2.5') !== false) {
-            $budget = $options['thinking_budget'] ?? config('homework.ai.thinking_budget');
-            $config['thinkingConfig'] = ['thinkingBudget' => (int) $budget];
+            $config['thinkingConfig'] = ['thinkingBudget' => $budget];
+        } elseif (preg_match('/gemini-3/', $model)) {
+            $config['thinkingConfig'] = ['thinkingLevel' => $budget > 0 ? 'low' : 'minimal'];
         }
         if (!empty($options['media_resolution'])) {
             $config['mediaResolution'] = $options['media_resolution'];
+        }
+        // Structured output: ép Gemini trả đúng schema (tránh JSON hỏng / sai cấu trúc)
+        if (!empty($options['schema'])) {
+            $config['responseSchema'] = $options['schema'];
         }
         return ['contents' => [['role' => 'user', 'parts' => $parts]], 'generationConfig' => $config];
     }

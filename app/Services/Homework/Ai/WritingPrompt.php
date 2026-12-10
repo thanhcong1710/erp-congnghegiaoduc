@@ -60,6 +60,38 @@ TXT;
         . 'Trả về JSON: {"answers":[{"question_id":int,"upgraded":"bài viết lại","improvements_vi":["điểm nâng cấp 1","..."]}]}';
 
     /**
+     * Schema trả về khi chấm (structured output của Gemini, dạng OpenAPI)
+     */
+    public static function gradeSchema(): array
+    {
+        $bool = ['type' => 'BOOLEAN', 'nullable' => true];
+        $error = ['type' => 'OBJECT', 'required' => ['t', 'o', 'f', 'x'], 'properties' => [
+            'n' => ['type' => 'INTEGER', 'nullable' => true],
+            't' => ['type' => 'STRING', 'enum' => ['grammar', 'vocab', 'coherence', 'content', 'style', 'punct']],
+            'o' => ['type' => 'STRING'], 'f' => ['type' => 'STRING'], 'x' => ['type' => 'STRING'],
+        ]];
+        $answer = ['type' => 'OBJECT', 'required' => ['id', 's', 'chk', 'err', 'sug', 'cmt', 'conf'], 'properties' => [
+            'id' => ['type' => 'INTEGER'],
+            's' => ['type' => 'INTEGER', 'nullable' => true],
+            'chk' => ['type' => 'OBJECT', 'properties' => ['kw' => $bool, 'kf' => $bool, 'pic' => $bool, 'task' => $bool]],
+            'err' => ['type' => 'ARRAY', 'items' => $error],
+            'sug' => ['type' => 'STRING'], 'cmt' => ['type' => 'STRING'], 'conf' => ['type' => 'NUMBER'],
+        ]];
+        return ['type' => 'OBJECT', 'required' => ['answers'], 'properties' => ['answers' => ['type' => 'ARRAY', 'items' => $answer]]];
+    }
+
+    /**
+     * Lấy danh sách câu trả lời dù model trả {"answers":[...]} hay mảng trần [...]
+     */
+    public static function answersOf(array $data): array
+    {
+        if (isset($data['answers']) && is_array($data['answers'])) {
+            return $data['answers'];
+        }
+        return array_keys($data) === range(0, count($data) - 1) ? $data : [];
+    }
+
+    /**
      * Đánh số câu: "[S1] ... [S2] ..." – giữ xuống dòng giữa các đoạn
      */
     public static function numberSentences(string $text): string

@@ -108,6 +108,9 @@ class WritingAiGrader
         if ($type === 'essay') {
             $options['thinking_budget'] = (int) config('homework.ai.thinking_budget_essay');
         }
+        if ($action === 'grade') {
+            $options['schema'] = WritingPrompt::gradeSchema();
+        }
         return ['type' => $type, 'action' => $action, 'items' => $items, 'options' => $options,
             'parts' => $action === 'grade' ? $this->gradeParts($items) : $this->upgradeParts($items)];
     }
@@ -136,7 +139,7 @@ class WritingAiGrader
      */
     public function saveCallResult($submission, array $call, array $result, ?int $userId, string $mode): int
     {
-        $answers = $result['data']['answers'] ?? [];
+        $answers = WritingPrompt::answersOf($result['data']);
         $count = $call['action'] === 'grade'
             ? $this->saveGrades($call['items'], $answers, $result['usage']['model'] ?? $call['options']['model'])
             : $this->saveUpgrades($call['items'], $answers);
