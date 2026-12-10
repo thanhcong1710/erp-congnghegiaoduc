@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  *  - Team      = học viên nguồn Page (source_id = 6) → "Team Page" (1 team độc lập, team_id = 0);
  *                còn lại theo ec_leader_id. Đơn không có leader → loại khỏi bảng.
  *  - Tài khoản vận hành (SALES_LIVE_EXCLUDE_IDS) bị loại cả vai trò sale lẫn team.
- *  - Bảng tin = các thỏa thuận mới tạo gần nhất (có ngay khi sale tạo đơn, không chờ kế toán nhập phiếu thu).
+ *  - Bảng tin = phiếu thu tạm (tmp_payments) mới nhất theo lúc sale đẩy lên (không chờ kế toán duyệt).
  */
 class SalesLiveController extends Controller
 {
@@ -261,17 +261,20 @@ class SalesLiveController extends Controller
         }, $people);
     }
 
-    // Bảng tin "doanh số mới": thỏa thuận sale vừa tạo, theo thời điểm nhập lên (không theo ngày thu tiền)
+    /**
+     * Bảng tin "doanh số mới": phiếu thu tạm (tmp_payments) sale vừa đẩy lên, theo thời điểm nhập (created_at),
+     * không chờ kế toán duyệt. Bỏ phiếu bị từ chối (status 2); chỉ lấy thu phí thỏa thuận (type 1).
+     */
     private function latestOrders(): array
     {
         $rows = DB::select("
-            SELECT a.id, a.created_at, a.ec_id, " . $this->teamExpr() . " AS team_id,
-                   a.must_charge - COALESCE(a.discount_amount, 0) AS amount,
-                   a.count_recharge
-            FROM agreements a
+            SELECT tp.id, tp.created_at, tp.charge_amount AS amount, a.ec_id, " . $this->teamExpr() . " AS team_id
+            FROM tmp_payments tp
+            JOIN agreements a ON a.id = tp.agreement_id AND a.status > 0
             JOIN students s ON s.id = a.student_id
-            WHERE " . $this->realOrderCond() . " AND " . $this->validSaleCond() . "
-            ORDER BY a.id DESC
+            WHERE tp.type = 1 AND tp.status IN (0, 1) AND tp.charge_amount > 0
+              AND " . $this->validSaleCond() . "
+            ORDER BY tp.created_at DESC, tp.id DESC
             LIMIT " . self::FEED_SIZE);
 
         $users = $this->usersByIds(array_merge(array_column($rows, 'ec_id'), array_column($rows, 'team_id')));
@@ -283,7 +286,6 @@ class SalesLiveController extends Controller
                 'name' => $users[$r->ec_id]->name ?? ('Sale #' . $r->ec_id),
                 'team_name' => $this->teamName((int) $r->team_id, $users),
                 'amount' => (float) $r->amount,
-                'is_upgrade' => (int) $r->count_recharge > 0,
             ];
         }, $rows);
     }
