@@ -172,7 +172,7 @@ import axios from 'axios'
 
 const STAGE_W = 1920
 const STAGE_H = 1080
-const REFRESH_MS = 60000
+const REFRESH_MS = 30000
 const ROTATE_MS = 20000
 const ROWS_PER_COL = 17
 const SCROLL_STEP_MS = 40

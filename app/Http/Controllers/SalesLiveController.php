@@ -37,7 +37,7 @@ class SalesLiveController extends Controller
         $period = in_array($request->period, self::PERIODS, true) ? $request->period : 'month';
 
         // Cache ngắn để nhiều TV cùng mở không dồn query vào DB
-        $data = Cache::remember("sales_live:$period", 30, function () use ($period) {
+        $data = Cache::remember("sales_live:$period", 15, function () use ($period) {
             return $this->buildBoard($period);
         });
 
