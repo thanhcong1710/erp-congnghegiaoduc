@@ -442,8 +442,10 @@ export default {
     attIcon(a) { return a.status == 1 ? 'fa-solid fa-check' : (a.status == 2 ? 'fa-solid fa-xmark' : (a.status == 4 ? 'fa-solid fa-pause' : 'fa-regular fa-circle')) },
     cycleAttendance(st, w) {
       // Chưa điểm danh → Có mặt → Vắng → Chưa điểm danh
+      // Buổi Bảo lưu (BL) gắn với bản ghi bảo lưu/không tính phí → chỉ đổi ở màn Điểm danh
       const a = this.att(st, w)
       if (!a) return
+      if (a.status == 4) { this.notify('Buổi này đang Bảo lưu (không tính phí). Đổi trạng thái tại màn Điểm danh.', 'warning'); return }
       this.setAttendance(st, w, a.status == 1 ? 2 : (a.status == 2 ? 0 : 1))
     },
     weekAbsent(st) {

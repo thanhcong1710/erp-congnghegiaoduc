@@ -198,7 +198,7 @@ class LessonReportsController extends Controller
                 (SELECT name FROM users WHERE id = COALESCE(s.teacher_id, cl.teacher_id)) AS teacher_name,
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date) AS total_students,
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status IN (1, 3)) AS present,
-                (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status = 0) AS pending_attendance,
+                (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status = 0 AND ss.status <> 2) AS pending_attendance,
                 (SELECT count(*) FROM make_up_sessions AS m WHERE m.to_class_id = s.class_id AND m.to_class_date = s.class_date AND m.status IN (1, 2)) AS makeup_count,
                 (SELECT s2.id FROM schedules AS s2 WHERE s2.class_id = s.class_id AND s2.status = 1 AND YEARWEEK(s2.class_date, 3) = YEARWEEK(s.class_date, 3)
                     ORDER BY s2.class_date DESC, s2.id DESC LIMIT 1) AS report_schedule_id,
@@ -262,7 +262,7 @@ class LessonReportsController extends Controller
         $in = implode(',', array_fill(0, count($dates), '?'));
 
         $students = [];
-        $own = DB::select("SELECT ss.id AS shs_id, ss.student_id, ss.class_date, ss.attendance_status, ss.note, st.name, st.lms_code
+        $own = DB::select("SELECT ss.id AS shs_id, ss.student_id, ss.class_date, IF(ss.status = 2 AND ss.attendance_status = 0, 4, ss.attendance_status) AS attendance_status, ss.note, st.name, st.lms_code
             FROM schedule_has_student AS ss JOIN students AS st ON st.id = ss.student_id
             WHERE ss.class_id = ? AND ss.class_date IN ($in) ORDER BY ss.id", array_merge([(int)$classId], $dates));
         foreach ($own as $o) {
@@ -747,7 +747,7 @@ class LessonReportsController extends Controller
                 (SELECT name FROM users WHERE id = COALESCE(NULLIF(s.teacher_id, 0), cl.teacher_id)) AS teacher_name,
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date) AS total_students,
                 (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status IN (1, 3)) AS present,
-                (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status = 0) AS pending_attendance,
+                (SELECT count(DISTINCT ss.student_id) FROM schedule_has_student AS ss WHERE ss.class_id = s.class_id AND ss.class_date = s.class_date AND ss.attendance_status = 0 AND ss.status <> 2) AS pending_attendance,
                 (SELECT count(DISTINCT c.student_id) FROM contracts AS c WHERE c.class_id = s.class_id AND c.type = 1 AND c.status = 6
                     AND (c.enrolment_start_date IS NULL OR c.enrolment_start_date <= s.class_date) AND (c.enrolment_last_date IS NULL OR c.enrolment_last_date >= s.class_date)) AS expected_students,
                 (SELECT s2.id FROM schedules AS s2 WHERE s2.class_id = s.class_id AND s2.status = 1 AND YEARWEEK(s2.class_date, 3) = YEARWEEK(s.class_date, 3)

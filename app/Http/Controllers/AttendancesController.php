@@ -8,9 +8,84 @@ use App\Http\Controllers\Controller;
 use App\Providers\UtilityServiceProvider as u;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use App\Services\AttendanceReserve;
+use App\Services\ProductGroup;
 
 class AttendancesController extends Controller
 {
+    /** Bộ lọc màn Điểm danh: cơ sở, nhóm sản phẩm, giáo viên, lớp (kèm số lượt chưa điểm danh) */
+    public function filters(Request $request){
+        $branchIds = $this->branchIds();
+        $groupCol = ProductGroup::enabled() ? "(SELECT group_id FROM products WHERE id = cl.product_id)" : "NULL";
+        $today = date('Y-m-d');
+        $classes = u::query("SELECT cl.id, cl.cls_name, cl.branch_id, cl.product_id, $groupCol AS group_id, cl.teacher_id, cl.class_day, cl.shift_name, cl.max_students,
+                (SELECT name FROM products WHERE id = cl.product_id) AS product_name,
+                (SELECT name FROM branches WHERE id = cl.branch_id) AS branch_name,
+                (SELECT name FROM users WHERE id = cl.teacher_id) AS teacher_name,
+                (SELECT count(id) FROM contracts WHERE class_id = cl.id AND status = 6) AS num_students,
+                (SELECT count(id) FROM schedule_has_student WHERE class_id = cl.id AND class_date <= '$today' AND attendance_status = 0 AND status <> 2) AS pending,
+                (SELECT MAX(class_date) FROM schedule_has_student WHERE class_id = cl.id AND class_date <= '$today' AND attendance_status > 0) AS last_marked
+            FROM classes AS cl WHERE cl.status = 1 AND cl.branch_id IN ($branchIds) ORDER BY cl.cls_name");
+        foreach ($classes as $c) $c->class_day_text = u::getClassDayText($c->class_day);
+        $teachers = u::query("SELECT DISTINCT u.id, u.name FROM users AS u JOIN classes AS cl ON cl.teacher_id = u.id
+            WHERE cl.status = 1 AND cl.branch_id IN ($branchIds) ORDER BY u.name");
+        return response()->json((object)['status' => 1, 'message' => '', 'data' => [
+            'branches' => u::query("SELECT id, name FROM branches WHERE status = 1 AND id IN ($branchIds) ORDER BY name"),
+            'groups' => ProductGroup::groups(),
+            'products' => u::query("SELECT id, name" . (ProductGroup::enabled() ? ", group_id" : "") . " FROM products WHERE status = 1 ORDER BY id"),
+            'teachers' => $teachers,
+            'classes' => $classes,
+        ]]);
+    }
+
+    /** Tìm học sinh (tên, mã, SĐT phụ huynh) → lớp đang học để mở nhanh điểm danh */
+    public function searchStudents(Request $request){
+        $kw = trim((string)$request->input('keyword'));
+        if (mb_strlen($kw) < 2) return response()->json((object)['status' => 1, 'message' => '', 'data' => []]);
+        $like = '%' . addcslashes($kw, '%_\\') . '%';
+        $branchIds = $this->branchIds();
+        $rows = DB::select("SELECT DISTINCT s.id AS student_id, s.name, s.lms_code, s.gud_mobile1, cl.id AS class_id, cl.cls_name, c.status AS contract_status
+            FROM students AS s
+            JOIN contracts AS c ON c.student_id = s.id AND c.class_id IS NOT NULL AND c.status > 0
+            JOIN classes AS cl ON cl.id = c.class_id AND cl.status = 1
+            WHERE cl.branch_id IN ($branchIds) AND (s.name LIKE ? OR s.lms_code LIKE ? OR s.gud_mobile1 LIKE ? OR s.gud_mobile2 LIKE ?
+                OR EXISTS (SELECT 1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id AND (cp.mobile_1 LIKE ? OR cp.name LIKE ?)))
+            ORDER BY (c.status = 6) DESC, s.name LIMIT 30", [$like, $like, $like, $like, $like, $like]);
+        return response()->json((object)['status' => 1, 'message' => '', 'data' => $rows]);
+    }
+
+    private function branchIds(){
+        return implode(',', array_filter(array_map('intval', explode(',', (string)Auth::user()->getBranchesHasUser())))) ?: '0';
+    }
+
+    /** Gắn trạng thái phiếu nhận xét tuần (none/draft/done/sent) + buổi mở phiếu cho từng buổi */
+    private function attachReportStatus($classId, $shedules){
+        if (!$shedules) return;
+        $ready = \Illuminate\Support\Facades\Schema::hasTable('lesson_reports');
+        $weeks = [];
+        foreach (u::query("SELECT s.id, s.class_date, YEARWEEK(s.class_date, 3) AS yw FROM schedules AS s
+                WHERE s.class_id = $classId AND s.status = 1 ORDER BY s.class_date, s.id") as $w) {
+            $weeks[$w->yw] = (int)$w->id; // buổi cuối tuần = buổi gắn phiếu
+        }
+        $reports = [];
+        if ($ready && $weeks) {
+            foreach (u::query("SELECT lr.schedule_id, lr.status,
+                    (SELECT count(*) FROM lesson_report_students AS rs WHERE rs.lesson_report_id = lr.id AND rs.comment IS NOT NULL AND rs.comment <> '') AS commented
+                FROM lesson_reports AS lr WHERE lr.schedule_id IN (" . implode(',', array_values($weeks)) . ")") as $r) {
+                $reports[(int)$r->schedule_id] = $r;
+            }
+        }
+        foreach ($shedules as $sc) {
+            $yw = date('oW', strtotime($sc->class_date));
+            $rid = $weeks[$yw] ?? (int)$sc->schedule_id;
+            $lr = $reports[$rid] ?? null;
+            $sc->report_schedule_id = $rid;
+            $sc->report_status = !$lr ? 'none' : ((int)$lr->status === 2 ? 'sent' : ((int)$lr->status === 1 ? 'done' : 'draft'));
+            $sc->report_commented = $lr ? (int)$lr->commented : 0;
+        }
+    }
+
     public function loadClasses(Request $request){
         $product_id = (int)data_get($request, 'product_id');
         $branch_id = (int)data_get($request, 'branch_id');
@@ -58,10 +133,12 @@ class AttendancesController extends Controller
                 COALESCE(NULLIF((SELECT cp.mobile_1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), ''), s.gud_mobile1) AS parent_mobile
             FROM schedule_has_student AS ss LEFT JOIN students AS s ON ss.student_id=s.id
             WHERE {$monthCond('ss.class_date')} AND class_id=$class_id AND s.id IS NOT NULL ORDER BY s.lastname");
-        $shedules = u::query("SELECT s.class_date, DATE_FORMAT(s.class_date, '%Y_%m_%d') AS date_key, sj.code, s.subject_stt
+        $shedules = u::query("SELECT s.id AS schedule_id, s.class_date, DATE_FORMAT(s.class_date, '%Y_%m_%d') AS date_key, sj.code, s.subject_stt
             FROM schedules AS s LEFT JOIN subjects AS sj ON sj.id=s.subject_id  WHERE s.class_id=$class_id AND {$monthCond('s.class_date')} ORDER BY class_date ");
+        $this->attachReportStatus($class_id, $shedules);
         // Lấy toàn bộ điểm danh của lớp trong tháng bằng 1 query (thay vì 1 query cho mỗi học sinh × mỗi buổi)
-        $rows = u::query("SELECT s.student_id, s.attendance_status, s.note, s.id, s.status, sj.code AS subject_code, sj.name AS subject_name, s.subject_stt, s.class_date,
+        // Dữ liệu cũ: status 2 (bảo lưu) mà chưa điểm danh → hiển thị BL
+        $rows = u::query("SELECT s.student_id, IF(s.status = 2 AND s.attendance_status = 0, 4, s.attendance_status) AS attendance_status, s.note, s.id, s.status, sj.code AS subject_code, sj.name AS subject_name, s.subject_stt, s.class_date,
                 (SELECT cl.cls_name  FROM make_up_sessions AS m LEFT JOIN classes AS cl ON cl.id=m.to_class_id WHERE m.schedule_student_id =s.id ORDER BY m.id DESC LIMIT 1) AS to_class_name,
                 (SELECT m.to_class_date  FROM make_up_sessions AS m WHERE m.schedule_student_id =s.id ORDER BY m.id DESC LIMIT 1) AS to_class_date,
                 (SELECT m.status FROM make_up_sessions AS m WHERE m.schedule_student_id =s.id ORDER BY m.id DESC LIMIT 1) AS to_class_status
@@ -98,29 +175,20 @@ class AttendancesController extends Controller
     public function save(Request $request){
         $id = (int)data_get($request, 'id');
         $attendance_status = (int)data_get($request, 'attendance_status');
-        if (!in_array($attendance_status, [0, 1, 2, 4], true)) { // 0: Chưa điểm danh, 1: Đi học, 2: Nghỉ học, 4: Bảo lưu
+        if (!in_array($attendance_status, [0, 1, 2, 4], true)) { // 0: Chưa điểm danh, 1: Đi học, 2: Nghỉ học, 4: Bảo lưu (BL)
             return response()->json(['status' => 0, 'message' => 'Trạng thái điểm danh không hợp lệ']);
         }
-        $schedule_has_student_info = u::getObject(array('id'=>$id), 'schedule_has_student');
+        $shs = DB::table('schedule_has_student')->where('id', $id)->first();
+        if (!$shs) {
+            return response()->json(['status' => 0, 'message' => 'Không tìm thấy buổi học của học sinh']);
+        }
         // Buổi chưa diễn ra thì không được điểm danh (cho phép đưa về "chưa điểm danh")
-        if ($schedule_has_student_info && $attendance_status !== 0 && data_get($schedule_has_student_info, 'class_date') > date('Y-m-d')) {
+        if ($attendance_status !== 0 && $shs->class_date > date('Y-m-d')) {
             return response()->json(['status' => 0, 'message' => 'Buổi học chưa diễn ra, chưa thể điểm danh']);
         }
-        if($schedule_has_student_info){
-            u::updateSimpleRow(array(
-                'attendance_status'=>$attendance_status,
-                // 'status' => data_get($request, 'attendance_status') == 1 || data_get($request, 'attendance_status') == 3 ? 1 :0,
-                'note'=>data_get($request, 'note'),
-                'updated_at' => date('Y-m-d H:i:s'),
-                'updator_id' => Auth::user()->id,
-            ),array('id'=>$id), 'schedule_has_student');
-            // u::updateDoneSessions(data_get($schedule_has_student_info, 'contract_id'));
-        }
-        $result = array(
-            'status' => 1,
-            'message' => 'Cập nhật thành công'
-        );
-        return response()->json($result);
+        // BL ↔ bản ghi bảo lưu 1 buổi (không tính phí buổi đó); bỏ BL thì xoá bản ghi đã tạo
+        list($ok, $message) = AttendanceReserve::save($shs, $attendance_status, data_get($request, 'note'), Auth::user()->id);
+        return response()->json(['status' => $ok ? 1 : 0, 'message' => $message]);
     }
 
     public function loadReSessions(Request $request, $class_id){
