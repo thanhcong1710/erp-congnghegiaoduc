@@ -261,16 +261,15 @@ class SalesLiveController extends Controller
         }, $people);
     }
 
-    // Bảng tin: các đơn đăng ký mới nhất
+    // Bảng tin "doanh số mới": thỏa thuận sale vừa tạo, theo thời điểm nhập lên (không theo ngày thu tiền)
     private function latestOrders(): array
     {
         $rows = DB::select("
             SELECT a.id, a.created_at, a.ec_id, " . $this->teamExpr() . " AS team_id,
                    a.must_charge - COALESCE(a.discount_amount, 0) AS amount,
-                   a.count_recharge, tf.name AS package
+                   a.count_recharge
             FROM agreements a
             JOIN students s ON s.id = a.student_id
-            LEFT JOIN tuition_fee tf ON tf.id = a.tuition_fee_id
             WHERE " . $this->realOrderCond() . " AND " . $this->validSaleCond() . "
             ORDER BY a.id DESC
             LIMIT " . self::FEED_SIZE);
@@ -284,7 +283,6 @@ class SalesLiveController extends Controller
                 'name' => $users[$r->ec_id]->name ?? ('Sale #' . $r->ec_id),
                 'team_name' => $this->teamName((int) $r->team_id, $users),
                 'amount' => (float) $r->amount,
-                'package' => $r->package,
                 'is_upgrade' => (int) $r->count_recharge > 0,
             ];
         }, $rows);

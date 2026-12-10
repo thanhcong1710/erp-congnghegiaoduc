@@ -72,15 +72,12 @@
                   <div v-if="latest" :key="latest.id" class="sl-feed-hero" :class="{ flash: flashId === latest.id }">
                     <div class="sl-feed-badge">🎉</div>
                     <div class="sl-feed-main">
-                      <div class="sl-feed-kicker">ĐƠN MỚI NHẤT · {{ timeAgo(latest.created_at) }}</div>
+                      <div class="sl-feed-kicker">MỚI NHẤT · {{ timeAgo(latest.created_at) }}</div>
                       <div class="sl-feed-text">
                         Chúc mừng <b>{{ latest.name }}</b> <span class="sl-feed-team">– {{ latest.team_name }}</span>
-                        đã {{ latest.is_upgrade ? 'nâng cấp' : 'đăng ký' }} thành công
+                        đã có doanh số mới
                       </div>
-                      <div class="sl-feed-deal">
-                        <span class="sl-feed-money">{{ money(latest.amount) }}</span>
-                        <span class="sl-feed-pkg">{{ latest.package || 'Gói học' }}</span>
-                      </div>
+                      <div class="sl-feed-money">{{ money(latest.amount) }}</div>
                     </div>
                   </div>
                   <div v-else class="sl-empty">Chưa có đơn mới</div>
@@ -480,18 +477,14 @@ export default {
 }
 .sl-feed-main { min-width: 0; }
 .sl-feed-kicker { font-size: 15px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
-.sl-feed-text { font-size: 24px; font-weight: 600; margin-top: 4px; line-height: 1.25; }
+.sl-feed-text { font-size: 23px; font-weight: 600; margin-top: 4px; line-height: 1.25; }
 .sl-feed-text b { font-weight: 900; }
 .sl-feed-team { opacity: .9; }
-.sl-feed-deal { display: flex; align-items: center; gap: 14px; margin-top: 10px; min-width: 0; }
+/* Số tiền doanh số mới: nổi bật */
 .sl-feed-money {
-  flex-shrink: 0; padding: 4px 16px; border-radius: 14px;
-  background: #fff; color: #c8101f; font-size: 30px; font-weight: 900;
-}
-/* Tên gói hiện đầy đủ, tối đa 2 dòng */
-.sl-feed-pkg {
-  font-size: 17px; font-weight: 700; line-height: 1.25; opacity: .95;
-  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  display: inline-block; margin-top: 10px; padding: 4px 24px; border-radius: 18px;
+  background: #fff; color: #c8101f; font-size: 50px; font-weight: 900; line-height: 1.15;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .15);
 }
 .sl-feed-list { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 12px 24px; }
 .sl-feed-row {
@@ -502,7 +495,7 @@ export default {
 .sl-feed-time { font-size: 14px; color: #8b6c70; font-weight: 600; white-space: nowrap; }
 .sl-feed-who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #5c4044; }
 .sl-feed-who b { color: #2b1a1d; }
-.sl-feed-amt { font-weight: 900; color: #c8101f; font-size: 19px; }
+.sl-feed-amt { font-weight: 900; color: #c8101f; font-size: 24px; }
 
 /* ---------- CỘT PHẢI: TOP SALES ---------- */
 .sl-sales-card { min-height: 0; }

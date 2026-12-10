@@ -40,15 +40,11 @@
       <div v-if="latest" :key="latest.id" class="slw-hero" :class="{ flash: flashId === latest.id }">
         <div class="slw-hero-badge">🎉</div>
         <div class="slw-hero-main">
-          <div class="slw-hero-kicker">ĐƠN MỚI NHẤT · {{ timeAgo(latest.created_at) }}</div>
+          <div class="slw-hero-kicker">MỚI NHẤT · {{ timeAgo(latest.created_at) }}</div>
           <div class="slw-hero-text">
-            Chúc mừng <b>{{ latest.name }}</b> – {{ latest.team_name }}
-            đã {{ latest.is_upgrade ? 'nâng cấp' : 'đăng ký' }} thành công
+            Chúc mừng <b>{{ latest.name }}</b> – {{ latest.team_name }} đã có doanh số mới
           </div>
-          <div class="slw-hero-deal">
-            <span class="slw-hero-money">{{ money(latest.amount) }}</span>
-            <span class="slw-hero-pkg">{{ latest.package || 'Gói học' }}</span>
-          </div>
+          <div class="slw-hero-money">{{ money(latest.amount) }}</div>
         </div>
       </div>
 
@@ -95,7 +91,7 @@
 
       <!-- CÁC ĐƠN GẦN ĐÂY -->
       <section v-if="olderFeed.length" class="slw-card slw-feed">
-        <div class="slw-card-head">🔔 Đơn gần đây</div>
+        <div class="slw-card-head">🔔 Doanh số mới gần đây</div>
         <div v-for="f in olderFeed" :key="'f' + f.id" class="slw-feed-row">
           <span class="slw-feed-who"><b>{{ f.name }}</b> – {{ f.team_name }}</span>
           <span class="slw-feed-time">{{ timeAgo(f.created_at) }}</span>
@@ -258,9 +254,10 @@ export default {
 .slw-hero-main { min-width: 0; }
 .slw-hero-kicker { font-size: 12px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
 .slw-hero-text { font-size: 17px; line-height: 1.3; margin-top: 2px; }
-.slw-hero-deal { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
-.slw-hero-money { padding: 2px 12px; border-radius: 10px; background: #fff; color: #c8101f; font-size: 20px; font-weight: 900; }
-.slw-hero-pkg { font-size: 13px; font-weight: 600; opacity: .95; }
+.slw-hero-money {
+  display: inline-block; margin-top: 8px; padding: 2px 16px; border-radius: 12px;
+  background: #fff; color: #c8101f; font-size: 30px; font-weight: 900; line-height: 1.2;
+}
 
 /* Bảng xếp hạng */
 .slw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
@@ -328,7 +325,7 @@ export default {
   .slw-hero { padding: 14px; gap: 12px; align-items: flex-start; }
   .slw-hero-badge { width: 44px; height: 44px; font-size: 22px; }
   .slw-hero-text { font-size: 15px; }
-  .slw-hero-money { font-size: 17px; }
+  .slw-hero-money { font-size: 26px; }
   .slw-list { max-height: 360px; }
   .slw-feed-row { grid-template-columns: 1fr auto; gap: 2px 10px; }
   .slw-feed-time { grid-row: 2; }
