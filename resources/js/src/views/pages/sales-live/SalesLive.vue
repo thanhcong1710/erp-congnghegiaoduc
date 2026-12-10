@@ -56,8 +56,6 @@
                 <section class="sl-card sl-chart-card">
                   <div class="sl-card-head">
                     <span class="sl-card-title">THỰC THU THEO TEAM</span>
-                    <span class="sl-card-sep"></span>
-                    <span class="sl-card-period">{{ periodLabel }}</span>
                   </div>
                   <div class="sl-bars">
                     <div v-for="(t, i) in chartTeams" :key="t.team_id" class="sl-bar-col">
@@ -106,8 +104,6 @@
               <section v-else key="b" class="sl-card sl-full-card sl-enter">
                 <div class="sl-card-head">
                   <span class="sl-card-title">BẢNG XẾP HẠNG TẤT CẢ TEAM</span>
-                  <span class="sl-card-sep"></span>
-                  <span class="sl-card-period">{{ periodLabel }}</span>
                 </div>
                 <div class="sl-full-cols">
                   <div v-for="(col, ci) in fullColumns" :key="'c' + ci" class="sl-full-col">
@@ -406,8 +402,6 @@ export default {
   color: #fff; border-bottom-right-radius: 40px;
 }
 .sl-card-title { font-size: 28px; font-weight: 900; font-style: italic; }
-.sl-card-sep { width: 2px; height: 28px; background: rgba(255, 255, 255, .6); }
-.sl-card-period { font-size: 24px; font-weight: 900; }
 
 /* Hiệu ứng khi đổi màn (chạy lúc phần tử được gắn vào DOM, không phụ thuộc transitionend) */
 .sl-enter { animation: sl-enter .5s ease; }
@@ -452,7 +446,7 @@ export default {
 .sl-feed-card { flex-direction: row; gap: 0; }
 .sl-feed-hero {
   flex: 1.25; min-width: 0; display: flex; align-items: center; gap: 22px;
-  padding: 22px 28px;
+  padding: 16px 28px;
   background: linear-gradient(120deg, #c8101f 0%, #ef2b3c 70%, #ff6b5a 100%);
   color: #fff; animation: sl-slide-in .6s ease;
 }
@@ -466,7 +460,7 @@ export default {
 }
 .sl-feed-main { min-width: 0; }
 .sl-feed-kicker { font-size: 15px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
-.sl-feed-text { font-size: 25px; font-weight: 600; margin-top: 6px; line-height: 1.3; }
+.sl-feed-text { font-size: 24px; font-weight: 600; margin-top: 4px; line-height: 1.25; }
 .sl-feed-text b { font-weight: 900; }
 .sl-feed-team { opacity: .9; }
 .sl-feed-deal { display: flex; align-items: center; gap: 14px; margin-top: 10px; min-width: 0; }
@@ -474,7 +468,11 @@ export default {
   flex-shrink: 0; padding: 4px 16px; border-radius: 14px;
   background: #fff; color: #c8101f; font-size: 30px; font-weight: 900;
 }
-.sl-feed-pkg { font-size: 17px; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Tên gói hiện đầy đủ, tối đa 2 dòng */
+.sl-feed-pkg {
+  font-size: 17px; font-weight: 700; line-height: 1.25; opacity: .95;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
 .sl-feed-list { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 12px 24px; }
 .sl-feed-row {
   display: grid; grid-template-columns: 130px 1fr auto; gap: 12px; align-items: center;
