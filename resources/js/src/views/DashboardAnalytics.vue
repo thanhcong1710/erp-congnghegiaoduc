@@ -9,22 +9,14 @@
 
 <template>
   <div id="dashboard-analytics" v-if="overviewData">
-    <!-- GREETING CARD (Common for all roles) -->
-    <div class="vx-row mb-6">
-      <div class="vx-col w-full">
-        <vx-card slot="no-body" class="p-6 text-white rounded-lg shadow-lg relative overflow-hidden h-full" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);">
-          <div class="relative z-10 flex items-center justify-between">
-            <div>
-              <h2 class="text-3xl font-bold mb-2 text-white">Chào ngày mới, chiến binh {{ $store.state.AppActiveUser.displayName }}! 👋</h2>
-              <p class="text-lg text-white opacity-90">Nhìn Top Sales hôm nay nhé! Vị trí dẫn đầu hoàn toàn có thể là của bạn!</p>
-            </div>
-            <div class="hidden sm:flex items-center justify-center p-4 bg-white rounded-full shadow-md" style="color: #4f46e5;">
-              <feather-icon icon="AwardIcon" svgClasses="w-10 h-10"></feather-icon>
-            </div>
-          </div>
-          <img src="@assets/images/elements/decore-left.png" class="absolute left-0 top-0 opacity-50 pointer-events-none" alt="Decore Left" width="200" />
-          <img src="@assets/images/elements/decore-right.png" class="absolute right-0 top-0 opacity-50 pointer-events-none" alt="Decore Right" width="175" />
-        </vx-card>
+    <!-- GREETING CARD (mọi role) – tông đỏ đồng bộ với bảng Sales Live bên dưới -->
+    <div class="dash-greet mb-6">
+      <div class="dash-greet-text">
+        <h2 class="dash-greet-title">Chào ngày mới, chiến binh {{ $store.state.AppActiveUser.displayName }}! 👋</h2>
+        <p class="dash-greet-sub">Nhìn Top Sales hôm nay nhé! Vị trí dẫn đầu hoàn toàn có thể là của bạn!</p>
+      </div>
+      <div class="dash-greet-icon">
+        <feather-icon icon="AwardIcon" svgClasses="w-10 h-10"></feather-icon>
       </div>
     </div>
 
@@ -680,6 +672,26 @@ export default {
 .dash-select-branch .multiselect__tags{
   border-top-right-radius: 0px;
   border-bottom-right-radius: 0px;
+}
+/* Box chào mừng: cùng tông đỏ với Sales Live */
+.dash-greet {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 22px 28px; border-radius: 16px; color: #fff;
+  background: linear-gradient(90deg, #b5101f 0%, #e3192b 55%, #ef2b3c 100%);
+  box-shadow: 0 6px 20px rgba(200, 16, 31, .25);
+}
+.dash-greet-title { color: #fff; font-size: 28px; font-weight: 900; font-style: italic; line-height: 1.25; margin-bottom: 6px; }
+.dash-greet-sub { font-size: 17px; font-weight: 600; opacity: .95; }
+.dash-greet-icon {
+  flex-shrink: 0; width: 72px; height: 72px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; color: #d71a2a; box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+}
+@media (max-width: 576px) {
+  .dash-greet { padding: 16px 18px; }
+  .dash-greet-title { font-size: 20px; }
+  .dash-greet-sub { font-size: 14px; }
+  .dash-greet-icon { display: none; }
 }
 /*! rtl:begin:ignore */
 #dashboard-analytics {
