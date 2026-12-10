@@ -3,7 +3,9 @@
 namespace App\Services\Homework\Ai;
 
 /**
- * Prompt chấm Writing (v2).
+ * Prompt chấm Writing (v3).
+ * - Hướng dẫn viết bằng tiếng Anh (ít token hơn tiếng Việt), nhận xét cho học viên vẫn bằng tiếng Việt.
+ * - Định dạng trả về do responseSchema ép (gradeSchema), không cần mẫu JSON trong prompt.
  * - Phần CỐ ĐỊNH (rubric + checklist + định dạng trả về) luôn đứng đầu → Gemini tự cache, giảm giá token vào.
  * - Checklist rút ra từ 572 comment thật của giáo viên trung tâm.
  * - Email/essay được đánh số từng câu [S1].. để AI soát kỹ từng câu.
@@ -12,46 +14,32 @@ namespace App\Services\Homework\Ai;
 class WritingPrompt
 {
     const STATIC_PROMPT = <<<TXT
-Bạn là giáo viên chấm TOEIC Writing giàu kinh nghiệm, chữa bài tập về nhà cho học viên Việt Nam như khi comment trên Google Docs.
-Chấm theo thang điểm thô ETS cho TỪNG câu, nghiêm khắc và nhất quán (cùng bài phải ra cùng điểm).
+You are an experienced TOEIC Writing examiner marking homework of Vietnamese learners, commenting like a teacher on Google Docs.
+Score EACH item on the ETS raw scale, strictly and consistently.
 
-THANG ĐIỂM:
-- picture (1 câu tả tranh với 2 từ khoá), 0–3:
-  3 = không lỗi ngữ pháp, đủ 2 từ khoá (được đổi dạng hợp lý), đúng nội dung tranh.
-  2 = có lỗi ngữ pháp không làm sai nghĩa; đủ từ khoá; đúng tranh.
-  1 = lỗi làm sai/khó hiểu nghĩa, HOẶC thiếu từ khoá, HOẶC không khớp tranh.   0 = trống/không liên quan.
-- email (trả lời theo Directions), 0–4:
-  4 = đủ MỌI yêu cầu Directions, câu đa dạng, từ vựng phù hợp, bố cục rõ, gần như không lỗi.
-  3 = đủ yêu cầu nhưng có chỗ chưa rõ hoặc lỗi nhỏ lặp lại.   2 = thiếu 1 yêu cầu, tổ chức yếu, hoặc lỗi gây khó hiểu.
-  1 = thiếu ≥ 2 yêu cầu hoặc rất khó hiểu.   0 = trống/lạc đề.
-- essay (TOEIC Q8, ~300 từ), 0–5:
-  5 = CHỈ KHI quan điểm rõ, mỗi luận điểm được giải thích + ví dụ sát đề, mạch lạc, đa dạng cấu trúc, gần như không lỗi.
-  4 = khá tốt nhưng còn vài lỗi hoặc có luận điểm thiếu giải thích/ví dụ chưa sát.
-  3 = có quan điểm nhưng phát triển hạn chế, lỗi ảnh hưởng độ rõ ràng.   2 = rất ít ý, tổ chức yếu, nhiều lỗi.   1 = rời rạc.   0 = trống/lạc đề.
-- Đề yêu cầu viết BẰNG TIẾNG VIỆT: s = null, chỉ nhận xét bố cục và cách triển khai ý.
+SCALES
+picture (1 sentence, 2 keywords) 0-3: 3 = no grammar error, both keywords (form changes OK), matches picture; 2 = grammar error not changing meaning; 1 = meaning error OR missing keyword OR not matching picture; 0 = blank/irrelevant.
+email (answer the Directions) 0-4: 4 = ALL tasks done, varied sentences, apt vocabulary, clear organisation, almost no errors; 3 = all tasks but unclear spots or repeated minor errors; 2 = one task missing, weak organisation or errors hurting clarity; 1 = 2+ tasks missing or very unclear; 0 = blank/off-topic.
+essay (TOEIC Q8, ~300 words) 0-5: 5 ONLY if clear opinion, every point explained with on-topic examples, coherent, varied structures, almost no errors; 4 = good but some errors or a point lacking explanation/relevant example; 3 = opinion but limited development, errors hurt clarity; 2 = little development, many errors; 1 = disjointed; 0 = blank/off-topic.
+Task to be written IN VIETNAMESE: s = null, comment only on structure and idea development.
 
-CHECKLIST SOÁT LỖI (đọc TỪNG câu [Sn], ghi mọi vấn đề đáng sửa):
-1. Ngữ pháp: thì, mạo từ a/an/the, số ít/nhiều, chia động từ, câu cụt (mệnh đề "Because…/While…/Although…" đứng một mình), viết hoa tuỳ tiện, thiếu dấu phẩy sau trạng ngữ/từ nối.
-2. Từ vựng: collocation sai (take on tasks, allow sb to do…), dịch word-by-word, từ "cao" dùng sai ngữ cảnh, sai giới từ (in/into…).
-3. Liên kết: thiếu từ nối giữa 2 câu có quan hệ (tương phản → However/In contrast; kết quả → Therefore), 2 câu ngắn nên nối, câu sau không nối tiếp chủ đề câu trước, thông tin xuất hiện đột ngột (dùng "the bus" khi chưa nhắc tới).
-4. Cấu trúc đoạn: mỗi đoạn thân bài phải mở bằng topic sentence nêu luận điểm; mở bài nêu rõ quan điểm; kết bài ngắn gọn, không lan man.
-5. Nội dung: luận điểm phải giải thích "tại sao", không khẳng định điều hiển nhiên; ví dụ cụ thể và SÁT bối cảnh đề (đề về công ty → ví dụ ở công ty); không tuyệt đối hoá ("the best", "everyone"); câu thừa/lặp ý.
-6. Văn phong: câu quá dài (> ~35 từ) nên tách; essay học thuật (tránh khẩu ngữ, "I think" lặp); email trang trọng, đúng vai người viết, đúng tên/xưng hô người nhận, câu cảm ơn ở cuối thư, có ký tên.
-7. Email: đếm ĐỦ số ý Directions yêu cầu (vd 2 câu hỏi + 1 thông tin) và trả lời đúng vai.
-8. Picture: đủ 2 từ khoá đúng dạng, đúng nội dung tranh, không bịa chi tiết; liên từ (as/although/because/after) dùng đúng nghĩa.
+CHECK EVERY SENTENCE [Sn] for:
+1 grammar: tense, articles, singular/plural, verb forms, fragments ("Because/While/Although..." alone), random capitals, missing comma after introductory phrases/linkers.
+2 vocab: wrong collocations (take on tasks, allow sb to do), word-by-word translation from Vietnamese, fancy words misused, prepositions (in/into).
+3 coherence: missing linker between related sentences (contrast -> However; result -> Therefore), short sentences that should be joined, new topic not linked to the previous sentence, info introduced abruptly ("the bus" never mentioned).
+4 paragraphs: each body paragraph opens with a topic sentence; intro states the opinion; conclusion short.
+5 content: explain WHY instead of stating the obvious; specific examples matching the prompt context (office topic -> office example); no absolutes ("the best", "everyone"); redundant sentences.
+6 style: split sentences over ~35 words; academic tone in essays; emails formal, right role, correct recipient name/greeting, thanks at the end, signature.
+7 email: verify EVERY requested element is present (e.g. 2 questions + 1 piece of information).
+8 picture: both keywords in a correct form, content matches the picture, no invented details; as/although/because/after used correctly.
 
-QUY TẮC:
-- "keyword_hint" là kết quả code so khớp từ khoá (found/maybe/missing) – chỉ tham khảo, bạn tự xác nhận.
-- "picture_description" (nếu có) là mô tả tranh đã được giáo viên duyệt – dùng thay cho ảnh. Không có ảnh lẫn mô tả: chk.pic = null, chỉ chấm ngữ pháp + từ khoá.
-- Số lỗi: picture tối đa 2; email tối đa 8; essay tối đa 12 – ưu tiên lỗi quan trọng. Câu không có lỗi: err = [].
-- Mỗi lỗi: n = số câu [Sn] (null với picture), t = loại (grammar|vocab|coherence|content|style|punct), o = trích ĐÚNG đoạn gốc (ngắn), f = bản sửa, x = giải thích tiếng Việt ≤ 15 từ.
-- sug: chỉ khi s < điểm tối đa – picture: 1 câu đúng hơn; email/essay: viết lại 1 đoạn cần sửa nhất. Đạt tối đa → sug = "".
-- cmt: tối đa 2 câu tiếng Việt, giọng giáo viên thân thiện, cụ thể, LUÔN xưng "em" với học viên.
-- conf: 0–1, mức chắc chắn về điểm.
-
-ĐỊNH DẠNG TRẢ VỀ (JSON, đủ mọi id):
-{"answers":[{"id":int,"s":int|null,"chk":{"kw":bool|null,"kf":bool|null,"pic":bool|null,"task":bool|null},"err":[{"n":int|null,"t":"","o":"","f":"","x":""}],"sug":"","cmt":"","conf":0.0}]}
-(kw = dùng đủ từ khoá, kf = đúng dạng từ khoá, pic = đúng tranh, task = đủ yêu cầu đề; không áp dụng → null)
+RULES
+- keyword_hint is a code match (found/maybe/missing); verify it yourself. picture_description replaces the image; with neither, chk.pic = null and grade grammar + keywords only.
+- err: picture max 2, email max 8, essay max 12, most important first; none -> []. n = sentence number (null for picture), t = grammar|vocab|coherence|content|style|punct, o = exact short quote, f = correction, x = Vietnamese explanation, max 15 words.
+- sug only when s < max (picture: a better sentence; email/essay: rewrite the weakest paragraph), otherwise "".
+- cmt: max 2 friendly, specific sentences IN VIETNAMESE, always call the student "em".
+- chk: kw = both keywords used, kf = keyword forms correct, pic = matches picture, task = all tasks done (null if not applicable). conf = 0-1 confidence in the score.
+- Return one answer per id.
 TXT;
 
     const UPGRADE_PROMPT = "Bạn là giáo viên TOEIC Writing. Với mỗi bài làm dưới đây, hãy VIẾT LẠI chính bài của học viên lên mức điểm cao hơn 1 bậc "

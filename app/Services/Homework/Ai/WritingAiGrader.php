@@ -87,16 +87,17 @@ class WritingAiGrader
         if ($action === 'upgrade_band') {
             return [$this->makeCall('upgrade', $items, 'upgrade_band')];
         }
-        $calls = [];
-        $pictures = array_values(array_filter($items, function ($it) {
-            return $it->q->question_type === 'picture';
-        }));
-        foreach (array_chunk($pictures, max(1, (int) config('homework.ai.picture_batch_size'))) as $chunk) {
-            $calls[] = $this->makeCall('picture', $chunk, 'grade');
-        }
+        // Gom theo dạng: tranh 1 lô, các email 1 lô, mỗi essay 1 lần riêng (cỡ lô ở config ai.call_group_size)
+        $groups = ['picture' => [], 'email' => [], 'text' => [], 'essay' => []];
         foreach ($items as $it) {
-            if ($it->q->question_type !== 'picture') {
-                $calls[] = $this->makeCall($it->q->question_type ?: 'text', [$it], 'grade');
+            $type = $it->q->question_type ?: 'text';
+            $groups[isset($groups[$type]) ? $type : 'text'][] = $it;
+        }
+        $sizes = config('homework.ai.call_group_size');
+        $calls = [];
+        foreach ($groups as $type => $list) {
+            foreach (array_chunk($list, max(1, (int) ($sizes[$type] ?? 1))) as $chunk) {
+                $calls[] = $this->makeCall($type, $chunk, 'grade');
             }
         }
         return $calls;

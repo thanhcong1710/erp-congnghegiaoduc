@@ -33,8 +33,7 @@
           </div>
         </template>
       </div>
-      <p class="note">1 lượt = 1 bài nộp được AI chấm (VIDEO: tối đa 10 phút/lượt). Bấm lại câu đã có gợi ý, chấm lỗi → không tính lượt.
-        <span v-if="errors">Có {{ errors }} lần gọi lỗi (không tính tiền).</span></p>
+      <p class="note">1 lượt = 1 bài nộp được AI chấm (VIDEO: tối đa 10 phút/lượt). Bấm lại câu đã có gợi ý, chấm lỗi → không tính lượt.</p>
 
       <!-- Bảng chi tiết -->
       <div class="tabs">

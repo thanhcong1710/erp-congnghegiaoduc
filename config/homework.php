@@ -41,11 +41,12 @@ return [
         // Câu tả tranh đơn giản → model rẻ hơn (để trống = dùng model chính).
         // Lưu ý 12/2026: gemini-2.5-flash-lite (rẻ) không còn cho tài khoản mới; gemini-3.5-flash-lite giá bằng 2.5-flash → để trống.
         'model_picture' => env('HOMEWORK_AI_MODEL_PICTURE', ''),
-        'prompt_version' => 'v2',
+        'prompt_version' => 'v3',
         'thinking_budget' => (int) env('HOMEWORK_AI_THINKING_BUDGET', 0), // 0 = tắt "suy nghĩ" để tiết kiệm token
         'thinking_budget_essay' => (int) env('HOMEWORK_AI_THINKING_ESSAY', 1024), // chỉ essay mới bật suy nghĩ
         'sync_max_calls' => 2, // ≤ N lần gọi AI thì trả kết quả ngay, nhiều hơn thì chạy nền
-        'picture_batch_size' => 10, // số câu tranh tối đa trong 1 lần gọi
+        // Số câu tối đa trong 1 lần gọi theo dạng (essay chấm riêng từng bài để soát kỹ)
+        'call_group_size' => ['picture' => 10, 'email' => 3, 'text' => 3, 'essay' => 1],
         // Mô tả tranh lưu sẵn thay cho gửi ảnh: approved = chỉ dùng mô tả đã duyệt | any = cả bản nháp | off
         'caption_mode' => env('HOMEWORK_AI_CAPTION_MODE', 'approved'),
 
