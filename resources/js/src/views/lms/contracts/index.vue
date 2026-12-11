@@ -212,6 +212,15 @@
               <registered-schedule-tags :value="item.registered_schedule" />
             </div>
 
+            <div class="flex items-center justify-between text-gray-600">
+              <span class="text-gray-500"><i class="fa-regular fa-calendar-plus text-indigo-500 mr-1.5"></i>Bắt đầu DK:</span>
+              <span class="font-medium text-gray-800">{{ ymd(item.start_date) || '—' }}</span>
+            </div>
+            <div class="flex items-center justify-between text-gray-600">
+              <span class="text-gray-500"><i class="fa-regular fa-flag text-indigo-500 mr-1.5"></i>Kết thúc DK:</span>
+              <span class="font-medium text-gray-800">{{ ymd(item.end_date) || '—' }}</span>
+            </div>
+
             <div class="flex items-center justify-between text-gray-600 pt-1 border-t border-dashed border-gray-100">
               <span class="text-gray-500"><i class="fa-solid fa-money-bill-wave text-emerald-500 mr-1.5"></i>Phải đóng:</span>
               <span class="font-bold text-gray-800">{{ item.must_charge | formatMoney }}</span>
@@ -293,7 +302,7 @@
                 <th class="text-center" style="width: 50px">STT</th>
                 <th style="width: 240px">Học sinh</th>
                 <th style="width: 240px">Hợp đồng & Khóa học</th>
-                <th style="width: 210px">Lịch học đăng ký</th>
+                <th style="width: 210px">Lịch học & thời gian dự kiến</th>
                 <th style="width: 200px">Trung tâm & Phụ trách</th>
                 <th style="width: 220px">Đóng phí</th>
                 <th style="width: 170px" class="text-center">Công nợ</th>
@@ -355,6 +364,10 @@
                 <!-- Lịch học đăng ký -->
                 <td>
                   <registered-schedule-tags :value="item.registered_schedule" />
+                  <div class="ct-dates">
+                    <div><i class="fa-regular fa-calendar-plus mr-1"></i>Bắt đầu DK: <b>{{ ymd(item.start_date) || '—' }}</b></div>
+                    <div :title="'Tính theo ngày bắt đầu + tổng số buổi + ' + (Number(item.class_id) > 0 ? 'lịch lớp ' + (item.class_name || '') : 'lịch học đăng ký') + ', trừ nghỉ lễ & bảo lưu'"><i class="fa-regular fa-flag mr-1"></i>Kết thúc DK: <b>{{ ymd(item.end_date) || '—' }}</b></div>
+                  </div>
                 </td>
 
                 <!-- Trung tâm & Phụ trách -->
@@ -655,6 +668,11 @@ export default {
     window.removeEventListener('resize', this.handleResize);
   },
   methods: {
+    ymd(d) {
+      if (!d || String(d).startsWith('0000')) return ''
+      const [y, m, day] = String(d).substring(0, 10).split('-')
+      return `${day}/${m}/${y}`
+    },
     handleResize() {
       this.windowWidth = window.innerWidth;
     },
@@ -856,6 +874,8 @@ export default {
 </script>
 
 <style scoped>
+.ct-dates { margin-top: 6px; font-size: 13px; color: #475569; line-height: 1.6; white-space: nowrap; }
+.ct-dates b { color: #1e293b; }
 #page-contracts-list {
   width: 100% !important;
   max-width: 100% !important;

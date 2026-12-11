@@ -530,6 +530,16 @@
                 :not-before="temp_min_date"
               />
             </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Ngày dự kiến kết thúc</label>
+              <div class="end-estimate" :title="'Tính theo ngày dự kiến học + tổng số buổi + ' + (endEstimate.basis === 'class' ? 'lịch của lớp đang học' : 'lịch học đăng ký') + ', trừ ngày nghỉ lễ/bảo lưu'">
+                <template v-if="endEstimate.date">
+                  <i class="fa-regular fa-flag mr-1"></i><b>{{ endEstimateText }}</b>
+                  <span class="end-estimate__basis">({{ endEstimate.basis === 'class' ? 'theo lịch lớp' : 'theo lịch đăng ký' }})</span>
+                </template>
+                <span v-else class="end-estimate__empty">{{ endEstimate.loading ? 'Đang tính...' : (endEstimate.message || 'Chọn ngày dự kiến học và lịch học đăng ký') }}</span>
+              </div>
+            </div>
             <div class="vx-col w-full mb-4">
               <label>Lịch học đăng ký <span class="text-gray-500 font-normal">(chọn các ca phù hợp)</span></label>
               <registered-schedule-input v-model="contract.registered_schedule" />
@@ -624,8 +634,10 @@
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
   import RegisteredScheduleInput from '../../../components/RegisteredScheduleInput.vue'
+  import endDateMixin from './endDateMixin.js'
   
   export default {
+    mixins: [endDateMixin],
     components: {
       MoneyInput,
       datepicker,
@@ -1361,6 +1373,9 @@
 </script>
 
 <style scoped>
+.end-estimate { min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 10px; font-size: 14px; color: #3730a3; background: #f1f5f9; border: 1px dashed #cbd5e1; border-radius: 5px; cursor: not-allowed; }
+.end-estimate__basis { font-size: 13px; color: #64748b; }
+.end-estimate__empty { font-size: 13px; color: #94a3b8; font-style: italic; }
 .goal-input { width: 100%; font-size: 14px; resize: vertical; }
 .src-select { font-size: 14px; background: #ffffff; border: 1.5px solid #cbd5e1; cursor: pointer; }
 .src-select:focus { border-color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); }

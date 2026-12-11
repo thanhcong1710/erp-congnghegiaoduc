@@ -390,6 +390,7 @@ class ContractsController extends Controller
                 (SELECT CONCAT(name,'-',hrm_id) FROM users WHERE id= c.cm_id) AS cm_name,
                 (SELECT name FROM products WHERE id =c.product_id) AS product_name,
                 c.code, (SELECT name FROM tuition_fee WHERE id=c.tuition_fee_id) AS tuition_fee_name,
+                c.start_date, c.end_date, c.enrolment_start_date, c.class_id, (SELECT cls_name FROM classes WHERE id = c.class_id) AS class_name,
                 c.total_sessions,c.bonus_sessions, c.real_sessions, c.init_tuition_fee_amount, c.must_charge, c.debt_amount, c.total_charged, c.status, c.type, c.summary_sessions,
                 " . (self::hasRegisteredSchedule() ? "c.registered_schedule" : "NULL") . " AS registered_schedule,
                 (SELECT COUNT(tp.id) FROM tmp_payments AS tp WHERE tp.contract_id = c.id AND tp.status = 0) AS pending_receipts_count
@@ -530,6 +531,42 @@ class ContractsController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * Tính thử ngày kết thúc dự kiến cho form thêm/sửa HĐ (chưa lưu):
+     * ngày dự kiến học + tổng số buổi theo lịch học đăng ký (HĐ đã xếp lớp: theo thứ học của lớp), trừ nghỉ lễ/bảo lưu.
+     */
+    public function estimateEndDate(Request $request)
+    {
+        $contractId = (int)data_get($request, 'contract_id');
+        $c = null;
+        if ($contractId > 0) {
+            if (!Auth::user()->canAccessContract($contractId)) return $this->denyRecordAccess();
+            $c = DB::table('contracts')->where('id', $contractId)->first();
+        }
+        $start = data_get($request, 'start_date');
+        $sessions = (int)data_get($request, 'total_session');
+        $branchId = (int)data_get($request, 'branch_id') ?: (int)data_get($c, 'branch_id');
+        $productId = (int)data_get($request, 'product_id') ?: (int)data_get($c, 'product_id');
+        $days = $c ? \App\Services\ContractEndDate::daysFromClass((int)$c->class_id) : [];
+        $basis = 'class';
+        if ($days) {
+            // Đã xếp lớp: tính theo ngày vào lớp + số buổi thực có của HĐ
+            if (!empty($c->enrolment_start_date)) $start = $c->enrolment_start_date;
+            if ((int)$c->summary_sessions > 0) $sessions = (int)$c->summary_sessions;
+        } else {
+            $basis = 'registered';
+            $days = \App\Services\ContractEndDate::daysFromSchedule(data_get($request, 'registered_schedule'));
+        }
+        $end = \App\Services\ContractEndDate::estimate($start, $sessions, $days, $branchId, $productId, $contractId);
+        $message = '';
+        if (!$end) {
+            if (!$start) $message = 'Chọn ngày dự kiến học';
+            elseif ($sessions <= 0) $message = 'Chưa có tổng số buổi học';
+            else $message = 'Chọn lịch học đăng ký để tính';
+        }
+        return response()->json((object)['status' => $end ? 1 : 0, 'message' => $message, 'data' => (object)['end_date' => $end, 'basis' => $end ? $basis : null]]);
     }
 
     public function show(Request $request,$contract_id)

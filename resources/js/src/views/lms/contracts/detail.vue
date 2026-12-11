@@ -387,6 +387,16 @@
                 disabled="true"
               />
             </div>
+            <div class="vx-col md:w-1/2 w-full mb-4">
+              <label>Ngày dự kiến kết thúc</label>
+              <input
+                class="vs-inputx vs-input--input normal"
+                type="text"
+                :value="contract_info.end_date ? contract_info.end_date.substring(8, 10) + '/' + contract_info.end_date.substring(5, 7) + '/' + contract_info.end_date.substring(0, 4) : 'Chưa đủ dữ liệu (cần ngày dự kiến học + lịch học)'"
+                title="Tính theo ngày bắt đầu + tổng số buổi + lịch học (lớp / lịch đăng ký), trừ ngày nghỉ lễ & bảo lưu"
+                disabled="true"
+              />
+            </div>
             <div class="vx-col w-full mb-4">
               <label>Ghi chú</label>
               <textarea class="vs-inputx vs-input--input normal" v-model="contract_info.note" disabled="true"></textarea>
