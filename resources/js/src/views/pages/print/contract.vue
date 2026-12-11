@@ -331,6 +331,9 @@ export default {
 
 <style>
 @page { size: A4 portrait; margin: 8mm 12mm 6mm; }
+@media print {
+  html, body, #app, .layout--full-page { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+}
 </style>
 <style scoped>
 .ct-print { background: #fff; color: #111; font-family: 'Times New Roman', Times, serif; font-size: 15px; line-height: 1.45; }

@@ -63,24 +63,28 @@ export default {
 </script>
 
 <style>
-@page { size: A5 landscape; margin: 8mm 10mm; }
+@page { size: A5 landscape; margin: 6mm 10mm; }
+@media print {
+  html, body, #app, .layout--full-page { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+}
 </style>
 <style scoped>
 .rc-page { background: #fff; color: #111; font-family: 'Times New Roman', Times, serif; font-size: 15px; min-height: 100vh; }
 .rc-sheet { max-width: 200mm; margin: 0 auto; padding: 6mm 0; }
 .rc-loading, .rc-error { padding: 40px; text-align: center; font-size: 15px; color: #64748b; }
 .rc-error { color: #dc2626; }
-.rc-title { text-align: center; font-size: 22px; font-weight: 700; margin: 8px 0 0; letter-spacing: .5px; }
-.rc-code { text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
-.rc-lines { width: 100%; border-collapse: collapse; margin-top: 6px; }
-.rc-lines th { width: 95px; text-align: left; font-weight: 400; vertical-align: bottom; padding: 3px 0; white-space: nowrap; }
-.rc-lines td { border-bottom: 1px dotted #555; padding: 3px 4px; vertical-align: bottom; }
-.rc-date { text-align: right; font-style: italic; margin: 12px 0 4px; }
-.rc-signs { display: flex; justify-content: space-between; text-align: center; margin-top: 4px; min-height: 28mm; }
+.rc-title { text-align: center; font-size: 21px; font-weight: 700; margin: 4px 0 0; letter-spacing: .5px; }
+.rc-code { text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.rc-lines { width: 100%; border-collapse: collapse; margin-top: 2px; }
+.rc-lines th { width: 95px; text-align: left; font-weight: 400; vertical-align: bottom; padding: 2px 0; white-space: nowrap; }
+.rc-lines td { border-bottom: 1px dotted #555; padding: 2px 4px; vertical-align: bottom; }
+.rc-date { text-align: right; font-style: italic; margin: 8px 0 2px; }
+.rc-signs { display: flex; justify-content: space-between; text-align: center; margin-top: 2px; min-height: 22mm; }
 .rc-signs > div { flex: 1; display: flex; flex-direction: column; }
 .rc-signs i { font-size: 13px; }
 @media print {
-  .rc-page { min-height: 0; }
-  .rc-sheet { padding: 0; max-width: none; }
+  .rc-page { min-height: 0; font-size: 14px; }
+  /* Khổ A5 ngang: cao 148mm − lề 12mm → khoá phiếu trong 1 trang */
+  .rc-sheet { padding: 0; max-width: none; max-height: 134mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; page-break-after: avoid; }
 }
 </style>
