@@ -544,6 +544,80 @@
               <label>Lịch học đăng ký <span class="text-gray-500 font-normal">(chọn các ca phù hợp)</span></label>
               <registered-schedule-input v-model="contract.registered_schedule" />
             </div>
+
+            <!-- KHOÁ HỌC ĐI KÈM / KHOÁ TẶNG KÈM (sinh thêm HĐ liên kết trong cùng phiếu nhập học) -->
+            <div class="vx-col w-full mb-4" v-if="contract.student_id && contract.type == 1">
+              <div class="extra-course-box">
+                <div class="extra-course-head">
+                  <div>
+                    <div class="extra-course-title">
+                      <i class="fa-solid fa-layer-group text-primary mr-1"></i>
+                      Khoá học đi kèm / Khoá tặng kèm <span class="text-gray-500 font-normal">(tuỳ chọn)</span>
+                    </div>
+                    <div class="extra-course-sub">
+                      Dùng khi phụ huynh đăng ký thêm môn thứ 2 hoặc được tặng khoá phụ 0đ (tự động đẩy sang Xếp lớp và gom chung 1 Phiếu in nhập học)
+                    </div>
+                  </div>
+                  <button type="button" class="extra-course-add" @click="addExtraCourse">
+                    <i class="fa-solid fa-plus mr-1"></i> Thêm khoá kèm
+                  </button>
+                </div>
+
+                <div v-for="(ec, idx) in extraCourses" :key="idx" class="extra-course-item">
+                  <div class="extra-course-item__top">
+                    <span class="extra-course-badge">Khoá đi kèm #{{ idx + 1 }}</span>
+                    <div class="extra-course-modes">
+                      <label class="extra-mode-opt">
+                        <input type="radio" :name="'ec_mode_' + idx" :value="true" v-model="ec.is_gift" @change="onExtraGiftChange(ec)">
+                        <span>Khoá tặng kèm (0đ – Chờ xếp lớp ngay)</span>
+                      </label>
+                      <label class="extra-mode-opt">
+                        <input type="radio" :name="'ec_mode_' + idx" :value="false" v-model="ec.is_gift" @change="onExtraGiftChange(ec)">
+                        <span>Mua thêm khoá có phí</span>
+                      </label>
+                    </div>
+                    <button type="button" class="att-doc-del" title="Xoá khoá này" @click="removeExtraCourse(idx)">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+
+                  <div class="vx-row mt-2">
+                    <div class="vx-col md:w-1/2 w-full mb-3">
+                      <label>Khoá học <span class="text-danger">(*)</span></label>
+                      <select class="vs-inputx vs-input--input normal src-select" v-model="ec.product_id" @change="onExtraProductChange(ec)">
+                        <option value="">-- Chọn khoá học --</option>
+                        <option v-for="p in html.products.list" :key="p.id" :value="p.id">{{ p.name }}</option>
+                      </select>
+                    </div>
+                    <div class="vx-col md:w-1/2 w-full mb-3">
+                      <label>Gói phí tham chiếu</label>
+                      <select class="vs-inputx vs-input--input normal src-select" v-model="ec.tuition_fee_id" :disabled="!ec.product_id" @change="onExtraFeeChange(ec)">
+                        <option value="">-- Chọn gói (hoặc nhập số buổi tay) --</option>
+                        <option v-for="f in ec.feeOptions" :key="f.id" :value="f.id">
+                          {{ f.name }} ({{ f.session }} buổi · {{ f.price | formatNumber }}đ)
+                        </option>
+                      </select>
+                    </div>
+                    <div class="vx-col md:w-1/3 w-full mb-2">
+                      <label>Số buổi học <span class="text-danger">(*)</span></label>
+                      <input type="number" min="1" class="vs-inputx vs-input--input normal" v-model.number="ec.total_sessions" placeholder="VD: 32" />
+                    </div>
+                    <div class="vx-col md:w-1/3 w-full mb-2" v-if="!ec.is_gift">
+                      <label>Học phí phải đóng (VNĐ)</label>
+                      <MoneyInput v-model="ec.must_charge" class="vs-inputx vs-input--input normal" placeholder="Nhập học phí" />
+                    </div>
+                    <div class="vx-col md:w-1/3 w-full mb-2" v-else>
+                      <label>Học phí</label>
+                      <input type="text" class="vs-inputx vs-input--input normal" value="0 đ (Tặng kèm)" disabled="true" />
+                    </div>
+                    <div class="vx-col md:w-1/3 w-full mb-2">
+                      <label>Ghi chú khoá kèm</label>
+                      <input type="text" class="vs-inputx vs-input--input normal" v-model.trim="ec.note" placeholder="VD: Tặng 4 tháng TTH" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="vx-col w-full mb-4">
               <label>Ghi chú</label>
               <textarea class="vs-inputx vs-input--input normal" v-model="contract.note"></textarea>
@@ -789,6 +863,7 @@
           body: '',
           color:'',
         },
+        extraCourses: [],
         disabled_trial : 0,
         temp_min_date:'',
         temp_last_start_date:'',
@@ -1341,6 +1416,48 @@
       toggleFirstReceipt() {
         // Không tự điền số tiền thu lần 1 – sale tự nhập để tránh nhầm
       },
+      addExtraCourse() {
+        this.extraCourses.push({
+          is_gift: true,
+          product_id: '',
+          tuition_fee_id: '',
+          feeOptions: [],
+          total_sessions: '',
+          must_charge: 0,
+          note: '',
+        });
+      },
+      removeExtraCourse(idx) {
+        this.extraCourses.splice(idx, 1);
+      },
+      onExtraGiftChange(ec) {
+        if (ec.is_gift) {
+          ec.must_charge = 0;
+        } else if (ec.tuition_fee_id) {
+          const f = (ec.feeOptions || []).find(x => String(x.id) === String(ec.tuition_fee_id));
+          if (f) ec.must_charge = Number(f.receivable || f.price || 0);
+        }
+      },
+      onExtraProductChange(ec) {
+        ec.tuition_fee_id = '';
+        ec.feeOptions = [];
+        if (!ec.product_id || !this.contract.branch_id) return;
+        axios.p('/api/lms/contracts/load-tuition-fee', {
+          branch_id: this.contract.branch_id,
+          product_id: ec.product_id,
+          type: 1,
+        }).then(res => {
+          ec.feeOptions = Array.isArray(res.data) ? res.data : [];
+        }).catch(() => {
+          ec.feeOptions = [];
+        });
+      },
+      onExtraFeeChange(ec) {
+        const f = (ec.feeOptions || []).find(x => String(x.id) === String(ec.tuition_fee_id));
+        if (!f) return;
+        ec.total_sessions = Number(f.session || 0);
+        ec.must_charge = ec.is_gift ? 0 : Number(f.receivable || f.price || 0);
+      },
       save() {
         let mess = "";
         let resp = true;
@@ -1394,11 +1511,32 @@
           this.alert.active = true;
           return false;
         }
+        for (let i = 0; i < this.extraCourses.length; i++) {
+          const ec = this.extraCourses[i];
+          if (!ec.product_id || !Number(ec.total_sessions) || Number(ec.total_sessions) <= 0) {
+            this.$vs.notify({
+              title: 'Thiếu thông tin khoá đi kèm',
+              text: `Vui lòng chọn khoá học và nhập số buổi (> 0) cho Khoá đi kèm #${i + 1}`,
+              color: 'warning',
+            });
+            return false;
+          }
+        }
         if (!this.has_first_receipt) {
           this.contract.initial_payment_amount = 0;
         }
+        const payload = Object.assign({}, this.contract, {
+          extra_courses: this.extraCourses.map(ec => ({
+            is_gift: !!ec.is_gift,
+            product_id: Number(ec.product_id),
+            tuition_fee_id: ec.tuition_fee_id ? Number(ec.tuition_fee_id) : 0,
+            total_sessions: Number(ec.total_sessions),
+            must_charge: ec.is_gift ? 0 : Number(ec.must_charge || 0),
+            note: ec.note || '',
+          })),
+        });
         this.$vs.loading()
-        axios.p("/api/lms/contracts/add",this.contract)
+        axios.p("/api/lms/contracts/add", payload)
         .then(async (response) => {
           const contractId = response.data && response.data.contract_id
           let failed = []
@@ -1438,6 +1576,17 @@
 .att-doc-add:hover { background: rgba(115, 103, 240, 0.08); }
 .att-doc-add input { display: none; }
 .att-doc-hint { font-size: 13px; color: #64748b; }
+.extra-course-box { border: 1.5px dashed #a5b4fc; background: #f8fafc; border-radius: 10px; padding: 14px; }
+.extra-course-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.extra-course-title { font-size: 15px; font-weight: 700; color: #1e293b; }
+.extra-course-sub { font-size: 13px; color: #64748b; margin-top: 2px; }
+.extra-course-add { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 1.5px solid #7367f0; border-radius: 8px; background: #7367f0; color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.extra-course-add:hover { background: #5e50ee; }
+.extra-course-item { margin-top: 12px; padding: 12px; background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 8px; }
+.extra-course-item__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
+.extra-course-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: #ede9fe; color: #5b21b6; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.extra-course-modes { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; flex: 1; }
+.extra-mode-opt { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: #334155; cursor: pointer; margin: 0; }
 .end-estimate { min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 10px; font-size: 14px; color: #3730a3; background: #f1f5f9; border: 1px dashed #cbd5e1; border-radius: 5px; cursor: not-allowed; }
 .end-estimate__basis { font-size: 13px; color: #64748b; }
 .end-estimate__empty { font-size: 13px; color: #94a3b8; font-style: italic; }

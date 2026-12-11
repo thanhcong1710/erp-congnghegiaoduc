@@ -13,6 +13,15 @@ use Illuminate\Support\Facades\Schema;
 
 class ContractsController extends Controller
 {
+    private static function hasParentContractCol()
+    {
+        static $has = null;
+        if ($has === null) {
+            $has = \Illuminate\Support\Facades\Schema::hasColumn('contracts', 'parent_contract_id');
+        }
+        return $has;
+    }
+
     public function loadTuitionFee(Request $request)
     {
         $product_id = $request->product_id;
@@ -307,11 +316,102 @@ class ContractsController extends Controller
             );
         }
 
+        // Tạo thêm các khoá học đi kèm / khoá tặng kèm 0đ trong cùng phiếu nhập học
+        $extraCourses = data_get($request, 'extra_courses', []);
+        $childContracts = [];
+        if (is_array($extraCourses) && !empty($extraCourses)) {
+            $hasParentCol = self::hasParentContractCol();
+            $mainStartDate = data_get($request, 'start_date');
+            $mainRegSchedule = self::hasRegisteredSchedule() ? data_get($request, 'registered_schedule') : null;
+            foreach ($extraCourses as $ec) {
+                $childProductId = (int)data_get($ec, 'product_id', 0);
+                if ($childProductId <= 0) {
+                    continue;
+                }
+                $isGift = (bool)data_get($ec, 'is_gift', true);
+                $childFeeId = (int)data_get($ec, 'tuition_fee_id', 0);
+                $feeObj = $childFeeId > 0 ? DB::table('tuition_fee')->where('id', $childFeeId)->first() : null;
+                $childSessions = (int)data_get($ec, 'total_sessions', 0);
+                if ($childSessions <= 0 && $feeObj) {
+                    $childSessions = (int)$feeObj->session;
+                }
+                if ($childSessions <= 0) {
+                    continue;
+                }
+                $feePrice = $feeObj ? (int)$feeObj->price : 0;
+                $feeReceivable = $feeObj ? (int)$feeObj->receivable : $feePrice;
+                $childMustCharge = $isGift ? 0 : max(0, (int)preg_replace('/[^0-9]/', '', (string)data_get($ec, 'must_charge', $feeReceivable)));
+                $childIsZero = $isGift || $childMustCharge === 0;
+                $childStartDate = trim((string)data_get($ec, 'start_date', '')) ?: $mainStartDate;
+                $childNoteRaw = trim((string)data_get($ec, 'note', ''));
+                $prefixNote = $childIsZero ? "Khoá tặng kèm HĐ {$contract_code}" : "Đăng ký kèm HĐ {$contract_code}";
+                $childNote = $childNoteRaw !== '' ? ($prefixNote . ' - ' . $childNoteRaw) : $prefixNote;
+
+                $childRow = [
+                    'type' => 1,
+                    'student_id' => (int)data_get($request, 'student_id'),
+                    'branch_id' => data_get($student_info, 'branch_id'),
+                    'ceo_branch_id' => data_get($student_info, 'ceo_branch_id'),
+                    'ec_id' => $sale['ec_id'],
+                    'ec_leader_id' => $sale['ec_leader_id'],
+                    'cm_id' => data_get($student_info, 'cm_id'),
+                    'cm_leader_id' => data_get($student_info, 'cm_leader_id'),
+                    'product_id' => $childProductId,
+                    'tuition_fee_id' => $childFeeId > 0 ? $childFeeId : null,
+                    'init_tuition_fee_id' => $childFeeId > 0 ? $childFeeId : null,
+                    'init_tuition_fee_amount' => $feePrice,
+                    'init_tuition_fee_receivable' => $feeReceivable,
+                    'init_tuition_fee_session' => $childSessions,
+                    'init_total_charged' => 0,
+                    'must_charge' => $childMustCharge,
+                    'total_charged' => 0,
+                    'debt_amount' => $childMustCharge,
+                    'total_discount' => $childIsZero ? $feeReceivable : max(0, $feeReceivable - $childMustCharge),
+                    'total_sessions' => $childSessions,
+                    'real_sessions' => $childIsZero ? 0 : $childSessions,
+                    'bonus_sessions' => $childIsZero ? $childSessions : 0,
+                    'summary_sessions' => $childIsZero ? $childSessions : 0,
+                    'left_sessions' => $childIsZero ? $childSessions : 0,
+                    'reservable_sessions' => 0,
+                    'start_date' => $childStartDate,
+                    'note' => $childNote,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'creator_id' => Auth::user()->id,
+                    'status' => $childIsZero ? 3 : 1,
+                    'count_recharge' => $count_recharge,
+                    'tuition_receivable' => $childMustCharge,
+                    'book_receivable' => 0,
+                ];
+                if ($hasParentCol) {
+                    $childRow['parent_contract_id'] = $contract_id;
+                }
+                if (self::hasRegisteredSchedule()) {
+                    $childRow['registered_schedule'] = trim((string)data_get($ec, 'registered_schedule', '')) ?: $mainRegSchedule;
+                }
+
+                $childId = u::insertSimpleRow($childRow, 'contracts');
+                $childCode = config('app.prefix_contract_code') . str_pad((string)$childId, 6, '0', STR_PAD_LEFT);
+                u::updateSimpleRow(['code' => $childCode], ['id' => $childId], 'contracts');
+                u::addLogContracts($childId);
+                LogStudents::logAdd(
+                    data_get($student_info, 'student_id'),
+                    ($childIsZero ? 'Thêm khoá tặng kèm 0đ ' : 'Thêm khoá đăng ký kèm ') . $childCode . ' (theo HĐ ' . $contract_code . ')',
+                    Auth::user()->id
+                );
+                $childContracts[] = ['id' => $childId, 'code' => $childCode, 'is_gift' => $childIsZero];
+            }
+        }
+
+        $extraMsg = !empty($childContracts)
+            ? '. Đã tạo thêm ' . count($childContracts) . ' khoá đi kèm (' . implode(', ', array_column($childContracts, 'code')) . ').'
+            : '';
+
         $result = array(
             'status' => 1,
-            'message' => 'Thêm mới '.$text_mess.' thành công' . ($receipt_code ? ". Đã tạo phiếu thu {$receipt_code} chờ Kế toán duyệt." : ""),
+            'message' => 'Thêm mới '.$text_mess.' thành công' . ($receipt_code ? ". Đã tạo phiếu thu {$receipt_code} chờ Kế toán duyệt." : "") . $extraMsg,
             'contract_id' => $contract_id,
-            'receipt_code' => $receipt_code
+            'receipt_code' => $receipt_code,
+            'child_contracts' => $childContracts,
         );
         return response()->json($result);
     }
@@ -393,6 +493,9 @@ class ContractsController extends Controller
                 c.start_date, c.end_date, c.enrolment_start_date, c.class_id, (SELECT cls_name FROM classes WHERE id = c.class_id) AS class_name,
                 c.total_sessions,c.bonus_sessions, c.real_sessions, c.init_tuition_fee_amount, c.must_charge, c.debt_amount, c.total_charged, c.status, c.type, c.summary_sessions,
                 " . (self::hasRegisteredSchedule() ? "c.registered_schedule" : "NULL") . " AS registered_schedule,
+                " . (self::hasParentContractCol()
+                    ? "c.parent_contract_id, (SELECT code FROM contracts WHERE id = c.parent_contract_id) AS parent_contract_code, (SELECT COUNT(id) FROM contracts WHERE parent_contract_id = c.id AND status > 0) AS child_contracts_count,"
+                    : "NULL AS parent_contract_id, NULL AS parent_contract_code, 0 AS child_contracts_count,") . "
                 (SELECT COUNT(tp.id) FROM tmp_payments AS tp WHERE tp.contract_id = c.id AND tp.status = 0) AS pending_receipts_count
             FROM contracts AS c 
                 LEFT JOIN students AS s ON s.id=c.student_id
@@ -947,8 +1050,57 @@ class ContractsController extends Controller
             FROM contract_materials AS cm JOIN materials AS m ON m.id = cm.material_id WHERE cm.contract_id = ?", [$contract_id]);
         $dmy = function ($d) { return ($d && substr((string)$d, 0, 4) !== '0000') ? date('d/m/Y', strtotime($d)) : ''; };
         $groupCode = '';
-        foreach (\App\Services\ProductGroup::groups() as $g) {
-            if (in_array((int)$c->product_id, \App\Services\ProductGroup::productIds(data_get($g, 'code')), true)) { $groupCode = data_get($g, 'code'); break; }
+        $resolveGroupCode = function ($pid) {
+            foreach (\App\Services\ProductGroup::groups() as $g) {
+                if (in_array((int)$pid, \App\Services\ProductGroup::productIds(data_get($g, 'code')), true)) {
+                    return data_get($g, 'code');
+                }
+            }
+            return '';
+        };
+        $groupCode = $resolveGroupCode($c->product_id);
+
+        // Gom tất cả các khoá học trong cùng 1 phiếu đăng ký (HĐ chính + các HĐ con parent_contract_id)
+        $courses = [];
+        $groupRows = [];
+        if (self::hasParentContractCol()) {
+            $rootId = !empty($c->parent_contract_id) ? (int)$c->parent_contract_id : (int)$c->id;
+            $groupRows = DB::select("SELECT ct.id, ct.code, ct.product_id, ct.total_sessions, ct.summary_sessions,
+                    ct.must_charge, ct.init_tuition_fee_amount, ct.total_charged, ct.debt_amount,
+                    ct.start_date, ct.end_date, ct.parent_contract_id,
+                    (SELECT name FROM products WHERE id = ct.product_id) AS product_name,
+                    (SELECT code FROM products WHERE id = ct.product_id) AS product_code,
+                    (SELECT number_of_months FROM tuition_fee WHERE id = COALESCE(ct.tuition_fee_id, ct.init_tuition_fee_id)) AS number_of_months,
+                    (SELECT price FROM tuition_fee WHERE id = COALESCE(ct.tuition_fee_id, ct.init_tuition_fee_id)) AS tuition_fee_price
+                FROM contracts AS ct
+                WHERE (ct.id = ? OR ct.parent_contract_id = ?) AND ct.status > 0
+                ORDER BY (ct.id = ?) DESC, ct.id ASC", [$rootId, $rootId, $rootId]);
+        }
+        if (empty($groupRows)) {
+            $groupRows = [$c];
+        }
+        $groupTotals = ['init_tuition_fee_amount' => 0, 'must_charge' => 0, 'total_charged' => 0, 'debt_amount' => 0];
+        foreach ($groupRows as $gr) {
+            $isGift = (int)($gr->must_charge ?? 0) === 0;
+            $initAmt = (int)($gr->init_tuition_fee_amount ?: ($gr->tuition_fee_price ?? 0));
+            $groupTotals['init_tuition_fee_amount'] += $initAmt;
+            $groupTotals['must_charge'] += (int)($gr->must_charge ?? 0);
+            $groupTotals['total_charged'] += (int)($gr->total_charged ?? 0);
+            $groupTotals['debt_amount'] += (int)($gr->debt_amount ?? 0);
+            $courses[] = [
+                'id' => (int)$gr->id,
+                'code' => $gr->code ?? '',
+                'product_id' => (int)$gr->product_id,
+                'product_name' => $gr->product_name ?? '',
+                'product_code' => $gr->product_code ?? '',
+                'product_group' => $resolveGroupCode($gr->product_id),
+                'number_of_months' => $gr->number_of_months ?? '',
+                'total_sessions' => (int)($gr->total_sessions ?? 0),
+                'start_date' => $dmy($gr->start_date),
+                'end_date' => $dmy($gr->end_date),
+                'must_charge' => (int)($gr->must_charge ?? 0),
+                'is_gift' => $isGift,
+            ];
         }
         $dob = $c->date_of_birth ? (!empty($c->birthday_year_only) ? date('Y', strtotime($c->date_of_birth)) : $dmy($c->date_of_birth)) : '';
         $data = [
@@ -999,6 +1151,8 @@ class ContractsController extends Controller
             'start_date' => $dmy($c->start_date),
             'end_date' => $dmy($c->end_date),
             'created_at' => $c->created_at ? date('Y-m-d', strtotime($c->created_at)) : date('Y-m-d'),
+            'courses' => $courses,
+            'group_totals' => $groupTotals,
             'print_info' => \App\Services\PrintInfo::branch($c->branch_id),
         ];
         return response()->json($data);

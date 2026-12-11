@@ -134,7 +134,7 @@ class EnrolmentsController extends Controller
         $product_id = (int)data_get($class_info, 'product_id');
         $branch_id = (int)data_get($class_info, 'branch_id');
         // $cond = " c.status IN (3, 4, 5) AND c.type = ".(int)$class_info->type;
-        $cond = " c.status IN ( 3, 4, 5) AND c.branch_id= $branch_id ";
+        $cond = " c.status IN ( 3, 4, 5) AND c.branch_id= $branch_id AND c.product_id = $product_id ";
         $saleStaffIds = Auth::user()->getSaleAllowedStaffIds();
         if (!empty($saleStaffIds)) {
             $cond .= " AND (c.ec_id IN ($saleStaffIds) OR c.ec_leader_id IN ($saleStaffIds) OR c.creator_id IN ($saleStaffIds)

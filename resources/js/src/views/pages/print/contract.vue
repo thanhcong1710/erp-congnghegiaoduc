@@ -60,23 +60,29 @@
           <table class="ct-course">
             <tr>
               <td rowspan="2" class="ct-course__lbl">Khoá học đăng ký:</td>
-              <td>{{ box(pc === 'TA') }} Tiếng Anh</td>
-              <td>{{ box(pc === 'TTH') }} Tiền tiểu học</td>
+              <td>{{ box(hasCourse('TA')) }} Tiếng Anh</td>
+              <td>{{ box(hasCourse('TTH')) }} Tiền tiểu học</td>
               <td>
                 <div class="ct-center">Phát triển năng lực tư duy toàn diện</div>
                 <div class="ct-tdd">
-                  <span>{{ box(pc === 'UCREA') }} Ucrea</span>
-                  <span>{{ box(pc === 'IG') }} Bright IG</span>
-                  <span>{{ box(pc === 'BH') }} Black Hole</span>
+                  <span>{{ box(hasCourse('UCREA')) }} Ucrea</span>
+                  <span>{{ box(hasCourse('IG')) }} Bright IG</span>
+                  <span>{{ box(hasCourse('BH')) }} Black Hole</span>
                 </div>
               </td>
             </tr>
-            <tr><td colspan="3">{{ c.product_name }}<template v-if="c.number_of_months"> – gói {{ c.number_of_months }} tháng</template><template v-if="c.code"> (HĐ {{ c.code }})</template></td></tr>
+            <tr>
+              <td colspan="3">
+                <div v-for="(cr, ci) in coursesList" :key="cr.id || ci">
+                  <b>{{ cr.product_name }}</b><template v-if="cr.number_of_months"> – gói {{ cr.number_of_months }} tháng</template><template v-if="cr.total_sessions"> ({{ cr.total_sessions }} buổi)</template><template v-if="cr.is_gift"> <i>[Tặng kèm 0đ]</i></template><template v-if="cr.code"> – HĐ {{ cr.code }}</template>
+                </div>
+              </td>
+            </tr>
           </table>
           <div class="ct-box">
             <div class="ct-row"><span class="ct-f ct-grow">Địa điểm học: <span class="ct-v">{{ info.address }}</span></span></div>
             <div class="ct-row">
-              <span class="ct-f ct-grow">Thời lượng khoá học: <span class="ct-v">{{ c.number_of_months }}</span> tháng (Tổng số buổi học: <b>{{ c.total_sessions || '....' }}</b>)</span>
+              <span class="ct-f ct-grow">Thời lượng khoá học: <span class="ct-v">{{ durationText }}</span> (Tổng số buổi học: <b>{{ totalSessionsText }}</b>)</span>
             </div>
             <div class="ct-row">
               <span class="ct-f ct-grow">Ngày dự kiến học: <span class="ct-v">{{ c.start_date }}</span></span>
@@ -104,16 +110,16 @@
             <span class="ct-f ct-grow">Lớp: <span class="ct-v">{{ c.class_name }}</span></span>
           </div>
           <div class="ct-row">
-            <span class="ct-f ct-grow">Giá trị khoá học: <span class="ct-v">{{ money(c.init_tuition_fee_amount || c.tuition_fee_price) }}</span></span>
-            <span class="ct-f ct-grow">Học phí sau ưu đãi: <span class="ct-v">{{ money(c.must_charge) }}</span></span>
+            <span class="ct-f ct-grow">Giá trị khoá học: <span class="ct-v">{{ money(totals.init_tuition_fee_amount) }}</span></span>
+            <span class="ct-f ct-grow">Học phí sau ưu đãi: <span class="ct-v">{{ money(totals.must_charge) }}</span></span>
           </div>
           <div class="ct-row" v-if="(c.discounts || []).length"><span class="ct-f ct-grow">Ưu đãi áp dụng: <span class="ct-v">{{ c.discounts.join('; ') }}</span></span></div>
           <div class="ct-row" v-if="(c.materials || []).length">
             <span class="ct-f ct-grow">Sách/học liệu kèm theo: <span class="ct-v">{{ c.materials.map(m => m.material_name + ' (' + money(m.final_price) + ')').join('; ') }}</span></span>
           </div>
           <div class="ct-row">
-            <span class="ct-f">Số tiền đã đóng: <span class="ct-v ct-w2">{{ money(c.total_charged) }}</span></span>
-            <span class="ct-f">Số tiền còn lại: <span class="ct-v ct-w2">{{ money(c.debt_amount) }}</span></span>
+            <span class="ct-f">Số tiền đã đóng: <span class="ct-v ct-w2">{{ money(totals.total_charged) }}</span></span>
+            <span class="ct-f">Số tiền còn lại: <span class="ct-v ct-w2">{{ money(totals.debt_amount) }}</span></span>
             <span class="ct-f ct-grow">Thời gian hoàn phí: <span class="ct-v"></span></span>
           </div>
           <div class="ct-row"><span class="ct-f ct-grow">Thông tin hoá đơn: <span class="ct-v"></span></span></div>
@@ -277,6 +283,35 @@ export default {
   computed: {
     info() { return this.c.print_info || {} },
     pc() { return String(this.c.product_code || '').toUpperCase() },
+    coursesList() {
+      if (Array.isArray(this.c.courses) && this.c.courses.length) return this.c.courses
+      return [{
+        id: this.c.id || 0,
+        code: this.c.code || '',
+        product_code: this.c.product_code || '',
+        product_name: this.c.product_name || '',
+        number_of_months: this.c.number_of_months || '',
+        total_sessions: this.c.total_sessions || 0,
+        is_gift: Number(this.c.must_charge || 0) === 0,
+      }]
+    },
+    totals() {
+      if (this.coursesList.length > 1 && this.c.group_totals) return this.c.group_totals
+      return {
+        init_tuition_fee_amount: this.c.init_tuition_fee_amount || this.c.tuition_fee_price || 0,
+        must_charge: this.c.must_charge || 0,
+        total_charged: this.c.total_charged || 0,
+        debt_amount: this.c.debt_amount || 0,
+      }
+    },
+    durationText() {
+      if (this.coursesList.length <= 1) return (this.c.number_of_months || '....') + ' tháng'
+      return this.coursesList.map(cr => `${cr.product_name}: ${cr.number_of_months || '?'} tháng`).join('; ')
+    },
+    totalSessionsText() {
+      if (this.coursesList.length <= 1) return this.c.total_sessions || '....'
+      return this.coursesList.reduce((s, cr) => s + Number(cr.total_sessions || 0), 0)
+    },
     dd() { return (this.c.created_at || '').substring(8, 10) },
     mm() { return (this.c.created_at || '').substring(5, 7) },
     yyyy() { return (this.c.created_at || '').substring(0, 4) },
@@ -310,6 +345,10 @@ export default {
       .catch(() => { this.error = 'Không tải được phiếu đăng ký nhập học' })
   },
   methods: {
+    hasCourse(code) {
+      const target = String(code || '').toUpperCase()
+      return this.coursesList.some(cr => String(cr.product_code || '').toUpperCase() === target)
+    },
     box(on) { return on ? '☑' : '☐' },
     money(v) {
       const n = Number(v || 0)

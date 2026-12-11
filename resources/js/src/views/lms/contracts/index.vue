@@ -343,11 +343,20 @@
 
                 <!-- Hợp đồng & Khóa học -->
                 <td>
-                  <div class="flex items-center gap-1.5 mb-1">
+                  <div class="flex items-center gap-1.5 flex-wrap mb-1">
                     <span class="contract-code-badge" @click="copyCode(item.code)" title="Bấm để sao chép mã hợp đồng">
                       <i class="fa-solid fa-file-contract mr-1"></i>
                       <strong>{{ item.code }}</strong>
                       <i class="fa-regular fa-copy ml-1 opacity-70"></i>
+                    </span>
+                    <span v-if="Number(item.child_contracts_count) > 0" class="badge-linked-main">
+                      +{{ item.child_contracts_count }} khoá kèm
+                    </span>
+                    <span v-if="item.parent_contract_code" class="badge-linked-child">
+                      Kèm {{ item.parent_contract_code }}
+                    </span>
+                    <span v-if="Number(item.must_charge) === 0 && Number(item.type) === 1" class="badge-linked-gift">
+                      Tặng 0đ
                     </span>
                   </div>
                   <div class="text-gray-800 font-semibold  mb-0.5" v-if="item.product_name">
@@ -1443,4 +1452,18 @@ export default {
 .quick-fill-btn:hover {
   background: #ede9fe;
 }
+.badge-linked-main,
+.badge-linked-child,
+.badge-linked-gift {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.badge-linked-main { background: #ede9fe; color: #5b21b6; }
+.badge-linked-child { background: #e0f2fe; color: #0369a1; }
+.badge-linked-gift { background: #dcfce7; color: #15803d; }
 </style>
