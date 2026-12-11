@@ -6,6 +6,7 @@ use App\Enums\SystemCode;
 use App\Http\Controllers\Controller;
 use App\Jobs\HomeworkAiGradeJob;
 use App\Services\Homework\Ai\AiAccuracyService;
+use App\Services\Homework\Ai\HomeworkPricingService;
 use App\Services\Homework\Ai\AiUsageService;
 use App\Services\Homework\Ai\SpeakingAiGrader;
 use App\Services\Homework\Ai\WritingAiGrader;
@@ -51,7 +52,7 @@ class AiGradingController extends Controller
             return $this->ok('Đã có gợi ý AI cho các câu này', ['mode' => 'cached', 'ai' => $this->aiState($sub->id)]);
         }
         $hash = $writing->contentHash($sub, $action);
-        if ($usage->isBillable((int) $sub->id, $action, $hash) && !$usage->withinQuota('text')) {
+        if ($action === 'grade' && $usage->isBillable((int) $sub->id, $action, $hash) && !$usage->withinQuota('text')) {
             return $this->fail('Đã hết hạn mức lượt AI (TEXT) của tháng này');
         }
         $userId = (int) Auth::user()->id;
@@ -143,9 +144,9 @@ class AiGradingController extends Controller
     }
 
     /**
-     * GET guide/pricing – bảng giá + lượt AI đã dùng tháng này/tháng trước + gói rẻ nhất (admin/CEO)
+     * GET guide/pricing – bảng giá trọn gói, thông số lưu trữ, sĩ số thật, lượt AI đã dùng + gói phù hợp (admin/CEO)
      */
-    public function pricing()
+    public function pricing(HomeworkPricingService $pricing)
     {
         if (!Auth::user()->hasRole([SystemCode::ROLE_ADMIN, SystemCode::ROLE_CEO_BRANCH])) {
             return $this->fail('Chỉ quản trị viên xem được bảng giá');
@@ -153,44 +154,21 @@ class AiGradingController extends Controller
         $c = config('homework.ai');
         $months = [];
         foreach ([date('Y-m'), date('Y-m', strtotime('first day of last month'))] as $m) {
-            $usage = $this->billableUnits($m);
-            $months[] = ['month' => $m] + $usage + ['best' => $this->cheapestPackage($usage['text'], $usage['video'])];
+            $u = $pricing->usage($m);
+            $months[] = ['month' => $m, 'active' => $pricing->bill($pricing->activePackage(), $u['text'], $u['video']),
+                'best' => $pricing->cheapest($u['text'], $u['video'])];
         }
+        $students = $pricing->students();
         return $this->ok('', [
             'pricing' => $c['pricing'],
+            'active_code' => $pricing->activePackage()['code'],
             'over' => ['text' => $c['price_text_vnd'], 'video' => $c['price_video_vnd']],
             'video_minutes_per_unit' => $c['video_minutes_per_unit'],
+            'upload' => ['max_mb' => config('homework.max_upload_mb'), 'per_day' => config('homework.max_uploads_per_day')],
+            'students' => $students,
+            'storage_now' => $pricing->storageEstimate($students['speaking']),
             'usage' => $months,
         ]);
-    }
-
-    private function billableUnits(string $month): array
-    {
-        $rows = DB::select('SELECT billing_type, SUM(unit_count) AS units FROM hw_ai_usages
-            WHERE billable = 1 AND created_at >= ? AND created_at < ? GROUP BY billing_type',
-            [$month . '-01 00:00:00', date('Y-m-01 00:00:00', strtotime($month . '-01 +1 month'))]);
-        $out = ['text' => 0, 'video' => 0];
-        foreach ($rows as $r) {
-            $out[$r->billing_type] = (int) $r->units;
-        }
-        return $out;
-    }
-
-    /**
-     * Gói có tổng phí AI thấp nhất (giá gói + lượt vượt) cho số lượt đã dùng
-     */
-    private function cheapestPackage(int $text, int $video): array
-    {
-        $c = config('homework.ai');
-        $best = null;
-        foreach ($c['pricing']['packages'] as $p) {
-            $cost = $p['price_vnd'] + max(0, $text - $p['text']) * $c['price_text_vnd'] + max(0, $video - $p['video']) * $c['price_video_vnd'];
-            if (!$best || $cost < $best['ai_vnd']) {
-                $best = ['code' => $p['code'], 'name' => $p['name'], 'ai_vnd' => $cost];
-            }
-        }
-        $best['total_vnd'] = $best['ai_vnd'] + $c['pricing']['storage_vnd'];
-        return $best;
     }
 
     /**
@@ -243,9 +221,13 @@ class AiGradingController extends Controller
             'by_day' => DB::select("SELECT DATE(u.created_at) AS day, $select FROM hw_ai_usages u WHERE $cond
                 GROUP BY DATE(u.created_at), u.billing_type ORDER BY day", $bind),
         ];
-        // Không trả chi phí Gemini thực tế ra ngoài; giáo viên không xem đơn giá / số tiền
-        if (!$isAdmin) {
-            unset($data['prices']);
+        // Thành tiền tháng theo gói đang dùng (giá trọn gói + lượt vượt) – chỉ admin/CEO
+        if ($isAdmin) {
+            $pricing = app(HomeworkPricingService::class);
+            $u = $pricing->usage($month);
+            $data['bill'] = $pricing->bill($pricing->activePackage(), $u['text'], $u['video']);
+        } else {
+            unset($data['prices']); // giáo viên không xem đơn giá / số tiền
         }
         return $this->ok('', $data);
     }

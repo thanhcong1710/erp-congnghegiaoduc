@@ -132,43 +132,73 @@
 
     <!-- BẢNG GIÁ (admin/CEO) -->
     <section v-if="tab === 'pricing' && price" class="panel">
-      <h3>Bảng giá & gói AI</h3>
-      <p class="lead">Phí hằng tháng = <b>phí lưu trữ {{ money(price.pricing.storage_vnd) }}</b> + <b>phí gói AI</b>. {{ price.pricing.vat_note }}</p>
+      <h3>Bảng giá trọn gói</h3>
+      <p class="lead">Giá mỗi gói <b>đã gồm phí lưu trữ video</b> – trung tâm chỉ trả đúng một con số mỗi tháng (cộng lượt vượt nếu có). {{ price.pricing.vat_note }}</p>
 
-      <div class="usage">
-        <div v-for="u in price.usage" :key="u.month" class="usage-card">
-          <div class="u-month">Tháng {{ u.month.split('-').reverse().join('/') }}</div>
-          <div class="u-nums"><b>{{ u.text }}</b> lượt TEXT · <b>{{ u.video }}</b> lượt VIDEO</div>
-          <div class="u-best">Gói phù hợp: <b>{{ u.best.name }}</b> → {{ money(u.best.total_vnd) }}/tháng</div>
-        </div>
+      <!-- Nhu cầu thực tế -->
+      <div class="need">
+        <div class="need-item">🎤 <b>{{ num(price.students.speaking) }}</b> học viên Speaking × 1 video/tuần ≈ <b>{{ num(monthly(price.students.speaking)) }}</b> lượt VIDEO/tháng</div>
+        <div class="need-item">✍️ <b>{{ num(price.students.writing) }}</b> học viên Writing × 1 bài test/tuần ≈ <b>{{ num(monthly(price.students.writing)) }}</b> lượt TEXT/tháng</div>
+        <div class="need-note">Số liệu nếu dùng AI cho mọi bài · sĩ số lấy tự động từ các lớp đang học</div>
       </div>
 
+      <!-- Các gói -->
       <div class="packages">
-        <div v-for="p in price.pricing.packages" :key="p.code" :class="['pkg', { rec: p.recommended }]">
-          <div v-if="p.recommended" class="pkg-badge">Đề xuất</div>
+        <div v-for="p in price.pricing.packages" :key="p.code" :class="['pkg', { rec: p.recommended, active: p.code === price.active_code }]">
+          <div v-if="p.code === price.active_code" class="pkg-badge active">Đang dùng</div>
+          <div v-else-if="p.recommended" class="pkg-badge">Đề xuất</div>
           <div class="pkg-name">{{ p.name }}</div>
-          <div class="pkg-price">{{ money(p.price_vnd) }}<small>/tháng</small></div>
-          <div class="pkg-total">Tổng gồm lưu trữ: <b>{{ money(p.price_vnd + price.pricing.storage_vnd) }}</b></div>
+          <div class="pkg-price">{{ money(p.total_vnd) }}<small>/tháng</small></div>
+          <div class="pkg-total">Đã gồm lưu trữ · ≈ {{ money(perStudent(p)) }}/học viên/tháng</div>
+          <div v-if="p.free" class="pkg-free">🎁 Tặng {{ num(p.text) }} lượt TEXT + {{ num(p.video) }} lượt VIDEO mỗi tháng</div>
           <ul>
-            <li>📝 <b>{{ num(p.text) }}</b> lượt TEXT (Writing)</li>
-            <li>🎬 <b>{{ num(p.video) }}</b> lượt VIDEO (Speaking)</li>
-            <li>💸 Tiết kiệm <b>{{ saving(p) }}%</b> so với tính lẻ</li>
+            <li>💾 Lưu trữ video bài nộp {{ storageTb }} TB</li>
+            <li>📝 <b>{{ num(p.text) }}</b> lượt TEXT (Writing){{ p.free ? ' miễn phí' : '' }}</li>
+            <li>🎬 <b>{{ num(p.video) }}</b> lượt VIDEO (Speaking){{ p.free ? ' miễn phí' : '' }}</li>
+            <li v-if="!p.free">💸 Phần AI rẻ hơn <b>{{ saving(p) }}%</b> so với tính lẻ</li>
           </ul>
           <div class="pkg-fit">{{ p.fit }}</div>
         </div>
       </div>
+      <p class="muted">Vượt lượt của gói: {{ money(price.over.text) }}/lượt TEXT · {{ money(price.over.video) }}/lượt VIDEO.</p>
 
-      <div class="grid2 mt-6">
-        <div class="note-card">
-          <b>💾 Phí lưu trữ {{ money(price.pricing.storage_vnd) }}/tháng</b>
-          <p>{{ price.pricing.storage_note }}. Không phụ thuộc số học viên, số lớp hay số giáo viên.</p>
-        </div>
-        <div class="note-card">
-          <b>🔢 Cách tính lượt</b>
-          <p>1 lượt TEXT = 1 bài Writing được AI chấm (cả bài hay từng câu). 1 lượt VIDEO = 1 bài Speaking tối đa {{ price.video_minutes_per_unit }} phút.
-            Chấm lại / nâng band bài chưa đổi nội dung và lần AI lỗi không tính lượt. Vượt gói: {{ money(price.over.text) }}/lượt TEXT, {{ money(price.over.video) }}/lượt VIDEO.</p>
+      <!-- Mức dùng thực tế -->
+      <h4 class="sub-title">Mức dùng thực tế</h4>
+      <div class="usage">
+        <div v-for="u in price.usage" :key="u.month" class="usage-card">
+          <div class="u-month">Tháng {{ u.month.split('-').reverse().join('/') }} · gói {{ u.active.name }}</div>
+          <div v-for="k in ['text', 'video']" :key="k" class="u-bar">
+            <span class="u-lbl">{{ k === 'text' ? 'TEXT' : 'VIDEO' }}</span>
+            <div class="bar"><div :class="['fill', { warn: ratio(u.active, k) >= 0.8 }]" :style="{ width: Math.min(100, ratio(u.active, k) * 100) + '%' }"></div></div>
+            <span class="u-val">{{ num(u.active.used[k]) }}/{{ num(u.active.included[k]) }}</span>
+          </div>
+          <div class="u-total">Thành tiền: <b>{{ money(u.active.total_vnd) }}</b>
+            <span v-if="u.active.over.vnd"> (gồm vượt {{ money(u.active.over.vnd) }})</span></div>
+          <div v-if="u.best.code !== u.active.code" class="u-best">💡 Với mức dùng này, gói <b>{{ u.best.name }}</b> rẻ hơn: {{ money(u.best.total_vnd) }}</div>
         </div>
       </div>
+
+      <!-- Lưu trữ -->
+      <h4 class="sub-title">Lưu trữ video bài nộp (đã gồm trong mọi gói)</h4>
+      <table class="spec">
+        <tr><td>Dung lượng</td><td><b>{{ storageTb }} TB</b> – khoảng {{ num(storageVideos) }} video (trung bình {{ price.pricing.storage.avg_video_mb }} MB/video)</td></tr>
+        <tr><td>Băng thông xem lại</td><td><b>Không giới hạn</b> – giáo viên chấm, học viên xem lại bao nhiêu lần cũng không tính thêm phí</td></tr>
+        <tr><td>Dung lượng 1 lần nộp</td><td>Tối đa <b>{{ price.upload.max_mb }} MB</b> (video điện thoại 5–10 phút)</td></tr>
+        <tr><td>Định dạng</td><td>Video MP4, MOV, WEBM · ghi âm M4A, MP3, WAV</td></tr>
+        <tr><td>Giới hạn nộp</td><td>{{ price.upload.per_day }} lần/học viên/ngày (chống spam)</td></tr>
+        <tr><td>Thời gian lưu</td><td>Ít nhất <b>{{ price.pricing.storage.retention_months }} tháng</b> sau khi khoá học kết thúc</td></tr>
+        <tr><td>An toàn</td><td>Cloudflare R2, dữ liệu lưu nhiều bản sao; link xem video chỉ có hiệu lực ngắn, chỉ giáo viên và học viên có link mới mở được</td></tr>
+        <tr><td>Hiện tại</td><td>{{ num(price.storage_now.files) }} bài có file (~{{ price.storage_now.used_gb }} GB); dự kiến thêm ~{{ price.storage_now.per_month_gb }} GB/tháng → đủ chỗ khoảng <b>{{ price.storage_now.months_left }} tháng</b></td></tr>
+      </table>
+
+      <!-- Cách tính lượt -->
+      <h4 class="sub-title">Cách tính lượt AI</h4>
+      <ul class="rules">
+        <li><b>1 lượt TEXT</b> = toàn bộ bài Writing của 1 học viên trong 1 buổi (mọi câu nhỏ: tả tranh, email, essay), dù chấm cả bài hay từng câu.</li>
+        <li><b>1 lượt VIDEO</b> = 1 bài Speaking dài tối đa {{ price.video_minutes_per_unit }} phút; mỗi {{ price.video_minutes_per_unit }} phút tiếp theo tính thêm 1 lượt.</li>
+        <li><b>Không tính lượt:</b> chấm lại bài chưa đổi nội dung, nâng band, lần AI bị lỗi.</li>
+        <li>Học viên sửa bài và nộp lại (nội dung khác) thì lần chấm sau tính 1 lượt mới.</li>
+      </ul>
     </section>
 
     <div v-if="zoom" class="zoom" @click="zoom = null"><img :src="zoom" /></div>
@@ -226,6 +256,12 @@ export default {
   computed: {
     visibleTabs() {
       return this.tabs.filter(t => !t.adminOnly || this.price)
+    },
+    storageTb() {
+      return Math.round(this.price.pricing.storage.capacity_gb / 1024 * 10) / 10
+    },
+    storageVideos() {
+      return Math.floor(this.price.pricing.storage.capacity_gb * 1024 / this.price.pricing.storage.avg_video_mb / 1000) * 1000
     }
   },
   created() {
@@ -251,10 +287,22 @@ export default {
     num(v) {
       return Number(v || 0).toLocaleString('vi-VN')
     },
-    // Tiết kiệm so với mua lẻ cùng số lượt
+    // Phần AI của gói (giá trọn gói − lưu trữ) rẻ hơn bao nhiêu % so với mua lẻ cùng số lượt
     saving(p) {
       const retail = p.text * this.price.over.text + p.video * this.price.over.video
-      return retail ? Math.round((1 - p.price_vnd / retail) * 100) : 0
+      const ai = p.total_vnd - this.price.pricing.storage_vnd
+      return retail ? Math.round((1 - ai / retail) * 100) : 0
+    },
+    // 1 bài / học viên / tuần
+    monthly(students) {
+      return Math.round(students * 4.33)
+    },
+    perStudent(p) {
+      const n = this.price.students.speaking + this.price.students.writing
+      return n ? Math.round(p.total_vnd / n / 100) * 100 : 0
+    },
+    ratio(bill, k) {
+      return bill.included[k] ? bill.used[k] / bill.included[k] : 0
     }
   }
 }
@@ -324,6 +372,24 @@ figcaption { margin-top: 8px; font-size: 13px; color: #8a8aa0; text-align: cente
 .pkg-total { font-size: 13px; color: #6b6b80; margin-top: 2px; }
 .pkg ul { list-style: none; margin: 12px 0; padding: 0; line-height: 1.9; }
 .pkg-fit { font-size: 13px; color: #6b6b80; background: #fafafc; border-radius: 8px; padding: 6px 10px; }
+.sub-title { font-size: 16px; font-weight: 700; color: #2b2b3c; margin: 24px 0 10px; }
+.need { background: #fafaff; border: 1px dashed #d9d5fb; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
+.need-item { line-height: 1.8; color: #3a3a4a; }
+.need-note { font-size: 13px; color: #8a8aa0; margin-top: 2px; }
+.pkg.active { border: 2px solid #1f9d57; }
+.pkg-badge.active { background: #1f9d57; }
+.pkg-free { margin-top: 10px; background: #fff4e0; color: #9a5b00; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+.u-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.u-lbl { width: 46px; font-size: 13px; color: #6b6b80; }
+.u-val { width: 80px; text-align: right; font-size: 13px; color: #3a3a4a; }
+.bar { flex: 1; height: 8px; background: #ebe9ff; border-radius: 8px; overflow: hidden; }
+.fill { height: 100%; background: #7367f0; border-radius: 8px; }
+.fill.warn { background: #e8890c; }
+.u-total { margin-top: 8px; color: #2b2b3c; }
+.spec { width: 100%; border-collapse: collapse; }
+.spec td { padding: 9px 12px; border-bottom: 1px solid #f0f0f6; vertical-align: top; line-height: 1.6; }
+.spec td:first-child { width: 190px; color: #6b6b80; font-weight: 600; }
+.rules { margin: 0; padding-left: 20px; line-height: 1.8; color: #4a4a5e; }
 .zoom { position: fixed; inset: 0; z-index: 99999; background: rgba(20, 20, 30, .85); display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
 .zoom img { max-width: 100%; max-height: 100%; border-radius: 10px; }
 @media (max-width: 768px) {

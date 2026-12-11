@@ -146,7 +146,9 @@ class WritingAiGrader
             : $this->saveUpgrades($call['items'], $answers);
         $this->usage->record($submission, $this->usageBase($submission, $call, $userId) + [
             'usage' => $result['usage'], 'mode' => $mode,
-            'billable' => $this->usage->isBillable((int) $submission->id, $call['action'], $this->contentHash($submission, $call['action'])),
+            // Nâng band không tính lượt (vẫn ghi token để theo dõi chi phí); chấm: 1 lượt / bài nộp / nội dung
+            'billable' => $call['action'] === 'grade'
+                && $this->usage->isBillable((int) $submission->id, $call['action'], $this->contentHash($submission, $call['action'])),
         ]);
         return $count;
     }

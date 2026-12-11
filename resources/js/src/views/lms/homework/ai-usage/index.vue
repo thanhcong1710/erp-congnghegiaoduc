@@ -25,15 +25,16 @@
           <div><b>{{ units('video') }}</b><span>Lượt VIDEO (Speaking)</span>
             <small v-if="data.quota.video">/ hạn mức {{ data.quota.video }}</small></div>
         </div>
-        <template v-if="data.is_admin">
+        <template v-if="data.is_admin && data.bill">
           <div class="tile">
             <div class="t-icon" style="background:#e6f7ee">💰</div>
-            <div><b>{{ money(amount) }}</b><span>Thành tiền theo đơn giá</span>
-              <small>TEXT {{ money(data.prices.text) }} · VIDEO {{ money(data.prices.video) }}/lượt</small></div>
+            <div><b>{{ money(amount) }}</b><span>Thành tiền tháng · gói {{ data.bill.name }}</span>
+              <small>Đã dùng {{ data.bill.used.text }}/{{ data.bill.included.text }} TEXT · {{ data.bill.used.video }}/{{ data.bill.included.video }} VIDEO<template v-if="data.bill.over.vnd"> · vượt {{ money(data.bill.over.vnd) }}</template></small></div>
           </div>
         </template>
       </div>
-      <p class="note">1 lượt = 1 bài nộp được AI chấm (VIDEO: tối đa 10 phút/lượt). Bấm lại câu đã có gợi ý, chấm lỗi → không tính lượt.</p>
+      <p class="note">1 lượt TEXT = cả bài Writing của 1 học viên trong 1 buổi · 1 lượt VIDEO = 1 bài Speaking ≤ 10 phút. Chấm lại bài chưa đổi, nâng band, lần AI lỗi → không tính lượt.
+        <span v-if="data.is_admin">Cột thành tiền theo lớp/giáo viên là phần chia của tổng tháng theo tỉ lệ lượt dùng.</span></p>
 
       <!-- Bảng chi tiết -->
       <div class="tabs">
@@ -124,8 +125,9 @@ export default {
     }
   },
   computed: {
+    // Thành tiền tháng = giá trọn gói + lượt vượt (tính ở server theo gói đang dùng)
     amount() {
-      return this.units('text') * this.data.prices.text + this.units('video') * this.data.prices.video
+      return this.data.bill ? this.data.bill.total_vnd : 0
     },
     errors() {
       return this.data.summary.reduce((s, r) => s + Number(r.errors || 0), 0)
@@ -141,7 +143,13 @@ export default {
         row.calls += Number(r.calls || 0)
       })
       return Object.values(map).map(r => {
-        if (this.data.is_admin) r.amount = r.text * this.data.prices.text + r.video * this.data.prices.video
+        // Chia tổng tháng theo tỉ lệ giá trị lượt (VIDEO đắt hơn TEXT)
+        if (this.data.is_admin && this.data.prices) {
+          const value = x => x.text * this.data.prices.text + x.video * this.data.prices.video
+          // Mẫu số = toàn bộ lượt tháng (không phụ thuộc bộ lọc TEXT/VIDEO)
+          const all = value(this.data.bill ? this.data.bill.used : { text: this.units('text'), video: this.units('video') })
+          r.amount = all ? Math.round(this.amount * value(r) / all / 1000) * 1000 : 0
+        }
         return r
       })
     }

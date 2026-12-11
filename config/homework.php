@@ -72,14 +72,23 @@ return [
         'price_video_vnd' => (int) env('HOMEWORK_AI_PRICE_VIDEO', 3000),
         'video_minutes_per_unit' => 10,
 
-        // Bảng giá hiển thị ở trang Hướng dẫn (chỉ admin/CEO xem): phí lưu trữ cố định + 3 gói AI/tháng
+        // Bảng giá (trang Hướng dẫn – chỉ admin/CEO xem). Giá gói là GIÁ TRỌN GÓI, đã gồm phí lưu trữ.
+        // Lượt: 1 TEXT = 1 bài Writing của 1 học viên trong 1 buổi (mọi câu nhỏ); 1 VIDEO = 1 bài Speaking ≤ video_minutes_per_unit phút.
         'pricing' => [
-            'storage_vnd' => (int) env('HOMEWORK_STORAGE_PRICE', 1300000),
-            'storage_note' => 'Lưu video/ghi âm bài nộp tối đa 2 TB, xem lại không giới hạn, giữ đến 12 tháng sau khi kết thúc khoá',
+            'active_package' => env('HOMEWORK_AI_PACKAGE', 'basic'), // gói trung tâm đang dùng
+            'storage_vnd' => (int) env('HOMEWORK_STORAGE_PRICE', 1300000), // phần lưu trữ nằm trong mọi gói
+            'storage' => [
+                'capacity_gb' => 2048,       // dung lượng tối đa
+                'avg_video_mb' => 120,       // dung lượng TB 1 video bài nộp (ước tính)
+                'retention_months' => 12,    // giữ tối thiểu N tháng sau khi khoá kết thúc
+            ],
             'packages' => [
-                ['code' => 'basic', 'name' => 'Cơ bản', 'text' => 600, 'video' => 300, 'price_vnd' => 990000, 'fit' => 'Dưới 150 học viên đang học, hoặc chỉ dùng AI cho một số bài'],
-                ['code' => 'standard', 'name' => 'Tiêu chuẩn', 'text' => 1500, 'video' => 800, 'price_vnd' => 2490000, 'fit' => '150–350 học viên đang học', 'recommended' => true],
-                ['code' => 'pro', 'name' => 'Nâng cao', 'text' => 3000, 'video' => 1500, 'price_vnd' => 4490000, 'fit' => 'Trên 350 học viên, hoặc dùng AI cho mọi bài'],
+                ['code' => 'basic', 'name' => 'Cơ bản', 'total_vnd' => 1300000, 'text' => 100, 'video' => 60, 'free' => true,
+                    'fit' => 'Dùng thử AI hoặc chỉ chấm AI cho bài khó (~15% số bài)'],
+                ['code' => 'standard', 'name' => 'Tiêu chuẩn', 'total_vnd' => 2490000, 'text' => 450, 'video' => 400, 'recommended' => true,
+                    'fit' => 'Giáo viên dùng AI cho khoảng 60% số bài'],
+                ['code' => 'pro', 'name' => 'Nâng cao', 'total_vnd' => 3490000, 'text' => 800, 'video' => 750,
+                    'fit' => 'Dùng AI cho mọi bài của khoảng 325 học viên'],
             ],
             'vat_note' => 'Giá chưa bao gồm VAT. Lượt chưa dùng hết không cộng dồn sang tháng sau.',
         ],
