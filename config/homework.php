@@ -78,7 +78,7 @@ return [
             'active_package' => env('HOMEWORK_AI_PACKAGE', 'basic'), // gói trung tâm đang dùng
             'storage_vnd' => (int) env('HOMEWORK_STORAGE_PRICE', 1300000), // phần lưu trữ nằm trong mọi gói
             'storage' => [
-                'capacity_gb' => 2048,       // dung lượng tối đa
+                'capacity_gb' => 1024,       // dung lượng tối đa (1 TB)
                 'avg_video_mb' => 120,       // dung lượng TB 1 video bài nộp (ước tính)
                 'retention_months' => 12,    // giữ tối thiểu N tháng sau khi khoá kết thúc
             ],

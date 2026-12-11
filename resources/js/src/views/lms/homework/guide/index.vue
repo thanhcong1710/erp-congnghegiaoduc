@@ -135,13 +135,6 @@
       <h3>Bảng giá trọn gói</h3>
       <p class="lead">Giá mỗi gói <b>đã gồm phí lưu trữ video</b> – trung tâm chỉ trả đúng một con số mỗi tháng (cộng lượt vượt nếu có). {{ price.pricing.vat_note }}</p>
 
-      <!-- Nhu cầu thực tế -->
-      <div class="need">
-        <div class="need-item">🎤 <b>{{ num(price.students.speaking) }}</b> học viên Speaking × 1 video/tuần ≈ <b>{{ num(monthly(price.students.speaking)) }}</b> lượt VIDEO/tháng</div>
-        <div class="need-item">✍️ <b>{{ num(price.students.writing) }}</b> học viên Writing × 1 bài test/tuần ≈ <b>{{ num(monthly(price.students.writing)) }}</b> lượt TEXT/tháng</div>
-        <div class="need-note">Số liệu nếu dùng AI cho mọi bài · sĩ số lấy tự động từ các lớp đang học</div>
-      </div>
-
       <!-- Các gói -->
       <div class="packages">
         <div v-for="p in price.pricing.packages" :key="p.code" :class="['pkg', { rec: p.recommended, active: p.code === price.active_code }]">
@@ -149,7 +142,7 @@
           <div v-else-if="p.recommended" class="pkg-badge">Đề xuất</div>
           <div class="pkg-name">{{ p.name }}</div>
           <div class="pkg-price">{{ money(p.total_vnd) }}<small>/tháng</small></div>
-          <div class="pkg-total">Đã gồm lưu trữ · ≈ {{ money(perStudent(p)) }}/học viên/tháng</div>
+          <div class="pkg-total">Đã gồm lưu trữ</div>
           <div v-if="p.free" class="pkg-free">🎁 Tặng {{ num(p.text) }} lượt TEXT + {{ num(p.video) }} lượt VIDEO mỗi tháng</div>
           <ul>
             <li>💾 Lưu trữ video bài nộp {{ storageTb }} TB</li>
@@ -293,14 +286,6 @@ export default {
       const ai = p.total_vnd - this.price.pricing.storage_vnd
       return retail ? Math.round((1 - ai / retail) * 100) : 0
     },
-    // 1 bài / học viên / tuần
-    monthly(students) {
-      return Math.round(students * 4.33)
-    },
-    perStudent(p) {
-      const n = this.price.students.speaking + this.price.students.writing
-      return n ? Math.round(p.total_vnd / n / 100) * 100 : 0
-    },
     ratio(bill, k) {
       return bill.included[k] ? bill.used[k] / bill.included[k] : 0
     }
@@ -373,9 +358,6 @@ figcaption { margin-top: 8px; font-size: 13px; color: #8a8aa0; text-align: cente
 .pkg ul { list-style: none; margin: 12px 0; padding: 0; line-height: 1.9; }
 .pkg-fit { font-size: 13px; color: #6b6b80; background: #fafafc; border-radius: 8px; padding: 6px 10px; }
 .sub-title { font-size: 16px; font-weight: 700; color: #2b2b3c; margin: 24px 0 10px; }
-.need { background: #fafaff; border: 1px dashed #d9d5fb; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
-.need-item { line-height: 1.8; color: #3a3a4a; }
-.need-note { font-size: 13px; color: #8a8aa0; margin-top: 2px; }
 .pkg.active { border: 2px solid #1f9d57; }
 .pkg-badge.active { background: #1f9d57; }
 .pkg-free { margin-top: 10px; background: #fff4e0; color: #9a5b00; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
