@@ -421,9 +421,12 @@ class StudentsController extends Controller
 
         $total = u::first("SELECT count(DISTINCT s.id) AS total $from WHERE $cond");
 
-        $list = u::query("SELECT s.name, s.id, s.lms_code, s.gender, s.date_of_birth, s.birthday_year_only, s.gud_name1, s.gud_mobile1, s.avatar_url,s.lms_id,
+        $list = u::query("SELECT s.name, s.id, s.lms_code, s.gender, s.date_of_birth, s.birthday_year_only, s.aspiration, s.gud_name1, s.gud_mobile1, s.avatar_url,s.lms_id,
                 (SELECT name FROM sources WHERE id =s.source_id) AS source_name,
                 (SELECT cls_name FROM classes WHERE id = c.class_id) AS class_name,
+                (SELECT class_day FROM classes WHERE id = c.class_id) AS class_day,
+                COALESCE(NULLIF((SELECT shift_name FROM classes WHERE id = c.class_id), ''),
+                    (SELECT GROUP_CONCAT(DISTINCT sh.name SEPARATOR ', ') FROM sessions AS ss JOIN shifts AS sh ON sh.id = ss.shift_id WHERE ss.class_id = c.class_id)) AS class_shift,
                 (SELECT name FROM products WHERE id = c.product_id) AS product_name,
                 (SELECT CONCAT(name, ' - ', hrm_id) FROM users WHERE id =c.ec_id) AS ec_name,
                 (SELECT CONCAT(name, ' - ', hrm_id) FROM users WHERE id =c.cm_id) AS cm_name,
@@ -649,7 +652,7 @@ class StudentsController extends Controller
             $cond .= " AND (t.ec_id IN ($saleStaffIds) OR t.ec_leader_id IN ($saleStaffIds) OR s.creator_id IN ($saleStaffIds)
                 OR EXISTS (SELECT 1 FROM crm_students cs JOIN crm_parents cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id AND cp.owner_id IN ($saleStaffIds))) ";
         }
-        $data = u::query("SELECT s.name, s.lms_code, s.gud_name1, s.gud_mobile1, s.gud_email1, s.address,
+        $data = u::query("SELECT s.name, s.lms_code, s.gud_name1, s.gud_mobile1, s.gud_email1, s.address, s.aspiration,
                 (SELECT name FROM branches WHERE id =t.branch_id) AS student_branch_name,
                 t.branch_id AS student_branch_id,
                 (SELECT CONCAT(name, ' - ', hrm_id) FROM users WHERE id =t.ec_id) AS ec_name,
@@ -726,7 +729,7 @@ class StudentsController extends Controller
                 (SELECT name FROM branches WHERE id =c.branch_id) AS branch_name,
                 (SELECT cls_name FROM classes WHERE id =c.class_id) AS class_name,
                 c.reserved_sessions, c.reservable_sessions,
-                (SELECT class_date FROM schedule_has_student WHERE contract_id =c.id ORDER BY class_date LIMIT 1 ) AS enrolment_start_date, c.enrolment_last_date,
+                (SELECT class_date FROM schedule_has_student WHERE contract_id =c.id ORDER BY class_date LIMIT 1 ) AS enrolment_start_date, c.enrolment_last_date, c.end_date,
                 $careCols
             FROM contracts AS c
             WHERE c.status>0 AND c.student_id= $student_id ORDER BY c.count_recharge DESC");

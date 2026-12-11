@@ -195,6 +195,10 @@
                       <i class="fa-regular fa-calendar-xmark text-rose-500 mr-1"></i>
                       <span>Kết thúc: <strong>{{ item.enrolment_last_date }}</strong></span>
                     </div>
+                    <div v-if="item.end_date" class="timeline-row end-date" title="Tính theo ngày bắt đầu, tổng số buổi và lịch học (trừ nghỉ lễ, bảo lưu)">
+                      <i class="fa-regular fa-flag text-indigo-500 mr-1"></i>
+                      <span>Dự kiến kết thúc: <strong>{{ fmtYmd(item.end_date) }}</strong></span>
+                    </div>
                   </div>
                 </td>
 
@@ -350,6 +354,11 @@
       this.getContracts();
     },
     methods: {
+      fmtYmd(d) {
+        if (!d || String(d).startsWith('0000')) return ''
+        const [y, m, day] = String(d).substring(0, 10).split('-')
+        return `${day}/${m}/${y}`
+      },
       fmtCare(d) {
         if (!d || String(d).startsWith('0000')) return ''
         const t = String(d)

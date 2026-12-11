@@ -80,6 +80,14 @@
             {{ student_info.address }}
           </span>
         </div>
+
+        <!-- Line 4: Mong muốn / mục tiêu học tập của gia đình (Sale, GV, CSKH cùng nắm) -->
+        <div class="hero-goal" :class="{ 'is-empty': !student_info.aspiration }">
+          <i class="fa-solid fa-bullseye mr-1"></i>
+          <span class="hero-goal__label">Mong muốn / mục tiêu học tập của gia đình:</span>
+          <span v-if="student_info.aspiration" class="hero-goal__text">{{ student_info.aspiration }}</span>
+          <span v-else class="hero-goal__text">Chưa cập nhật – nhập tại tab Thông tin</span>
+        </div>
       </div>
 
       <!-- 3. Right Stats KPI Boxes (Compact) -->
@@ -426,6 +434,11 @@ export default {
   border: 1px solid #f1f5f9;
 }
 
+.hero-goal { margin-top: 8px; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px; font-size: 14px; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 6px 10px; }
+.hero-goal__label { font-weight: 700; white-space: nowrap; }
+.hero-goal__text { white-space: pre-line; color: #431407; }
+.hero-goal.is-empty { color: #94a3b8; background: #f8fafc; border-style: dashed; border-color: #cbd5e1; }
+.hero-goal.is-empty .hero-goal__text { color: #94a3b8; font-style: italic; }
 .hero-contact-chip {
   display: inline-flex;
   align-items: center;

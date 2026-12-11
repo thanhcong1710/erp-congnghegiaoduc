@@ -426,6 +426,9 @@
                     <i class="fa-regular fa-calendar mr-1 text-gray-400"></i>
                     {{ formatBirthday(item.date_of_birth, item.birthday_year_only) }}
                   </div>
+                  <div v-if="item.aspiration" class="goal-line" :title="'Mong muốn / mục tiêu của gia đình: ' + item.aspiration">
+                    <i class="fa-solid fa-bullseye mr-1"></i>{{ item.aspiration }}
+                  </div>
                 </td>
 
                 <!-- Phụ huynh -->
@@ -480,7 +483,12 @@
 
                 <!-- Lịch học đăng ký -->
                 <td>
-                  <registered-schedule-tags :value="item.registered_schedule" />
+                  <registered-schedule-tags v-if="item.registered_schedule || !item.class_day" :value="item.registered_schedule" />
+                  <div v-else class="cls-sched" :title="'Theo lịch lớp ' + (item.class_name || '')">
+                    <span class="cls-sched__days"><i class="fa-regular fa-calendar mr-1"></i>{{ classDayText(item.class_day) }}</span>
+                    <span v-if="item.class_shift" class="cls-sched__shift">{{ item.class_shift }}</span>
+                    <span class="cls-sched__note">theo lịch lớp</span>
+                  </div>
                 </td>
 
                 <!-- Lịch sử chăm sóc -->
@@ -519,7 +527,10 @@
                     </div>
                   </div>
                   <div v-else class="text-gray-400 italic">
-                    Chưa có lịch học
+                    Chưa có số buổi
+                  </div>
+                  <div v-if="item.contract_end_date" class="end-date" title="Ngày kết thúc dự kiến (theo ngày bắt đầu, số buổi và lịch học)">
+                    <i class="fa-regular fa-flag mr-1"></i>Dự kiến KT: <b>{{ fmtDate(item.contract_end_date) }}</b>
                   </div>
                 </td>
 
@@ -729,6 +740,10 @@ export default {
     getStatusBadgeClass(item) {
       return 'status-badge ' + this.statusMeta(item ? item.student_status : 0).cls;
     },
+    classDayText(v) {
+      const map = { 2: 'T2', 3: 'T3', 4: 'T4', 5: 'T5', 6: 'T6', 7: 'T7', 8: 'CN' };
+      return String(v || '').split(',').map(x => map[Number(String(x).trim())]).filter(Boolean).join(' · ');
+    },
     fmtDate(d) {
       if (!d || String(d).startsWith('0000')) return '';
       const [y, m, day] = String(d).substring(0, 10).split('-');
@@ -865,6 +880,12 @@ export default {
 </script>
 
 <style scoped>
+.cls-sched { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: 13px; }
+.cls-sched__days { white-space: nowrap !important; font-weight: 600; color: #0f766e; background: #ccfbf1; border-radius: 6px; padding: 2px 8px; }
+.cls-sched__shift { color: #334155; }
+.cls-sched__note { color: #94a3b8; font-style: italic; }
+.goal-line { margin-top: 4px; max-width: 240px; font-size: 13px; color: #9a3412; background: #fff7ed; border-radius: 6px; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
+.end-date { margin-top: 4px; font-size: 13px; color: #475569; white-space: nowrap; }
 .product-pill { display: inline-flex; align-items: center; white-space: nowrap !important; font-size: 13px; font-weight: 600; color: #4338ca; background: #eef2ff; border-radius: 6px; padding: 3px 8px; }
 .care-appt { font-weight: 700; white-space: nowrap; }
 .care-appt.is-overdue { color: #dc2626; }

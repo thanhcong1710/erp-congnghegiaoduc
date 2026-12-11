@@ -194,6 +194,7 @@ export default [
   },
   {
     header: 'Test & Đánh giá',
+    permission: 'lms_evaluations', // phân quyền trong bảng permission_has_role
     icon: 'CheckSquareIcon',
     items: [
       {

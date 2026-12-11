@@ -128,6 +128,17 @@ class ContractsController extends Controller
      * Nhập học: Sale chọn Nguồn KH + Kênh nguồn ngách ở form thêm HĐ → cập nhật về khách hàng (crm_parents)
      * và học sinh (students) để báo cáo theo nguồn khớp; chỉ ghi khi khác giá trị cũ, có log.
      */
+    /** Mong muốn / mục tiêu học tập của gia đình (Sale nhập khi nhập học) → students.aspiration (có log) */
+    private function syncStudentAspiration($studentId, $aspiration)
+    {
+        if ($studentId <= 0 || $aspiration === null) return;
+        $aspiration = trim(mb_substr((string)$aspiration, 0, 1000));
+        $old = DB::table('students')->where('id', $studentId)->value('aspiration');
+        if ($aspiration === '' || $aspiration === trim((string)$old)) return;
+        DB::table('students')->where('id', $studentId)->update(['aspiration' => $aspiration, 'updated_at' => date('Y-m-d H:i:s'), 'updator_id' => Auth::user()->id]);
+        \App\Models\LogStudents::logAdd($studentId, 'Cập nhật mong muốn/mục tiêu học tập khi nhập học: ' . $aspiration, Auth::user()->id);
+    }
+
     private function syncStudentSource($studentId, $sourceId, $sourceDetailId)
     {
         if ($studentId <= 0 || $sourceId <= 0) return;
@@ -266,6 +277,7 @@ class ContractsController extends Controller
         u::updateSimpleRow(array('code'=>$contract_code), array('id'=>$contract_id), 'contracts');
         u::addLogContracts($contract_id);
         $this->syncStudentSource((int)data_get($request, 'student_id'), (int)data_get($request, 'source_id'), (int)data_get($request, 'source_detail_id'));
+        $this->syncStudentAspiration((int)data_get($request, 'student_id'), $request->input('aspiration'));
         $text_mess = $count_recharge > 0 ? 'tái phí' : 'nhập học';
         LogStudents::logAdd(data_get($student_info, 'student_id'), 'Thêm mới hợp đồng '.$text_mess.' - '.$contract_code, Auth::user()->id);
 

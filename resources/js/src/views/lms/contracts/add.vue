@@ -140,6 +140,11 @@
                 <option v-for="sd in html.source_details" :key="sd.id" :value="sd.id">{{ sd.name }}</option>
               </select>
             </div>
+            <div class="vx-col w-full mb-4">
+              <label><i class="fa-solid fa-bullseye text-warning mr-1"></i>Mong muốn / mục tiêu học tập của gia đình</label>
+              <textarea class="vs-inputx vs-input--input normal goal-input" rows="2" maxlength="1000" v-model="contract.aspiration" :disabled="!contract.student_id"
+                placeholder="VD: thi vào trường chuyên, tự tin giao tiếp... (Giáo viên & CSKH sẽ thấy để dạy/chăm sóc đúng nguyện vọng)"></textarea>
+            </div>
           </div>
         </div>
         <div class="vx-col md:w-1/2 w-full item-last">
@@ -743,6 +748,7 @@
           initial_payment_note: '',
           source_id: '',
           source_detail_id: '',
+          aspiration: '',
         },
         has_first_receipt: false,
         student_info:{
@@ -857,6 +863,7 @@
         this.temp_min_date = new Date(student.last_start_date)
         this.temp_last_start_date = student.last_start_date
         this.contract.source_id = student.source_id ? Number(student.source_id) : ''
+        this.contract.aspiration = student.aspiration || ''
         this.loadSourceDetails(student.source_detail_id ? Number(student.source_detail_id) : '')
       },
       onSourceChange() {
@@ -1354,6 +1361,7 @@
 </script>
 
 <style scoped>
+.goal-input { width: 100%; font-size: 14px; resize: vertical; }
 .src-select { font-size: 14px; background: #ffffff; border: 1.5px solid #cbd5e1; cursor: pointer; }
 .src-select:focus { border-color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); }
 .src-select:disabled { background: #f1f5f9; border: 1px dashed #cbd5e1; color: #94a3b8; cursor: not-allowed; }

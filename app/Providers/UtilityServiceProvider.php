@@ -344,6 +344,8 @@ class UtilityServiceProvider extends ServiceProvider
 
     public static function addLogContracts($contract_id)
     {
+        // Tính lại ngày kết thúc dự kiến (contracts.end_date) mỗi khi HĐ thay đổi
+        \App\Services\ContractEndDate::safeUpdate((int)$contract_id);
         $contract_info = (array) self::getObject(['id' => $contract_id], 'contracts');
         $class_date = date('Y-m-d');
         if (data_get($contract_info, 'status') == 6) {

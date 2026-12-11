@@ -337,14 +337,15 @@
 
         <!-- Nguyện vọng phụ huynh (span 2) -->
         <div class="form-group span-2 mt-1">
-          <label class="form-label"><i class="fa-solid fa-heart text-rose-500 mr-1"></i> Nguyện vọng phụ huynh</label>
-          <input
+          <label class="form-label"><i class="fa-solid fa-bullseye text-rose-500 mr-1"></i> Mong muốn / mục tiêu học tập của gia đình</label>
+          <textarea
             class="form-control-compact"
-            type="text"
-            placeholder="Nguyện vọng, mong muốn học tập của phụ huynh..."
+            rows="2"
+            maxlength="1000"
+            placeholder="VD: thi vào trường chuyên, tự tin giao tiếp, cải thiện tư duy logic... (Sale, Giáo viên, CSKH đều xem được)"
             v-model="student_info.aspiration"
             :disabled="disabled_edit"
-          />
+          ></textarea>
         </div>
       </div>
 

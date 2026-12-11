@@ -269,13 +269,13 @@ class LessonReportsController extends Controller
         $in = implode(',', array_fill(0, count($dates), '?'));
 
         $students = [];
-        $own = DB::select("SELECT ss.id AS shs_id, ss.student_id, ss.class_date, IF(ss.status = 2 AND ss.attendance_status = 0, 4, ss.attendance_status) AS attendance_status, ss.note, st.name, st.lms_code
+        $own = DB::select("SELECT ss.id AS shs_id, ss.student_id, ss.class_date, IF(ss.status = 2 AND ss.attendance_status = 0, 4, ss.attendance_status) AS attendance_status, ss.note, st.name, st.lms_code, st.aspiration
             FROM schedule_has_student AS ss JOIN students AS st ON st.id = ss.student_id
             WHERE ss.class_id = ? AND ss.class_date IN ($in) ORDER BY ss.id", array_merge([(int)$classId], $dates));
         foreach ($own as $o) {
             $sid = (int)$o->student_id;
             if (!isset($students[$sid])) {
-                $students[$sid] = (object)['student_id' => $sid, 'name' => $o->name, 'lms_code' => $o->lms_code, 'is_makeup' => 1, 'makeup_from' => null, 'attendance' => []];
+                $students[$sid] = (object)['student_id' => $sid, 'name' => $o->name, 'lms_code' => $o->lms_code, 'aspiration' => $o->aspiration, 'is_makeup' => 1, 'makeup_from' => null, 'attendance' => []];
             }
             $schId = $schByDate[$o->class_date] ?? null;
             if (!$schId || isset($students[$sid]->attendance[$schId])) continue;
@@ -286,13 +286,13 @@ class LessonReportsController extends Controller
                 'status' => $att === 3 ? 1 : $att, // 3 (đã học bù) coi như đi học
             ];
         }
-        $makeups = DB::select("SELECT m.id, m.student_id, m.to_class_date, m.status, st.name, st.lms_code, cl.cls_name AS from_class
+        $makeups = DB::select("SELECT m.id, m.student_id, m.to_class_date, m.status, st.name, st.lms_code, st.aspiration, cl.cls_name AS from_class
             FROM make_up_sessions AS m JOIN students AS st ON st.id = m.student_id LEFT JOIN classes AS cl ON cl.id = m.from_class_id
             WHERE m.to_class_id = ? AND m.to_class_date IN ($in) AND m.status IN (1, 2) ORDER BY m.id", array_merge([(int)$classId], $dates));
         foreach ($makeups as $m) {
             $sid = (int)$m->student_id;
             if (!isset($students[$sid])) {
-                $students[$sid] = (object)['student_id' => $sid, 'name' => $m->name, 'lms_code' => $m->lms_code, 'is_makeup' => 1, 'makeup_from' => $m->from_class, 'attendance' => []];
+                $students[$sid] = (object)['student_id' => $sid, 'name' => $m->name, 'lms_code' => $m->lms_code, 'aspiration' => $m->aspiration, 'is_makeup' => 1, 'makeup_from' => $m->from_class, 'attendance' => []];
             }
             $schId = $schByDate[$m->to_class_date] ?? null;
             if (!$schId || isset($students[$sid]->attendance[$schId])) continue;
@@ -359,7 +359,7 @@ class LessonReportsController extends Controller
             $st->present_count = $present;
             $st->attendance_status = $present ? 1 : ($absent && !$pending ? 2 : 0);
             if ($forPublic) {
-                unset($st->lms_code);
+                unset($st->lms_code, $st->aspiration); // mục tiêu gia đình chỉ cho nhân sự nội bộ
                 foreach ($st->attendance as $a) unset($a->shs_id, $a->note, $a->makeup_id);
             } else {
                 $st->share_token = $sv->share_token ?? null;

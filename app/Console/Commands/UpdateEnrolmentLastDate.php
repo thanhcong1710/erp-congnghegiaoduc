@@ -43,6 +43,7 @@ class UpdateEnrolmentLastDate extends Command
         $lists = u::query("SELECT id FROM contracts WHERE status=6");
         foreach ($lists as $row) {
             u::updateEnrolmentLastDate($row->id);
+            \App\Services\ContractEndDate::safeUpdate($row->id); // ngày nghỉ lễ/bảo lưu mới phát sinh
             echo $row->id . "/";
         }
         u::query("INSERT INTO log_jobs (`action`, created_at) VALUES ('UpdateEnrolmentLastDate','".date('Y-m-d H:i:s')."')");

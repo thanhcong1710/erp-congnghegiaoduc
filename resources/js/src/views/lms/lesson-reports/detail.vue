@@ -130,6 +130,7 @@
                       <div>
                         <div class="lrd-strong">{{ st.name }}</div>
                         <div class="lrd-sub">{{ st.lms_code }}</div>
+                        <div v-if="st.aspiration" class="lrd-goal" :title="'Mong muốn / mục tiêu của gia đình: ' + st.aspiration"><i class="fa-solid fa-bullseye mr-1"></i>{{ st.aspiration }}</div>
                         <span v-if="st.is_makeup" class="lrd-tag" :title="'Học bù từ lớp ' + (st.makeup_from || '')">Học bù<template v-if="st.makeup_from"> · {{ st.makeup_from }}</template></span>
                       </div>
                     </div>
@@ -857,6 +858,7 @@ export default {
 </script>
 
 <style>
+.lrd-goal { margin-top: 3px; max-width: 260px; font-size: 13px; color: #9a3412; background: #fff7ed; border-radius: 6px; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
 .lrd-page { font-size: 14px; color: #334155; padding-bottom: 80px; }
 .lrd-body { display: flex; flex-direction: column; gap: 16px; }
 .lrd-card { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); padding: 18px 20px; }
