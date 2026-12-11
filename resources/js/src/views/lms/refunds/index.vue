@@ -307,7 +307,7 @@
             :disabled="!createModal.contracts.length"
           >
             <option value="">
-              {{ createModal.selectedStudent ? (createModal.contracts.length ? 'Chọn hợp đồng còn hiệu lực' : 'Học sinh không có hợp đồng nào đang mở') : 'Vui lòng chọn học sinh trước' }}
+              {{ createModal.selectedStudent ? (createModal.contracts.length ? 'Chọn hợp đồng đã đóng phí còn hiệu lực' : 'Học sinh không có hợp đồng đã đóng phí nào đang mở') : 'Vui lòng chọn học sinh trước' }}
             </option>
             <option
               v-for="c in createModal.contracts"

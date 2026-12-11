@@ -480,7 +480,7 @@
             <i class="fa-solid fa-receipt mr-1"></i> Lên phiếu thu mới
           </vs-button>
           <router-link
-            v-if="contract_info.status && Number(contract_info.status) !== 7 && canCreateRefund"
+            v-if="contract_info.status && Number(contract_info.status) !== 7 && Number(contract_info.total_charged) > 0 && canCreateRefund"
             :to="`/lms/refunds?student_id=${contract_info.student_id}&contract_id=${contract_info.contract_id || contract_info.id}`"
           >
             <vs-button class="mb-2 mr-3" color="danger" type="border">

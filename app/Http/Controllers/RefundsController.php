@@ -190,7 +190,7 @@ class RefundsController extends Controller
         $rows = DB::select("SELECT DISTINCT s.id, s.name, s.lms_code, s.gud_name1, s.gud_mobile1,
                 b.name AS branch_name
             FROM students AS s
-            JOIN contracts AS c ON c.student_id = s.id AND c.status NOT IN (0, 7) AND c.branch_id IN ($branchPlaceholders)
+            JOIN contracts AS c ON c.student_id = s.id AND c.status NOT IN (0, 7) AND c.total_charged > 0 AND c.branch_id IN ($branchPlaceholders)
             LEFT JOIN branches AS b ON b.id = c.branch_id
             WHERE (s.name LIKE ? OR s.lms_code LIKE ? OR s.gud_mobile1 LIKE ? OR s.gud_mobile2 LIKE ?
                 OR EXISTS (SELECT 1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id
@@ -237,7 +237,7 @@ class RefundsController extends Controller
             LEFT JOIN products AS p ON p.id = c.product_id
             LEFT JOIN tuition_fee AS tf ON tf.id = c.tuition_fee_id
             LEFT JOIN classes AS cl ON cl.id = c.class_id
-            WHERE c.student_id = ? AND c.status NOT IN (0, 7) AND c.branch_id IN ($branchPlaceholders)
+            WHERE c.student_id = ? AND c.status NOT IN (0, 7) AND c.total_charged > 0 AND c.branch_id IN ($branchPlaceholders)
             ORDER BY c.id DESC", $bindings);
 
         return response()->json((object)[
@@ -295,7 +295,10 @@ class RefundsController extends Controller
         if ((int)$contract->status === 7 || (int)$contract->status === 0) {
             return response()->json((object)['status' => 0, 'message' => 'Hợp đồng đã kết thúc hoặc đã huỷ']);
         }
-        if ($type === self::TYPE_WITHDRAW_REFUND && (int)$contract->total_charged > 0 && $refundAmount > (int)$contract->total_charged) {
+        if ((int)$contract->total_charged <= 0) {
+            return response()->json((object)['status' => 0, 'message' => 'Chỉ hợp đồng đã đóng phí (đặt cọc hoặc đóng đủ) mới được tạo đề xuất nghỉ học / hoàn phí']);
+        }
+        if ($type === self::TYPE_WITHDRAW_REFUND && $refundAmount > (int)$contract->total_charged) {
             return response()->json((object)['status' => 0, 'message' => 'Số tiền hoàn không được vượt quá số tiền học sinh đã đóng (' . number_format((int)$contract->total_charged) . 'đ)']);
         }
 
