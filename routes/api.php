@@ -342,6 +342,13 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::get('loadReSessions/{class_id}', 'AttendancesController@loadReSessions');
                 Route::post('addReSession', 'AttendancesController@addReSession');
                 Route::post('updateReSession', 'AttendancesController@updateReSession');
+                Route::prefix('extra')->group(function () {
+                    Route::post('list', 'ExtraSessionsController@list');
+                    Route::post('search-students', 'ExtraSessionsController@searchStudents');
+                    Route::get('teachers', 'ExtraSessionsController@teachers');
+                    Route::post('save', 'ExtraSessionsController@save');
+                    Route::post('delete', 'ExtraSessionsController@delete');
+                });
             });
             Route::prefix('lesson-reports')->group(function () {
                 Route::get('filters', 'LessonReportsController@filters');

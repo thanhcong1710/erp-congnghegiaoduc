@@ -1,7 +1,7 @@
 <template>
   <div id="page-attendances" class="att-page mt-5">
     <!-- ============ BỘ LỌC (giống màn Nhận xét) ============ -->
-    <div class="att-card att-filter">
+    <div class="att-card att-filter" v-if="viewMode !== 'extra'">
       <div class="att-filter__row">
         <div class="lr-week">
           <button type="button" class="lr-nav" title="Tuần trước" @click="shiftWeek(-1)"><i class="fa-solid fa-chevron-left"></i></button>
@@ -55,7 +55,7 @@
 
     <!-- ============ Trạng thái + chế độ xem ============ -->
     <div class="att-bar">
-      <div class="att-chips" v-if="viewMode !== 'grid'">
+      <div class="att-chips" v-if="viewMode !== 'grid' && viewMode !== 'extra'">
         <button v-for="s in statusTabs" :key="s.value" type="button" class="att-chip" :class="[s.value, { active: filter.status === s.value }]" @click="setStatus(s.value)">
           <i :class="s.icon"></i>{{ s.label }}<span class="att-chip__n">{{ counts[s.value] || 0 }}</span>
         </button>
@@ -65,13 +65,17 @@
         <button type="button" :class="{ active: viewMode === 'calendar' }" @click="setMode('calendar')"><i class="fa-regular fa-calendar"></i>Lịch</button>
         <button type="button" :class="{ active: viewMode === 'list' }" @click="setMode('list')"><i class="fa-solid fa-list"></i>Danh sách</button>
         <button type="button" :class="{ active: viewMode === 'grid' }" :title="filter.cls ? 'Bảng điểm danh theo tháng của lớp' : 'Chọn 1 lớp để xem bảng tháng'" @click="setMode('grid')"><i class="fa-solid fa-table-cells"></i>Bảng tháng</button>
+        <button type="button" :class="{ active: viewMode === 'extra' }" @click="setMode('extra')"><i class="fa-solid fa-gift"></i>Bổ túc (tặng)</button>
       </div>
     </div>
 
     <!-- Wrapper cố định để các khối v-if/v-else ổn định -->
     <div class="att-body">
+    <!-- ============ BUỔI BỔ TÚC TẶNG (KHÔNG TÍNH PHÍ) ============ -->
+    <extra-sessions-panel v-if="viewMode === 'extra'" />
+
     <!-- ============ LỊCH TUẦN ============ -->
-    <week-schedule v-if="viewMode !== 'grid'" :items="filteredSessions" :week-start="weekStart" :mode="viewMode" :item-key="s => s.schedule_id"
+    <week-schedule v-else-if="viewMode !== 'grid'" :items="filteredSessions" :week-start="weekStart" :mode="viewMode" :item-key="s => s.schedule_id"
       :empty-text="filter.status === 'all' ? 'Không có buổi học nào trong tuần' : 'Không có buổi nào ở trạng thái này'">
       <template #card="{ item: s }">
         <div class="ws-item" :class="'st-' + state(s).cls" :title="cardTitle(s)" @click="openSession(s)">
@@ -401,6 +405,7 @@
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import WeekSchedule from '../../../components/WeekSchedule.vue'
+  import ExtraSessionsPanel from './ExtraSessionsPanel.vue'
 
   const LS_KEY = 'attendances_filter_v3'
   const BL = '4'
@@ -408,7 +413,7 @@
   const DOW = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
 
   export default {
-    components: { datepicker, "vue-select": select, WeekSchedule },
+    components: { datepicker, "vue-select": select, WeekSchedule, ExtraSessionsPanel },
     data() {
       return {
         datepickerOptions: {
@@ -550,7 +555,7 @@
       const saved = this.readSaved()
       if (saved.week && moment(saved.week, 'YYYY-MM-DD', true).isValid()) this.weekStart = moment(saved.week).startOf('isoWeek')
       if (saved.status) this.filter.status = saved.status
-      if (['list', 'grid'].includes(saved.view)) this.viewMode = saved.view
+      if (['list', 'grid', 'extra'].includes(saved.view)) this.viewMode = saved.view
       this.filter.group_id = saved.group_id || null
       axios.g('/api/lms/lesson-reports/filters').then(res => {
         const d = (res.data && res.data.data) || {}

@@ -143,6 +143,11 @@
             <student-sessions :student_info="student_info" />
           </div>
         </vs-tab>
+        <vs-tab label="Bổ túc (tặng)">
+          <div class="tab-content-area" v-if="student_info && student_info.id">
+            <extra-sessions-panel :fixed-student="student_info" />
+          </div>
+        </vs-tab>
         <vs-tab label="Vận hành">
           <div class="tab-content-area" v-if="student_info && student_info.id">
             <student-operating :student_info="student_info" />
@@ -186,6 +191,7 @@ import StudentEvaluations from "./components/studentEvaluations.vue";
 import StudentLogs from "./components/studentLogs.vue";
 import StudentFiles from "./components/studentFiles.vue";
 import StudentCares from "./components/studentCares.vue";
+import ExtraSessionsPanel from "../attendances/ExtraSessionsPanel.vue";
 
 export default {
   components: {
@@ -198,7 +204,8 @@ export default {
     StudentEvaluations,
     StudentLogs,
     StudentFiles,
-    StudentCares
+    StudentCares,
+    ExtraSessionsPanel
   },
   data() {
     return {
