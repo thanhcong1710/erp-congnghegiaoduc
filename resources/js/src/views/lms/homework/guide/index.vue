@@ -149,11 +149,43 @@
             <li>📝 <b>{{ num(p.text) }}</b> lượt TEXT (Writing){{ p.free ? ' miễn phí' : '' }}</li>
             <li>🎬 <b>{{ num(p.video) }}</b> lượt VIDEO (Speaking){{ p.free ? ' miễn phí' : '' }}</li>
             <li v-if="!p.free">💸 Phần AI rẻ hơn <b>{{ saving(p) }}%</b> so với tính lẻ</li>
+            <li v-if="extraSaving(p)" class="pkg-extra">📉 Mỗi lượt rẻ hơn thêm <b>{{ extraSaving(p).pct }}%</b> so với gói {{ extraSaving(p).name }}</li>
           </ul>
           <div class="pkg-fit">{{ p.fit }}</div>
         </div>
       </div>
       <p class="muted">Vượt lượt của gói: {{ money(price.over.text) }}/lượt TEXT · {{ money(price.over.video) }}/lượt VIDEO.</p>
+
+      <!-- So sánh các gói -->
+      <h4 class="sub-title">So sánh các gói</h4>
+      <div class="cmp-wrap">
+        <table class="cmp">
+          <thead>
+            <tr><th>Gói</th><th class="r">Lượt TEXT / VIDEO</th><th class="r">Giá trọn gói</th><th class="r">Phần AI</th><th class="r">Nếu tính lẻ</th><th class="r">Tiết kiệm</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in price.pricing.packages" :key="p.code">
+              <td class="nw"><b>{{ p.name }}</b></td>
+              <td class="r nw">{{ num(p.text) }} / {{ num(p.video) }}</td>
+              <td class="r nw">{{ money(p.total_vnd) }}</td>
+              <td class="r nw">{{ p.free ? 'Tặng' : money(p.total_vnd - price.pricing.storage_vnd) }}</td>
+              <td class="r nw">{{ money(retail(p)) }}</td>
+              <td class="r nw">
+                <span v-if="p.free" class="tag free">Miễn phí</span>
+                <template v-else>
+                  <span class="tag">−{{ saving(p) }}%</span>
+                  <span v-if="extraSaving(p)" class="tag extra">thêm −{{ extraSaving(p).pct }}% so với {{ extraSaving(p).name }}</span>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="rules">
+        <li>Giá trọn gói = <b>{{ money(price.pricing.storage_vnd) }}</b> lưu trữ video + phần AI. "Nếu tính lẻ" = số lượt × đơn giá vượt ({{ money(price.over.text) }}/TEXT, {{ money(price.over.video) }}/VIDEO).</li>
+        <li v-if="topExtra"><b>Gói càng lớn, mỗi lượt càng rẻ:</b> gói {{ topExtra.pkg }} rẻ hơn thêm khoảng <b>{{ topExtra.pct }}%</b> mỗi lượt so với gói {{ topExtra.name }}.</li>
+        <li><b>Chọn gói:</b> mới dùng thử → Cơ bản; giáo viên chấm AI phần lớn bài → Tiêu chuẩn; dùng AI cho mọi bài, trung tâm đông học viên → Nâng cao. Xem mục "Mức dùng thực tế" bên dưới để biết gói nào rẻ nhất với số lượt đã dùng.</li>
+      </ul>
 
       <!-- Mức dùng thực tế -->
       <h4 class="sub-title">Mức dùng thực tế</h4>
@@ -253,6 +285,12 @@ export default {
     storageTb() {
       return Math.round(this.price.pricing.storage.capacity_gb / 1024 * 10) / 10
     },
+    topExtra() {
+      const pk = this.price.pricing.packages
+      const top = pk[pk.length - 1]
+      const e = top ? this.extraSaving(top) : null
+      return e ? { ...e, pkg: top.name } : null
+    },
     storageVideos() {
       return Math.floor(this.price.pricing.storage.capacity_gb * 1024 / this.price.pricing.storage.avg_video_mb / 1000) * 1000
     }
@@ -285,6 +323,22 @@ export default {
       const retail = p.text * this.price.over.text + p.video * this.price.over.video
       const ai = p.total_vnd - this.price.pricing.storage_vnd
       return retail ? Math.round((1 - ai / retail) * 100) : 0
+    },
+    retail(p) {
+      return p.text * this.price.over.text + p.video * this.price.over.video
+    },
+    // Gói trả phí lớn hơn rẻ hơn thêm bao nhiêu % mỗi lượt so với gói trả phí liền trước (so tỉ lệ phần AI / giá lẻ)
+    extraSaving(p) {
+      const paid = this.price.pricing.packages.filter(x => !x.free)
+      const i = paid.findIndex(x => x.code === p.code)
+      if (i < 1) return null
+      const rate = x => {
+        const retail = x.text * this.price.over.text + x.video * this.price.over.video
+        return retail ? (x.total_vnd - this.price.pricing.storage_vnd) / retail : 0
+      }
+      const prev = paid[i - 1]
+      const pct = rate(prev) ? Math.round((1 - rate(p) / rate(prev)) * 100) : 0
+      return pct > 0 ? { pct, name: prev.name } : null
     },
     ratio(bill, k) {
       return bill.included[k] ? bill.used[k] / bill.included[k] : 0
@@ -357,6 +411,16 @@ figcaption { margin-top: 8px; font-size: 13px; color: #8a8aa0; text-align: cente
 .pkg-total { font-size: 13px; color: #6b6b80; margin-top: 2px; }
 .pkg ul { list-style: none; margin: 12px 0; padding: 0; line-height: 1.9; }
 .pkg-fit { font-size: 13px; color: #6b6b80; background: #fafafc; border-radius: 8px; padding: 6px 10px; }
+.pkg-extra { color: #1e8a4c; }
+.cmp-wrap { overflow-x: auto; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp th, .cmp td { padding: 8px 10px; border-bottom: 1px solid #ececf3; text-align: left; }
+.cmp th { background: #f6f5ff; color: #5a4fd8; font-weight: 700; white-space: nowrap; }
+.cmp .r { text-align: right; }
+.cmp .nw { white-space: nowrap !important; }
+.tag { display: inline-block; white-space: nowrap !important; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #ebe9ff; color: #5a4fd8; margin-left: 4px; }
+.tag.extra { background: #e3f6ea; color: #1e8a4c; }
+.tag.free { background: #fff4e0; color: #9a5b00; }
 .sub-title { font-size: 16px; font-weight: 700; color: #2b2b3c; margin: 24px 0 10px; }
 .pkg.active { border: 2px solid #1f9d57; }
 .pkg-badge.active { background: #1f9d57; }

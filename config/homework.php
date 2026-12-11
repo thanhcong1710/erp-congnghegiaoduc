@@ -83,12 +83,14 @@ return [
                 'retention_months' => 12,    // giữ tối thiểu N tháng sau khi khoá kết thúc
             ],
             'packages' => [
-                ['code' => 'basic', 'name' => 'Cơ bản', 'total_vnd' => 1300000, 'text' => 100, 'video' => 60, 'free' => true,
+                // Lượt số tròn; giá tính từ đơn giá lẻ (TEXT 1.000đ, VIDEO 3.000đ): Tiêu chuẩn giảm ~30% phần AI,
+                // Nâng cao giảm ~41% (rẻ hơn thêm ~16%/lượt so với Tiêu chuẩn). Chi phí Gemini ước tính ≤ 60% phần AI.
+                ['code' => 'basic', 'name' => 'Cơ bản', 'total_vnd' => 1300000, 'text' => 100, 'video' => 50, 'free' => true,
                     'fit' => 'Dùng thử AI hoặc chỉ chấm AI cho bài khó (~15% số bài)'],
-                ['code' => 'standard', 'name' => 'Tiêu chuẩn', 'total_vnd' => 2490000, 'text' => 450, 'video' => 400, 'recommended' => true,
+                ['code' => 'standard', 'name' => 'Tiêu chuẩn', 'total_vnd' => 2490000, 'text' => 500, 'video' => 400, 'recommended' => true,
                     'fit' => 'Giáo viên dùng AI cho khoảng 60% số bài'],
-                ['code' => 'pro', 'name' => 'Nâng cao', 'total_vnd' => 3490000, 'text' => 800, 'video' => 750,
-                    'fit' => 'Dùng AI cho mọi bài của khoảng 325 học viên'],
+                ['code' => 'pro', 'name' => 'Nâng cao', 'total_vnd' => 3290000, 'text' => 1000, 'video' => 800,
+                    'fit' => 'Dùng AI cho mọi bài của khoảng 400 học viên (~185 Speaking + 230 Writing)'],
             ],
             'vat_note' => 'Giá chưa bao gồm VAT. Lượt chưa dùng hết không cộng dồn sang tháng sau.',
         ],
