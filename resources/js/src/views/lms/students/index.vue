@@ -136,9 +136,6 @@
             <span slot="noResult">Không tìm thấy</span>
           </multiselect>
         </div>
-      </div>
-
-      <div class="vx-row">
         <!-- Sinh nhật / ngày sinh -->
         <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
           <label class="filter-label"><i class="fa-solid fa-cake-candles text-primary mr-1"></i> Sinh nhật / Ngày sinh</label>
