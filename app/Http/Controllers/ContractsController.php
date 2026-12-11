@@ -923,52 +923,83 @@ class ContractsController extends Controller
         if (!Auth::user()->canAccessContract($contract_id)) {
             return $this->denyRecordAccess();
         }
-        $contract_info = u::first("SELECT s.name AS student_name, s.date_of_birth, s.gender, s.address, s.school,
-            s.gud_name1, s.gud_mobile1, s.gud_email1, c.note,c.total_charged, c.debt_amount, c.must_charge, c.start_date,
-            (SELECT name FROM users WHERE id=c.ec_id) AS ec_name,
-            (SELECT name FROM products WHERE id=c.product_id) AS product_name,
-            (SELECT number_of_months FROM tuition_fee WHERE id=c.tuition_fee_id) AS number_of_months, s.nick,s.lms_id, s.lms_code,
-            (SELECT cl.cls_name FROM contracts AS ct LEFT JOIN classes AS cl ON cl.id=ct.class_id WHERE ct.student_id=c.student_id AND ct.class_id IS NOT NULL AND ct.id<c.id ORDER BY ct.id DESC LIMIT 1 ) AS cls_name,
-            (SELECT u.name FROM contracts AS ct LEFT JOIN classes AS cl ON cl.id=ct.class_id LEFT JOIN users AS u ON u.id=cl.cm_id WHERE ct.student_id=c.student_id AND ct.class_id IS NOT NULL AND ct.id<c.id ORDER BY ct.id DESC LIMIT 1 ) AS cm_name,
-            (SELECT price FROM tuition_fee WHERE id=c.tuition_fee_id) AS tuition_fee_price,
-            (SELECT enrolment_last_date FROM contracts AS ct WHERE ct.student_id=c.student_id AND ct.class_id IS NOT NULL AND ct.id<c.id ORDER BY ct.id DESC LIMIT 1 ) AS enrolment_last_date,
-            c.tuition_receivable, c.book_receivable, c.gift_note
-        FROM contracts AS c 
-            LEFT JOIN students AS s ON s.id=c.student_id WHERE c.id=$contract_id");
-        $materials = u::query("SELECT cm.*, m.name AS material_name, m.code AS material_code 
-            FROM contract_materials AS cm 
-            JOIN materials AS m ON m.id = cm.material_id 
-            WHERE cm.contract_id = $contract_id");
+        $c = DB::selectOne("SELECT c.*, s.name AS student_name, s.date_of_birth, s.birthday_year_only, s.gender, s.address, s.school, s.school_grade,
+                s.gud_name1, s.gud_mobile1, s.gud_email1, s.gud_birth_day1, s.gud_gender1, s.gud_card1,
+                s.gud_name2, s.gud_mobile2, s.gud_email2, s.gud_birth_day2, s.gud_gender2,
+                (SELECT title FROM jobs WHERE id = s.gud_job1) AS gud_job1_name, (SELECT title FROM jobs WHERE id = s.gud_job2) AS gud_job2_name,
+                s.nick, s.lms_id, s.lms_code, s.aspiration, s.note AS student_note,
+                (SELECT name FROM sources WHERE id = s.source_id) AS source_name,
+                (SELECT name FROM users WHERE id = c.ec_id) AS ec_name, (SELECT hrm_id FROM users WHERE id = c.ec_id) AS ec_code,
+                (SELECT name FROM products WHERE id = c.product_id) AS product_name,
+                (SELECT code FROM products WHERE id = c.product_id) AS product_code,
+                (SELECT name FROM branches WHERE id = c.branch_id) AS branch_name,
+                (SELECT cls_name FROM classes WHERE id = c.class_id) AS class_name,
+                (SELECT number_of_months FROM tuition_fee WHERE id = COALESCE(c.tuition_fee_id, c.init_tuition_fee_id)) AS number_of_months,
+                (SELECT price FROM tuition_fee WHERE id = COALESCE(c.tuition_fee_id, c.init_tuition_fee_id)) AS tuition_fee_price,
+                (SELECT cl.cls_name FROM contracts AS ct LEFT JOIN classes AS cl ON cl.id=ct.class_id WHERE ct.student_id=c.student_id AND ct.class_id IS NOT NULL AND ct.id<c.id ORDER BY ct.id DESC LIMIT 1) AS cls_name,
+                (SELECT u.name FROM contracts AS ct LEFT JOIN classes AS cl ON cl.id=ct.class_id LEFT JOIN users AS u ON u.id=cl.cm_id WHERE ct.student_id=c.student_id AND ct.class_id IS NOT NULL AND ct.id<c.id ORDER BY ct.id DESC LIMIT 1) AS cm_name,
+                (SELECT enrolment_last_date FROM contracts AS ct WHERE ct.student_id=c.student_id AND ct.class_id IS NOT NULL AND ct.id<c.id ORDER BY ct.id DESC LIMIT 1) AS prev_enrolment_last_date
+            FROM contracts AS c LEFT JOIN students AS s ON s.id = c.student_id WHERE c.id = ?", [$contract_id]);
+        if (!$c) {
+            return response()->json(['status' => 0, 'message' => 'Hợp đồng không tồn tại.'], 404);
+        }
+        $materials = DB::select("SELECT cm.*, m.name AS material_name, m.code AS material_code
+            FROM contract_materials AS cm JOIN materials AS m ON m.id = cm.material_id WHERE cm.contract_id = ?", [$contract_id]);
+        $dmy = function ($d) { return ($d && substr((string)$d, 0, 4) !== '0000') ? date('d/m/Y', strtotime($d)) : ''; };
+        $groupCode = '';
+        foreach (\App\Services\ProductGroup::groups() as $g) {
+            if (in_array((int)$c->product_id, \App\Services\ProductGroup::productIds(data_get($g, 'code')), true)) { $groupCode = data_get($g, 'code'); break; }
+        }
+        $dob = $c->date_of_birth ? (!empty($c->birthday_year_only) ? date('Y', strtotime($c->date_of_birth)) : $dmy($c->date_of_birth)) : '';
         $data = [
-            'student_name' => data_get($contract_info, 'student_name') ?? '',
-            'date_of_birth' => data_get($contract_info, 'date_of_birth') ? date('d/m/Y',strtotime(data_get($contract_info, 'date_of_birth'))): '',
-            'gender' => data_get($contract_info, 'gender') ? (data_get($contract_info, 'gender')=='M'? 'Nam' : 'Nữ') :'',
-            'address' => data_get($contract_info, 'address') ?? '',
-            'school' => data_get($contract_info, 'school') ?? '',
-            'gud_name1' => data_get($contract_info, 'gud_name1') ?? '',
-            'gud_mobile1' => data_get($contract_info, 'gud_mobile1') ?? '',
-            'gud_email1' => data_get($contract_info, 'gud_email1') ?? '',
-            'note' => data_get($contract_info, 'note') ?? '',
-            'ec_name' => data_get($contract_info, 'ec_name') ?? '',
-            'debt_amount' => data_get($contract_info, 'debt_amount') ?? 0,
-            'total_charged_text' => u::convert_number_to_words(data_get($contract_info, 'total_charged')),
-            'total_charged' => data_get($contract_info, 'total_charged') ?? 0,
-            'must_charge' => data_get($contract_info, 'must_charge') ?? 0,
-            'tuition_receivable' => data_get($contract_info, 'tuition_receivable') ?? data_get($contract_info, 'must_charge'),
-            'book_receivable' => data_get($contract_info, 'book_receivable') ?? 0,
-            'gift_note' => data_get($contract_info, 'gift_note') ?? '',
+            'student_name' => $c->student_name ?? '',
+            'date_of_birth' => $dob,
+            'gender' => $c->gender ? ($c->gender == 'M' ? 'Nam' : 'Nữ') : '',
+            'gender_code' => $c->gender ?? '',
+            'address' => $c->address ?? '',
+            'school' => $c->school ?? '',
+            'school_grade' => $c->school_grade ?? '',
+            'gud_name1' => $c->gud_name1 ?? '', 'gud_mobile1' => $c->gud_mobile1 ?? '', 'gud_email1' => $c->gud_email1 ?? '',
+            'gud_birth_day1' => $dmy($c->gud_birth_day1), 'gud_gender1' => $c->gud_gender1 ?? '', 'gud_job1' => $c->gud_job1_name ?? '',
+            'gud_name2' => $c->gud_name2 ?? '', 'gud_mobile2' => $c->gud_mobile2 ?? '', 'gud_email2' => $c->gud_email2 ?? '',
+            'gud_birth_day2' => $dmy($c->gud_birth_day2), 'gud_gender2' => $c->gud_gender2 ?? '', 'gud_job2' => $c->gud_job2_name ?? '',
+            'note' => $c->note ?? '',
+            'aspiration' => $c->aspiration ?? '',
+            'source_name' => $c->source_name ?? '',
+            'ec_name' => $c->ec_name ?? '',
+            'ec_code' => $c->ec_code ?? '',
+            'debt_amount' => $c->debt_amount ?? 0,
+            'total_charged_text' => u::convert_number_to_words($c->total_charged),
+            'total_charged' => $c->total_charged ?? 0,
+            'must_charge' => $c->must_charge ?? 0,
+            'init_tuition_fee_amount' => $c->init_tuition_fee_amount ?? 0,
+            'tuition_receivable' => $c->tuition_receivable ?? $c->must_charge,
+            'book_receivable' => $c->book_receivable ?? 0,
+            'gift_note' => $c->gift_note ?? '',
+            'discounts' => \App\Services\PrintInfo::discountLines($c),
             'materials' => $materials,
-            'product_name' => data_get($contract_info, 'product_name') ?? '',
-            'number_of_months' => data_get($contract_info, 'number_of_months') ?? '',
-            'nick' => data_get($contract_info, 'nick') ?? '',
-            'lms_id' => data_get($contract_info, 'lms_id') ?? '',
-            'lms_code' => data_get($contract_info, 'lms_code') ?? '',
-            'cls_name' => data_get($contract_info, 'cls_name') ?? '',
-            'cm_name' => data_get($contract_info, 'cm_name') ?? '',
-            'tuition_fee_price' => data_get($contract_info, 'tuition_fee_price') ?? '',
-            'enrolment_last_date' => data_get($contract_info, 'enrolment_last_date') ? date('d/m/Y',strtotime(data_get($contract_info, 'enrolment_last_date'))): '',
-            'start_date' => data_get($contract_info, 'start_date') ? date('d/m/Y',strtotime(data_get($contract_info, 'start_date'))): '',
-            'end_date' => data_get($contract_info, 'start_date') ? date('d/m/Y',strtotime("+".data_get($contract_info, 'number_of_months')." months", strtotime(data_get($contract_info, 'start_date')))) : '',    
+            'product_id' => (int)$c->product_id,
+            'product_name' => $c->product_name ?? '',
+            'product_code' => $c->product_code ?? '',
+            'product_group' => $groupCode,
+            'number_of_months' => $c->number_of_months ?? '',
+            'total_sessions' => (int)($c->total_sessions ?? 0),
+            'summary_sessions' => (int)($c->summary_sessions ?? 0),
+            'registered_schedule' => self::hasRegisteredSchedule() ? ($c->registered_schedule ?? '') : '',
+            'nick' => $c->nick ?? '',
+            'lms_id' => $c->lms_id ?? '',
+            'lms_code' => $c->lms_code ?? '',
+            'code' => $c->code ?? '',
+            'branch_name' => $c->branch_name ?? '',
+            'class_name' => $c->class_name ?: ($c->cls_name ?? ''),
+            'cls_name' => $c->cls_name ?? '',
+            'cm_name' => $c->cm_name ?? '',
+            'tuition_fee_price' => $c->tuition_fee_price ?? '',
+            'enrolment_last_date' => $dmy($c->prev_enrolment_last_date),
+            'start_date' => $dmy($c->start_date),
+            'end_date' => $dmy($c->end_date),
+            'created_at' => $c->created_at ? date('Y-m-d', strtotime($c->created_at)) : date('Y-m-d'),
+            'print_info' => \App\Services\PrintInfo::branch($c->branch_id),
         ];
         return response()->json($data);
     }

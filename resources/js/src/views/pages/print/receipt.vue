@@ -1,173 +1,86 @@
 <template>
-    <div class="erp-printing-detail">
-        <div class="print-box">
-            <div class="container">
-                <div class="print-body">
-                    <div class="inner">
-                        <!-- BEGIN FORM -->
-                        <div class="print-header">
-                            <div class="h-left" style="width: 30%">
-                                <span class="logo"><img src="/images/logo.png" /></span>
-                            </div>
-                            <div class="h-right" style="width: 45%;border:none">
-                                <!-- <h4>CÔNG TY CỔ PHẦN GIÁO DỤC LOGIC LAB</h4>
-                                <p><i class="fa fa-map-marker"></i> Lô B1.1, Số 2 đường Đặng Thai Mai , Phường Quảng An, Quận Tây Hồ, 
-                                    Thành phố Hà Nội, Việt Nam.</p> -->
-                            </div>
-                            <div class="h-right" style="border:none; text-align:center;width: 35%">
-                                <p><b>Mẫu số 01 - TT</b></p>
-                                <p>(Ban hành theo TT số 200/2014/TT-BTC </p>
-                                <p>Ngày 22/12/2014 của Bộ trưởng BTC)</p>
-                            </div>
-                        </div>
-                        <div class="print-content">
-                            <h2 class="title" style="margin-bottom:0px">PHIẾU THU TIỀN HỌC</h2>
-                            <p style="text-align: center;margin-bottom: 5px; font-weight: bold;" v-if="contract.receipt_code">Số: {{ contract.receipt_code }}</p>
-                            <p style="text-align: center;margin-bottom: 20px">{{contract.text_1}}</p>
-                            
-                            <div>
-                                <div>
-                                    <div class="input-line">
-                                        <span class="label"><b>Người nộp:</b></span>
-                                        {{contract.gud_name1}}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="input-line">
-                                        <span class="label"><b>Địa chỉ:</b></span>
-                                        {{contract.address}}
-                                    </div>
-                                </div>
-                                <div >
-                                    <div class="input-line">
-                                        <span class="label"><b>Lý do nộp:</b></span>
-                                        {{contract.note}}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="input-line">
-                                        <span class="label"><b>Số tiền:</b></span>
-                                        {{contract.text_amount}}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="input-line">
-                                        <span class="label"><b>Bằng chữ:</b></span>
-                                        {{contract.text_amount_words}}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="input-line">
-                                        <span class="label"><b>HTTT:</b></span>
-                                        {{contract.text_3}}
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="input-line">
-                                        <span class="label"><b>Kèm theo:</b></span>
-                                        <span v-if="contract.materials && contract.materials.length > 0">
-                                            <span v-for="(m, idx) in contract.materials" :key="idx">
-                                                {{ m.material_name }} (SL: {{ m.quantity }}){{ idx < contract.materials.length - 1 ? ', ' : '' }}
-                                            </span>
-                                        </span>
-                                        <i v-else class="doted"></i>
-                                    </div>
-                                </div>
-                            </div>
-                            <div style="display: flex">
-                                <div class="h-left" style="width: 50%"></div>
-                                <div class="h-right" style="width: 50%" >
-                                    <span class="dot-line">..........</span><span>, ngày</span><span class="dot-line">..........</span><span>tháng </span><span class="dot-line">..........</span><span>năm</span><span class="dot-line">...........</span>
-                                </div>
-                            </div>
-                            <div style="display: flex">
-                                <div class="h-left" style="width: 33%">
-                                    <div class="center">Giám đốc TT</div>
-                                    <p class="center">(Ký, họ tên, đóng dấu)</p>
-                                </div>
-                                <div class="h-left" style="width: 33%">
-                                    <div class="center">Người lập biểu</div>
-                                    <p class="center">(Ký, họ tên)</p>
-                                </div>
-                                <div class="h-right" style="width: 34%">
-                                    <div class="center">Người nộp tiền</div>
-                                    <p class="center">(Ký, họ tên)</p>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        
-                    </div>
-                </div>
-            </div>
-        </div>
+  <div class="rc-page">
+    <div v-if="error" class="rc-error">{{ error }}</div>
+    <div v-else-if="!p.contract_id && !p.receipt_code" class="rc-loading">Đang tải phiếu thu...</div>
+    <div v-else class="rc-sheet">
+      <print-header :info="p.print_info || {}" @loaded="onImgLoaded" />
+
+      <h1 class="rc-title">PHIẾU THU TIỀN HỌC</h1>
+      <div class="rc-code" v-if="p.receipt_code">Số: {{ p.receipt_code }}</div>
+
+      <table class="rc-lines">
+        <tr><th>Người nộp:</th><td>{{ p.gud_name1 }}</td></tr>
+        <tr><th>CCCD:</th><td>{{ p.gud_card1 }}</td></tr>
+        <tr><th>Địa chỉ:</th><td>{{ p.address }}</td></tr>
+        <tr><th>Lý do nộp:</th><td>{{ p.reason }}</td></tr>
+        <tr><th>Số tiền:</th><td><b>{{ p.text_amount }} đ</b></td></tr>
+        <tr><th>Bằng chữ:</th><td><i>{{ p.text_amount_words }}</i></td></tr>
+        <tr><th>HTTT:</th><td>{{ p.text_3 }}</td></tr>
+        <tr><th>Ưu đãi:</th><td>{{ (p.discounts || []).join('; ') }}</td></tr>
+      </table>
+
+      <div class="rc-date">{{ (p.print_info && p.print_info.city) || 'Hà Nội' }}, ngày {{ p.day }} tháng {{ p.month }} năm {{ p.year }}</div>
+
+      <div class="rc-signs">
+        <div><b>Giám đốc TT</b><i>(Ký, họ tên)</i></div>
+        <div><b>Người lập biểu</b><i>(Ký, họ tên)</i></div>
+        <div><b>Người nộp tiền</b><i>(Ký, họ tên)</i></div>
+      </div>
     </div>
+  </div>
 </template>
 
 <script>
-    import axios from '../../../http/axios.js'
-    export default {
-        name : 'Contract',
-        data() {
-            return {
-                contract: {},
-            }
-        },
-        created() {
-            axios.g(`/api/lms/accounting/waitcharge-print/${this.$route.params.id}`)
-            .then(response => {
-                this.contract = response.data.payment_info
-            })
-            setTimeout(function () {
-                window.print();
-            }, 2000)
-        },
-        methods: {
-        }
-    }
-</script>
-<style>
-.contract_new p{
-    margin-bottom: 0px;
-    font-size: 14px;
-    line-height: 18px;
+import axios from '../../../http/axios.js'
+import PrintHeader from './PrintHeader.vue'
+
+/** Phiếu thu tiền học – theo mẫu giấy STEMKey (A5 ngang). Tự mở hộp thoại in khi dữ liệu + ảnh đầu trang đã tải xong. */
+export default {
+  name: 'PrintReceipt',
+  components: { PrintHeader },
+  data() {
+    return { p: {}, error: '', imgLoaded: false, dataLoaded: false, printed: false }
+  },
+  created() {
+    axios.g(`/api/lms/accounting/waitcharge-print/${this.$route.params.id}`)
+      .then(res => {
+        this.p = (res.data && res.data.payment_info) || {}
+        if (!this.p.receipt_code && !this.p.contract_id) this.error = 'Không tìm thấy phiếu thu'
+        this.dataLoaded = true
+        this.tryPrint()
+      })
+      .catch(() => { this.error = 'Không tải được phiếu thu' })
+  },
+  methods: {
+    onImgLoaded() { this.imgLoaded = true; this.tryPrint() },
+    tryPrint() {
+      if (this.printed || !this.dataLoaded || !this.imgLoaded || this.error) return
+      this.printed = true
+      this.$nextTick(() => setTimeout(() => window.print(), 150))
+    },
+  },
 }
-@page {
-    size: A5;
-    margin: 10mm;
-    size: landscape; 
-    }
-    body {
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    margin: 0;
-    padding: 0;
-    }
-    .erp-printing-detail .print-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    }
+</script>
+
+<style>
+@page { size: A5 landscape; margin: 8mm 10mm; }
+</style>
+<style scoped>
+.rc-page { background: #fff; color: #111; font-family: 'Times New Roman', Times, serif; font-size: 15px; min-height: 100vh; }
+.rc-sheet { max-width: 200mm; margin: 0 auto; padding: 6mm 0; }
+.rc-loading, .rc-error { padding: 40px; text-align: center; font-size: 15px; color: #64748b; }
+.rc-error { color: #dc2626; }
+.rc-title { text-align: center; font-size: 22px; font-weight: 700; margin: 8px 0 0; letter-spacing: .5px; }
+.rc-code { text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.rc-lines { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.rc-lines th { width: 95px; text-align: left; font-weight: 400; vertical-align: bottom; padding: 3px 0; white-space: nowrap; }
+.rc-lines td { border-bottom: 1px dotted #555; padding: 3px 4px; vertical-align: bottom; }
+.rc-date { text-align: right; font-style: italic; margin: 12px 0 4px; }
+.rc-signs { display: flex; justify-content: space-between; text-align: center; margin-top: 4px; min-height: 28mm; }
+.rc-signs > div { flex: 1; display: flex; flex-direction: column; }
+.rc-signs i { font-size: 13px; }
 @media print {
-    @page {
-    size: A5;
-    margin: 10mm;
-    size: landscape; 
-    }
-    body {
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    margin: 0;
-    padding: 0;
-    }
-    .erp-printing-detail .print-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    }
+  .rc-page { min-height: 0; }
+  .rc-sheet { padding: 0; max-width: none; }
 }
 </style>

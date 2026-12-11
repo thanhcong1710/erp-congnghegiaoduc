@@ -8,6 +8,7 @@ use App\Models\LogStudents;
 use App\Providers\UtilityServiceProvider as u;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ChargesController extends Controller
 {
@@ -404,6 +405,7 @@ class ChargesController extends Controller
     }
 
     public function printWaitcharge(Request $request, $id){
+        $id = (int)$id;
         // 1. Tìm phiếu thu trong tmp_payments
         $data = u::first("SELECT '' AS text_1, c.id AS contract_id, c.code AS contract_code, c.debt_amount, tp.charge_amount, tp.method,
             s.gud_name1, s.address, s.name, tp.charge_date, tp.code AS receipt_code,
@@ -454,8 +456,21 @@ class ChargesController extends Controller
         $data->materials = $materials;
         $data->text_debt_amount = number_format((int)$data->debt_amount, 0, '', '.');
         $data->text_amount = number_format((int)$data->charge_amount, 0, '', '.');
-        $data->text_amount_words = u::convert_number_to_words((int)$data->charge_amount) . " đồng";
+        $words = trim(u::convert_number_to_words((int)$data->charge_amount));
+        $data->text_amount_words = preg_match('/đồng$/u', $words) ? $words : $words . " đồng";
         $data->text_3 = $data->method == 0 ? "Tiền mặt" : ($data->method == 2 ? "Quẹt thẻ tín dụng" : "Chuyển khoản");
+        // Mẫu phiếu thu STEMKey: đầu trang theo cơ sở, CCCD người nộp, ưu đãi của hợp đồng
+        $contract = !empty($data->contract_id) ? DB::table('contracts')->where('id', (int)$data->contract_id)->first() : null;
+        $student = $contract ? DB::table('students')->where('id', (int)$contract->student_id)->first(['gud_card1', 'gud_mobile1']) : null;
+        $data->gud_card1 = data_get($student, 'gud_card1', '');
+        $data->gud_mobile1 = data_get($student, 'gud_mobile1', '');
+        $data->discounts = \App\Services\PrintInfo::discountLines($contract);
+        $data->reason = trim("Đóng học phí chương trình " . ($data->product_name ?? '') . ((int)$data->number_of_months > 0 ? " " . (int)$data->number_of_months . " tháng" : "")
+            . " cho học viên " . ($data->name ?? '') . ($matText ? $matText : ''));
+        $data->day = date('d', strtotime($charge_date));
+        $data->month = date('m', strtotime($charge_date));
+        $data->year = date('Y', strtotime($charge_date));
+        $data->print_info = \App\Services\PrintInfo::branch(data_get($contract, 'branch_id'));
         return response()->json([
             'payment_info' => $data,
         ]);
