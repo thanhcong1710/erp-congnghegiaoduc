@@ -566,6 +566,19 @@ export default {
         },
       },
       {
+        path: "/lms/homework/guide",
+        name: "lms-homework-guide",
+        component: () => import("@/views/lms/homework/guide/index.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Hướng dẫn bài tập về nhà", active: true },
+          ],
+          pageTitle: "Hướng dẫn sử dụng",
+          rule: "editor",
+        },
+      },
+      {
         path: "/lms/homework/submissions/:id",
         name: "lms-homework-submission-review",
         component: () => import("@/views/lms/homework/submissions/review.vue"),

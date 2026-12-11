@@ -593,6 +593,7 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::get('ai-usages/report', 'Homework\AiGradingController@report');
                 Route::post('submissions/{id}/ai-feedback', 'Homework\AiGradingController@feedback');
                 Route::get('ai-usages/accuracy', 'Homework\AiGradingController@accuracy');
+                Route::get('guide/pricing', 'Homework\AiGradingController@pricing');
             });
         });
 

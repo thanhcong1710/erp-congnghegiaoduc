@@ -157,6 +157,12 @@ export default [
             name: 'Giáo trình bài tập',
             slug: 'lms-homework-curriculums',
             permission: 'lms_homework',
+          },
+          {
+            url: '/lms/homework/guide',
+            name: 'Hướng dẫn sử dụng',
+            slug: 'lms-homework-guide',
+            permission: 'lms_homework',
           }
         ]
       },

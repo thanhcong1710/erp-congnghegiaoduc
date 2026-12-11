@@ -72,6 +72,18 @@ return [
         'price_video_vnd' => (int) env('HOMEWORK_AI_PRICE_VIDEO', 3000),
         'video_minutes_per_unit' => 10,
 
+        // Bảng giá hiển thị ở trang Hướng dẫn (chỉ admin/CEO xem): phí lưu trữ cố định + 3 gói AI/tháng
+        'pricing' => [
+            'storage_vnd' => (int) env('HOMEWORK_STORAGE_PRICE', 1300000),
+            'storage_note' => 'Lưu video/ghi âm bài nộp tối đa 2 TB, xem lại không giới hạn, giữ đến 12 tháng sau khi kết thúc khoá',
+            'packages' => [
+                ['code' => 'basic', 'name' => 'Cơ bản', 'text' => 600, 'video' => 300, 'price_vnd' => 990000, 'fit' => 'Dưới 150 học viên đang học, hoặc chỉ dùng AI cho một số bài'],
+                ['code' => 'standard', 'name' => 'Tiêu chuẩn', 'text' => 1500, 'video' => 800, 'price_vnd' => 2490000, 'fit' => '150–350 học viên đang học', 'recommended' => true],
+                ['code' => 'pro', 'name' => 'Nâng cao', 'text' => 3000, 'video' => 1500, 'price_vnd' => 4490000, 'fit' => 'Trên 350 học viên, hoặc dùng AI cho mọi bài'],
+            ],
+            'vat_note' => 'Giá chưa bao gồm VAT. Lượt chưa dùng hết không cộng dồn sang tháng sau.',
+        ],
+
         // Hạn mức lượt tính tiền mỗi tháng (0 = không giới hạn)
         'quota_text_monthly' => (int) env('HOMEWORK_AI_QUOTA_TEXT', 0),
         'quota_video_monthly' => (int) env('HOMEWORK_AI_QUOTA_VIDEO', 0),

@@ -143,6 +143,57 @@ class AiGradingController extends Controller
     }
 
     /**
+     * GET guide/pricing – bảng giá + lượt AI đã dùng tháng này/tháng trước + gói rẻ nhất (admin/CEO)
+     */
+    public function pricing()
+    {
+        if (!Auth::user()->hasRole([SystemCode::ROLE_ADMIN, SystemCode::ROLE_CEO_BRANCH])) {
+            return $this->fail('Chỉ quản trị viên xem được bảng giá');
+        }
+        $c = config('homework.ai');
+        $months = [];
+        foreach ([date('Y-m'), date('Y-m', strtotime('first day of last month'))] as $m) {
+            $usage = $this->billableUnits($m);
+            $months[] = ['month' => $m] + $usage + ['best' => $this->cheapestPackage($usage['text'], $usage['video'])];
+        }
+        return $this->ok('', [
+            'pricing' => $c['pricing'],
+            'over' => ['text' => $c['price_text_vnd'], 'video' => $c['price_video_vnd']],
+            'video_minutes_per_unit' => $c['video_minutes_per_unit'],
+            'usage' => $months,
+        ]);
+    }
+
+    private function billableUnits(string $month): array
+    {
+        $rows = DB::select('SELECT billing_type, SUM(unit_count) AS units FROM hw_ai_usages
+            WHERE billable = 1 AND created_at >= ? AND created_at < ? GROUP BY billing_type',
+            [$month . '-01 00:00:00', date('Y-m-01 00:00:00', strtotime($month . '-01 +1 month'))]);
+        $out = ['text' => 0, 'video' => 0];
+        foreach ($rows as $r) {
+            $out[$r->billing_type] = (int) $r->units;
+        }
+        return $out;
+    }
+
+    /**
+     * Gói có tổng phí AI thấp nhất (giá gói + lượt vượt) cho số lượt đã dùng
+     */
+    private function cheapestPackage(int $text, int $video): array
+    {
+        $c = config('homework.ai');
+        $best = null;
+        foreach ($c['pricing']['packages'] as $p) {
+            $cost = $p['price_vnd'] + max(0, $text - $p['text']) * $c['price_text_vnd'] + max(0, $video - $p['video']) * $c['price_video_vnd'];
+            if (!$best || $cost < $best['ai_vnd']) {
+                $best = ['code' => $p['code'], 'name' => $p['name'], 'ai_vnd' => $cost];
+            }
+        }
+        $best['total_vnd'] = $best['ai_vnd'] + $c['pricing']['storage_vnd'];
+        return $best;
+    }
+
+    /**
      * GET ai-usages/accuracy?month=YYYY-MM&class_id= – độ khớp điểm AI với GV + phiếu ✓/✗ (admin/CEO)
      */
     public function accuracy(Request $request, AiAccuracyService $accuracy)
