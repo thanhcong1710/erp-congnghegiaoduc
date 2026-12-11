@@ -463,6 +463,20 @@ export default {
         }
       },
       {
+        path: '/lms/refunds',
+        name: 'lms-refunds',
+        component: () => import('@/views/lms/refunds/index.vue'),
+        meta: {
+          breadcrumb: [
+            { title: 'Home', url: '/' },
+            { title: 'Bảo lưu & chuyển đổi' },
+            { title: 'Hoàn phí', active: true }
+          ],
+          pageTitle: 'Nghỉ học & Hoàn phí',
+          rule: 'editor'
+        }
+      },
+      {
         path: '/lms/exchange/add',
         name: 'lms-exchange-add',
         component: () => import('@/views/lms/exchange/add.vue'),

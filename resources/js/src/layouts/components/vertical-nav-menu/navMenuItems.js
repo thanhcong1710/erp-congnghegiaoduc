@@ -155,6 +155,12 @@ export default [
             name: 'Quy đổi',
             slug: 'lms-exchange',
             permission:'lms_exchange',
+          },
+          {
+            url: '/lms/refunds',
+            name: 'Hoàn phí',
+            slug: 'lms-refunds',
+            permission: ['lms_refunds', 'approve_refund'],
           }
         ]
       },

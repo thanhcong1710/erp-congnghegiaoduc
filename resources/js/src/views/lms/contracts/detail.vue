@@ -479,6 +479,14 @@
           <vs-button class="mb-2 mr-3" color="primary" v-if="contract_info.debt_amount > 0" @click="openReceiptModal">
             <i class="fa-solid fa-receipt mr-1"></i> Lên phiếu thu mới
           </vs-button>
+          <router-link
+            v-if="contract_info.status && Number(contract_info.status) !== 7 && canCreateRefund"
+            :to="`/lms/refunds?student_id=${contract_info.student_id}&contract_id=${contract_info.contract_id || contract_info.id}`"
+          >
+            <vs-button class="mb-2 mr-3" color="danger" type="border">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Nghỉ học / Hoàn phí
+            </vs-button>
+          </router-link>
           <router-link class="btn btn-danger" :to="`/lms/contracts/${contract_info.contract_id}/edit`" v-if="contract_info.debt_amount > 0">
             <vs-button class="mb-2" color="success" >Cập nhật hợp đồng</vs-button>
           </router-link>
@@ -568,6 +576,12 @@
           note: '',
         }
       }
+    },
+    computed: {
+      canCreateRefund() {
+        const user = this.$store.state.AppActiveUser
+        return u.checkPermission(user, 'lms_refunds') || u.checkPermission(user, 'approve_refund')
+      },
     },
     created() {
       this.loadDetail();

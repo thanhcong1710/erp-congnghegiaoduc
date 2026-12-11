@@ -324,6 +324,15 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('add', 'ExchangesController@add');
             });
 
+            Route::prefix('refunds')->group(function () {
+                Route::post('list', 'RefundsController@list');
+                Route::post('search-student', 'RefundsController@searchStudent');
+                Route::post('student-contracts', 'RefundsController@studentContracts');
+                Route::post('add', 'RefundsController@add');
+                Route::post('approve', 'RefundsController@approve');
+                Route::post('delete', 'RefundsController@delete');
+            });
+
             Route::prefix('attendances')->group(function () {
                 Route::post('search-students', 'AttendancesController@searchStudents');
                 Route::post('session-students', 'AttendancesController@sessionStudents');
