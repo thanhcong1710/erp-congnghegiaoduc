@@ -147,7 +147,7 @@
         </div>
 
         <footer class="sl-footer">
-          <span>★ Liên tục tiến lên – Không ngủ trên chiến thắng!</span>
+          <span>★ Liên tục tiến lên – Mãi mãi tinh thần khởi nghiệp!</span>
           <span class="sl-dots">
             <i :class="{ on: screen === 0 }"></i><i :class="{ on: screen === 1 }"></i>
           </span>
