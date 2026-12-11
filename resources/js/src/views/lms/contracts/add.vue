@@ -1445,7 +1445,7 @@
         axios.p('/api/lms/contracts/load-tuition-fee', {
           branch_id: this.contract.branch_id,
           product_id: ec.product_id,
-          type: 1,
+          type_contract: 1,
         }).then(res => {
           ec.feeOptions = Array.isArray(res.data) ? res.data : [];
         }).catch(() => {
