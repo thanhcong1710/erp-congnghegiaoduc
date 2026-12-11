@@ -241,9 +241,16 @@ class ParentsController extends Controller
         ), 'crm_parents');
         u::updateBranchIDParents();
         LogParents::logAdd($id, 'Khởi tạo khách hàng thủ công', Auth::user()->id);
+        // Tự động chuyển khách hàng mới sang học sinh chính thức
+        $convert = $this->createStudentFromParent((int) $id);
+        $message = $convert['status'] == 1
+            ? "Thêm mới khách hàng và chuyển học sinh chính thức thành công (Mã: {$convert['lms_code']})"
+            : 'Thêm mới khách hàng thành công nhưng chưa chuyển được học sinh chính thức: ' . $convert['message'];
         $result = (object) array(
             'status' => 1,
-            'message' => 'Thêm mới khách hàng thành công'
+            'message' => $message,
+            'student_id' => data_get($convert, 'student_id'),
+            'lms_code' => data_get($convert, 'lms_code')
         );
         return response()->json($result);
     }
@@ -541,24 +548,31 @@ class ParentsController extends Controller
 
     public function convertToStudent(Request $request)
     {
-        $parent_id = (int) $request->parent_id;
+        return response()->json($this->createStudentFromParent((int) $request->parent_id));
+    }
+
+    /**
+     * Tạo học sinh chính thức (students + term_student_user) từ khách hàng CRM
+     */
+    private function createStudentFromParent(int $parent_id): array
+    {
         $parent = u::first("SELECT * FROM crm_parents WHERE id = $parent_id");
         if (!$parent) {
-            return response()->json([
+            return [
                 'status' => 0,
                 'message' => 'Không tìm thấy thông tin khách hàng'
-            ]);
+            ];
         }
 
         if (!empty($parent->student_id) && (int) $parent->student_id > 0) {
             $student_exists = u::first("SELECT id, lms_code FROM students WHERE id = " . (int) $parent->student_id);
             if ($student_exists) {
-                return response()->json([
+                return [
                     'status' => 0,
                     'message' => "Khách hàng này đã được tạo học sinh chính thức (Mã: {$student_exists->lms_code})",
                     'student_id' => $student_exists->id,
                     'lms_code' => $student_exists->lms_code
-                ]);
+                ];
             }
         }
 
@@ -639,18 +653,18 @@ class ParentsController extends Controller
 
             DB::commit();
 
-            return response()->json([
+            return [
                 'status' => 1,
                 'message' => "Chuyển khách hàng thành học sinh chính thức thành công (Mã: $lms_code)",
                 'student_id' => $student_id,
                 'lms_code' => $lms_code
-            ]);
+            ];
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json([
+            return [
                 'status' => 0,
                 'message' => 'Lỗi xử lý: ' . $e->getMessage()
-            ]);
+            ];
         }
     }
 }
