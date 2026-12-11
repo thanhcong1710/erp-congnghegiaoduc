@@ -548,6 +548,23 @@
               <label>Ghi chú</label>
               <textarea class="vs-inputx vs-input--input normal" v-model="contract.note"></textarea>
             </div>
+            <!-- Văn bản ngoài ký kèm (phụ lục ký riêng...) → lưu vào Hồ sơ lưu trữ của HS sau khi tạo HĐ -->
+            <div class="vx-col w-full mb-4">
+              <label>Văn bản đính kèm <span class="text-gray-500 font-normal">(nếu có – phụ lục ký riêng, cam kết...)</span></label>
+              <div class="att-docs">
+                <div v-for="(d, i) in attachDocs" :key="i" class="att-doc-row">
+                  <i class="fa-solid fa-paperclip text-primary"></i>
+                  <span class="att-doc-name" :title="d.file.name">{{ d.file.name }}</span>
+                  <input class="vs-inputx vs-input--input normal att-doc-note" type="text" maxlength="250" v-model="d.note" placeholder="Tên văn bản (VD: Phụ lục ưu đãi)" />
+                  <button type="button" class="att-doc-del" title="Bỏ tệp" @click="attachDocs.splice(i, 1)"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <label class="att-doc-add">
+                  <i class="fa-solid fa-plus mr-1"></i> Chọn tệp
+                  <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx" @change="pickAttachDocs" />
+                </label>
+                <span class="att-doc-hint">PDF, ảnh, Word, Excel – tối đa 20MB/tệp. Tệp được lưu vào tab "Hồ sơ lưu trữ" của học sinh.</span>
+              </div>
+            </div>
           </div>
 
           <vs-alert :active.sync="alert.active" class="mb-5" :color="alert.color" closable icon-pack="feather" close-icon="icon-x">
@@ -647,6 +664,7 @@
     },
     data() {
       return {
+        attachDocs: [],
         datepickerOptions: {
           closed: true,
           value: "",
@@ -804,6 +822,35 @@
         })
     },
     methods: {
+      pickAttachDocs(e) {
+        const files = Array.from(e.target.files || [])
+        files.forEach(f => {
+          if (f.size > 20 * 1024 * 1024) {
+            this.$vs.notify({ title: 'Tệp quá lớn', text: `${f.name} vượt quá 20MB`, color: 'danger' })
+            return
+          }
+          this.attachDocs.push({ file: f, note: f.name.replace(/\.[^.]+$/, '') })
+        })
+        e.target.value = ''
+      },
+      // Tải lần lượt văn bản đính kèm sau khi tạo HĐ; trả về danh sách tệp lỗi
+      async uploadAttachDocs(contractId) {
+        const failed = []
+        for (const d of this.attachDocs) {
+          const fd = new FormData()
+          fd.append('file', d.file)
+          fd.append('note', (d.note || '').trim() || d.file.name)
+          fd.append('student_id', this.contract.student_id)
+          fd.append('contract_id', contractId)
+          try {
+            const res = await axios.p('/api/lms/students/upload-file', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+            if (!res.data || res.data.status !== 1) failed.push(d.file.name)
+          } catch (err) {
+            failed.push(d.file.name)
+          }
+        }
+        return failed
+      },
       autoLoadStudent(student_id, branch_id) {
         this.$vs.loading();
         axios.p(`/api/lms/students/search-contract`, {
@@ -1352,7 +1399,10 @@
         }
         this.$vs.loading()
         axios.p("/api/lms/contracts/add",this.contract)
-        .then((response) => {
+        .then(async (response) => {
+          const contractId = response.data && response.data.contract_id
+          let failed = []
+          if (contractId && this.attachDocs.length) failed = await this.uploadAttachDocs(contractId)
           this.$vs.loading.close();
           this.$vs.notify({
             title: 'Thành Công',
@@ -1361,6 +1411,11 @@
             iconPack: 'feather',
             icon: 'icon-check'
           })
+          if (failed.length) {
+            this.$vs.notify({ title: 'Chưa tải được văn bản', text: failed.join(', ') + ' – vui lòng tải lại ở trang chi tiết hợp đồng', color: 'warning', time: 8000 })
+            this.$router.push(`/lms/contracts/${contractId}/detail`)
+            return
+          }
           this.$router.push('/lms/contracts')
         })
         .catch((e) => {
@@ -1373,6 +1428,16 @@
 </script>
 
 <style scoped>
+.att-docs { display: flex; flex-direction: column; gap: 8px; }
+.att-doc-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; }
+.att-doc-name { font-size: 14px; font-weight: 600; color: #334155; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-doc-note { flex: 1; min-width: 160px; }
+.att-doc-del { width: 30px; height: 30px; border-radius: 6px; border: 1.5px solid #fecaca; background: #fef2f2; color: #dc2626; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+.att-doc-del:hover { background: #fee2e2; }
+.att-doc-add { align-self: flex-start; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 1.5px dashed #7367f0; border-radius: 8px; color: #5e50ee; font-size: 14px; font-weight: 600; cursor: pointer; background: #fff; }
+.att-doc-add:hover { background: rgba(115, 103, 240, 0.08); }
+.att-doc-add input { display: none; }
+.att-doc-hint { font-size: 13px; color: #64748b; }
 .end-estimate { min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 10px; font-size: 14px; color: #3730a3; background: #f1f5f9; border: 1px dashed #cbd5e1; border-radius: 5px; cursor: not-allowed; }
 .end-estimate__basis { font-size: 13px; color: #64748b; }
 .end-estimate__empty { font-size: 13px; color: #94a3b8; font-style: italic; }

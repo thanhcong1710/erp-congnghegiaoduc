@@ -13,11 +13,15 @@ use Illuminate\Support\Facades\DB;
  *               contracts.reserved_sessions + 1, tính lại số buổi đã học / còn lại / ngày kết thúc.
  *  - Bỏ BL    → XOÁ bản ghi bảo lưu đã tạo, buổi tính phí lại (status = 1) – trừ khi còn phiếu bảo lưu
  *               theo khoảng ngày (màn Bảo lưu) phủ ngày đó.
+ * Điểm danh "Học bù" (attendance_status = 3) = HS nghỉ buổi này nhưng đã học bù vào ngày khác:
+ *  - lưu ngày học bù vào make_up_sessions (status 2 = đã học bù), buổi vẫn tính phí như đi học;
+ *  - đổi sang trạng thái khác → huỷ bản ghi học bù (make_up_sessions status 3).
  * Dùng chung cho màn Điểm danh và phiếu Nhận xét tuần (cùng API lms/attendances/save).
  */
 class AttendanceReserve
 {
     const STATUS_BL = 4;
+    const STATUS_MAKEUP = 3; // Đã học bù vào ngày... (make_up_sessions status 2), tính như buổi đi học
     const SOURCE = 'attendance';
 
     /** Bản ghi bảo lưu do điểm danh tạo cho dòng schedule_has_student */
@@ -41,7 +45,7 @@ class AttendanceReserve
      * Ghi trạng thái điểm danh mới, đồng bộ bản ghi bảo lưu.
      * @return array [ok(bool), message]
      */
-    public static function save($shs, $newStatus, $note, $userId)
+    public static function save($shs, $newStatus, $note, $userId, $makeupDate = null)
     {
         $newStatus = (int)$newStatus;
         $wasBL = self::isBL($shs);
@@ -52,7 +56,7 @@ class AttendanceReserve
         }
 
         $message = 'Cập nhật thành công';
-        DB::transaction(function () use ($shs, $newStatus, $note, $userId, $now, $wasBL, &$message) {
+        DB::transaction(function () use ($shs, $newStatus, $note, $userId, $now, $wasBL, $makeupDate, &$message) {
             $update = ['attendance_status' => $newStatus, 'note' => $note, 'updated_at' => $now, 'updator_id' => $userId];
             $contractId = (int)$shs->contract_id;
 
@@ -92,10 +96,37 @@ class AttendanceReserve
                 $update['status'] = $covered ? 2 : ($shs->class_date <= date('Y-m-d') ? 1 : 0);
             }
 
+            self::syncMakeup($shs, $newStatus, $makeupDate, $userId, $now, $message);
+
             DB::table('schedule_has_student')->where('id', (int)$shs->id)->update($update);
             if ($contractId && ($newStatus === self::STATUS_BL || $wasBL)) self::recalc($contractId);
         });
         return [true, $message];
+    }
+
+    /** Học bù: ghi/huỷ bản ghi make_up_sessions gắn với buổi (schedule_student_id) */
+    private static function syncMakeup($shs, $newStatus, $makeupDate, $userId, $now, &$message)
+    {
+        $active = DB::table('make_up_sessions')->where('schedule_student_id', (int)$shs->id)->whereIn('status', [1, 2])->orderByDesc('id')->first();
+        $day = date('d/m/Y', strtotime($shs->class_date));
+        if ($newStatus === self::STATUS_MAKEUP) {
+            $row = ['to_class_date' => $makeupDate, 'status' => 2, 'updated_at' => $now, 'updator_id' => $userId];
+            if ($active) {
+                DB::table('make_up_sessions')->where('id', $active->id)->update($row);
+            } else {
+                DB::table('make_up_sessions')->insert($row + [
+                    'student_id' => (int)$shs->student_id, 'schedule_student_id' => (int)$shs->id,
+                    'from_class_id' => (int)$shs->class_id ?: null, 'from_class_date' => $shs->class_date,
+                    'created_at' => $now, 'creator_id' => $userId,
+                ]);
+            }
+            LogStudents::logAdd((int)$shs->student_id, 'Buổi ' . $day . ': đã học bù vào ngày ' . date('d/m/Y', strtotime($makeupDate)), $userId);
+            $message = 'Đã ghi nhận học bù ngày ' . date('d/m/Y', strtotime($makeupDate));
+        } elseif ($active && (int)$shs->attendance_status === self::STATUS_MAKEUP) {
+            DB::table('make_up_sessions')->where('schedule_student_id', (int)$shs->id)->whereIn('status', [1, 2])
+                ->update(['status' => 3, 'updated_at' => $now, 'updator_id' => $userId]);
+            LogStudents::logAdd((int)$shs->student_id, 'Buổi ' . $day . ': huỷ ghi nhận học bù (đổi điểm danh)', $userId);
+        }
     }
 
     /** Tính lại buổi đã học / còn lại / ngày kết thúc (u::updateDoneSessions cần HĐ đang học có lớp) */

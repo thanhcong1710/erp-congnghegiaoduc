@@ -183,6 +183,7 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('get-files', 'StudentsController@getFile');
                 Route::post('files', 'StudentsController@getFile');
                 Route::post('delete-file', 'StudentsController@deleteFile');
+                Route::post('update-birthday', 'StudentsController@updateBirthday');
                 Route::post('delete_files', 'StudentsController@deleteFile');
                 Route::post('validate_lms', 'StudentsController@validateLMS');
                 Route::post('cares', 'StudentCaresController@list');

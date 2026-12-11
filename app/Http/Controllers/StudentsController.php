@@ -384,6 +384,29 @@ class StudentsController extends Controller
         if (!empty($product_ids)) {
             $cond .= " AND c.product_id IN (" . implode(",", $product_ids) . ")";
         }
+        // Ngày sinh: tháng sinh / năm sinh / sinh nhật sắp tới / thiếu ngày sinh đầy đủ (chỉ năm hoặc trống)
+        $fullBirthday = "(s.date_of_birth IS NOT NULL AND IFNULL(s.birthday_year_only, 0) = 0)";
+        $birth_month = (int)data_get($request, 'birth_month');
+        if ($birth_month >= 1 && $birth_month <= 12) {
+            $cond .= " AND $fullBirthday AND MONTH(s.date_of_birth) = $birth_month";
+        }
+        $birth_year = (int)data_get($request, 'birth_year');
+        if ($birth_year >= 1990 && $birth_year <= 2100) {
+            $cond .= " AND YEAR(s.date_of_birth) = $birth_year";
+        }
+        // Sinh nhật kế tiếp (năm nay hoặc năm sau) – tính được cả ngày 29/02
+        $nextBirthday = "DATE_ADD(s.date_of_birth, INTERVAL (YEAR(CURDATE()) - YEAR(s.date_of_birth)
+            + IF(DATE_FORMAT(s.date_of_birth, '%m%d') < DATE_FORMAT(CURDATE(), '%m%d'), 1, 0)) YEAR)";
+        $birthdayConds = [
+            'today' => "$fullBirthday AND DATE_FORMAT(s.date_of_birth, '%m%d') = DATE_FORMAT(CURDATE(), '%m%d')",
+            'next7' => "$fullBirthday AND $nextBirthday BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 6 DAY)",
+            'this_month' => "$fullBirthday AND MONTH(s.date_of_birth) = MONTH(CURDATE())",
+            'missing' => "NOT $fullBirthday",
+        ];
+        $birthday_filter = (string)data_get($request, 'birthday_filter', '');
+        if (isset($birthdayConds[$birthday_filter])) {
+            $cond .= " AND " . $birthdayConds[$birthday_filter];
+        }
         // Người quản lý = Sale phụ trách: term_student_user.ec_id, Sale của HĐ hiện tại hoặc người quản lý KH bên CRM
         $manager_ids = array_values(array_filter(array_map('intval', (array)data_get($request, 'manager_id', []))));
         if (!empty($manager_ids)) {
@@ -566,6 +589,36 @@ class StudentsController extends Controller
      *  - thông tin phụ huynh/địa chỉ của các học sinh LMS khác cùng phụ huynh
      * SĐT chính (gud_mobile1 / mobile_1) không đồng bộ vì là khoá định danh khách hàng, chỉ sửa bên CRM.
      */
+    /** Sửa nhanh ngày sinh từ danh sách HS (đồng bộ sang học sinh CRM, có log) */
+    public function updateBirthday(Request $request)
+    {
+        $id = (int)data_get($request, 'student_id');
+        if (!$id || !Auth::user()->canAccessStudent($id)) {
+            return $this->denyRecordAccess();
+        }
+        $pre = u::first("SELECT * FROM students WHERE id = $id");
+        if (!$pre) {
+            return response()->json((object)['status' => 0, 'message' => 'Học sinh không tồn tại']);
+        }
+        $raw = trim((string)data_get($request, 'date_of_birth'));
+        $bd = u::parseBirthday($raw, data_get($request, 'birthday_year_only'));
+        if ($raw !== '' && !$bd['date']) {
+            return response()->json((object)['status' => 0, 'message' => 'Ngày sinh không hợp lệ (nhập yyyy hoặc dd/mm/yyyy)']);
+        }
+        $now = date('Y-m-d H:i:s');
+        $userId = Auth::user()->id;
+        $update = ['date_of_birth' => $bd['date'], 'birthday_year_only' => $bd['year_only'], 'updated_at' => $now, 'updator_id' => $userId];
+        u::updateSimpleRow($update, ['id' => $id], 'students');
+        LogStudents::logUpdateInfo($pre, $update, $userId);
+        foreach (u::query("SELECT * FROM crm_students WHERE lms_id = $id") as $cs) {
+            $crm = ['birthday' => $bd['date'], 'birthday_year_only' => $bd['year_only'], 'updated_at' => $now, 'updator_id' => $userId];
+            u::updateSimpleRow($crm, ['id' => $cs->id], 'crm_students');
+            LogParents::logUpdateStudentInfo($cs, $crm, $userId);
+        }
+        return response()->json((object)['status' => 1, 'message' => 'Đã cập nhật ngày sinh',
+            'data' => ['date_of_birth' => $bd['date'], 'birthday_year_only' => $bd['year_only']]]);
+    }
+
     private static function syncLmsStudentToCrm($lms_student_id, $data)
     {
         $user_id = Auth::user()->id;
@@ -870,10 +923,28 @@ class StudentsController extends Controller
         if (!Auth::user()->canAccessStudent($student_id)) {
             return $this->denyRecordAccess();
         }
-        $data = u::query("SELECT *
-            FROM file_has_student
-            WHERE status=1 AND student_id = $student_id ORDER BY id DESC");
+        $hasContract = self::fileHasContractCol();
+        $cond = "f.status = 1 AND f.student_id = $student_id";
+        $contract_id = (int)data_get($request, 'contract_id');
+        if ($hasContract && $contract_id) {
+            $cond .= " AND f.contract_id = $contract_id";
+        }
+        $contractCols = $hasContract
+            ? "f.contract_id, (SELECT c.code FROM contracts AS c WHERE c.id = f.contract_id) AS contract_code,"
+            : "NULL AS contract_id, NULL AS contract_code,";
+        $data = u::query("SELECT f.id, f.student_id, f.file_name, f.file_path, f.note, f.created_at, $contractCols
+                (SELECT name FROM users WHERE id = f.creator_id) AS creator_name
+            FROM file_has_student AS f
+            WHERE $cond ORDER BY f.id DESC");
         return response()->json($data);
+    }
+
+    /** Bảng hồ sơ lưu trữ đã có cột contract_id (migration 2026_12_11_000001) chưa */
+    public static function fileHasContractCol()
+    {
+        static $has = null;
+        if ($has === null) $has = \Illuminate\Support\Facades\Schema::hasColumn('file_has_student', 'contract_id');
+        return $has;
     }
     public function uploadFile(Request $request)
     {
@@ -889,6 +960,24 @@ class StudentsController extends Controller
             return $this->denyRecordAccess();
         }
         $note = $request->input('note');
+        if (!$file || !$file->isValid()) {
+            return response()->json(['status' => 0, 'message' => 'Vui lòng chọn tệp đính kèm hợp lệ.']);
+        }
+        if ($file->getSize() > 20 * 1024 * 1024) {
+            return response()->json(['status' => 0, 'message' => 'Tệp vượt quá 20MB.']);
+        }
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'doc', 'docx', 'xls', 'xlsx'], true)) {
+            return response()->json(['status' => 0, 'message' => 'Chỉ nhận tệp PDF, ảnh, Word hoặc Excel.']);
+        }
+        // Văn bản đính kèm hợp đồng: HĐ phải thuộc đúng học sinh
+        $contract_id = (int)$request->input('contract_id');
+        if ($contract_id) {
+            $ct = u::first("SELECT id FROM contracts WHERE id = $contract_id AND student_id = $student_id");
+            if (!$ct) {
+                return response()->json(['status' => 0, 'message' => 'Hợp đồng không thuộc học sinh này.']);
+            }
+        }
 
         // Tạo thư mục lưu file
         $dir = public_path('static/upload/student_files/' . date('Y_m'));
@@ -904,7 +993,7 @@ class StudentsController extends Controller
         $dir_file_insert = str_replace(public_path(), '', $dir . '/' . $filename);
 
         // Lưu vào DB
-        u::insertSimpleRow([
+        $row = [
             'student_id' => $student_id,
             'file_name' => $file->getClientOriginalName(),
             'file_path' => $dir_file_insert,
@@ -912,7 +1001,15 @@ class StudentsController extends Controller
             'created_at' => now(),
             'creator_id' => Auth::id(),
             'status' => 1
-        ], 'file_has_student');
+        ];
+        if ($contract_id && self::fileHasContractCol()) {
+            $row['contract_id'] = $contract_id;
+        }
+        u::insertSimpleRow($row, 'file_has_student');
+        if ($contract_id) {
+            $code = data_get(u::first("SELECT code FROM contracts WHERE id = $contract_id"), 'code');
+            LogStudents::logAdd($student_id, "Đính kèm văn bản '" . $file->getClientOriginalName() . "' vào hợp đồng $code", Auth::id());
+        }
 
         return response()->json([
             'status' => 1,

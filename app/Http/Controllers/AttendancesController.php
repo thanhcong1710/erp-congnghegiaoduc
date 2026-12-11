@@ -43,7 +43,8 @@ class AttendancesController extends Controller
             FROM classes AS cl WHERE cl.id = $classId AND cl.branch_id IN (" . $this->branchIds() . ")");
         if (!$cls) return response()->json((object)['status' => 0, 'message' => 'Không tìm thấy lớp hoặc bạn không có quyền', 'data' => null]);
         $students = DB::select("SELECT ss.id, ss.student_id, ss.contract_id, ss.note, ss.status,
-                IF(ss.status = 2 AND ss.attendance_status = 0, 4, IF(ss.attendance_status = 3, 1, ss.attendance_status)) AS attendance_status,
+                IF(ss.status = 2 AND ss.attendance_status = 0, 4, ss.attendance_status) AS attendance_status,
+                (SELECT m.to_class_date FROM make_up_sessions AS m WHERE m.schedule_student_id = ss.id AND m.status = 2 ORDER BY m.id DESC LIMIT 1) AS makeup_date,
                 s.name, s.lms_code,
                 COALESCE(NULLIF((SELECT cp.name FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), ''), s.gud_name1) AS parent_name,
                 COALESCE(NULLIF((SELECT cp.mobile_1 FROM crm_students AS cs JOIN crm_parents AS cp ON cp.id = cs.parent_id WHERE cs.lms_id = s.id ORDER BY cs.id DESC LIMIT 1), ''), s.gud_mobile1) AS parent_mobile,
@@ -179,8 +180,18 @@ class AttendancesController extends Controller
     public function save(Request $request){
         $id = (int)data_get($request, 'id');
         $attendance_status = (int)data_get($request, 'attendance_status');
-        if (!in_array($attendance_status, [0, 1, 2, 4], true)) { // 0: Chưa điểm danh, 1: Đi học, 2: Nghỉ học, 4: Bảo lưu (BL)
+        if (!in_array($attendance_status, [0, 1, 2, 3, 4], true)) { // 0: Chưa điểm danh, 1: Đi học, 2: Nghỉ học, 3: Đã học bù, 4: Bảo lưu (BL)
             return response()->json(['status' => 0, 'message' => 'Trạng thái điểm danh không hợp lệ']);
+        }
+        $makeup_date = null;
+        if ($attendance_status === AttendanceReserve::STATUS_MAKEUP) {
+            $makeup_date = (string)data_get($request, 'makeup_date');
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $makeup_date) || !strtotime($makeup_date)) {
+                return response()->json(['status' => 0, 'message' => 'Vui lòng chọn ngày học bù']);
+            }
+            if ($makeup_date > date('Y-m-d')) {
+                return response()->json(['status' => 0, 'message' => 'Ngày học bù không được sau hôm nay']);
+            }
         }
         $shs = DB::table('schedule_has_student')->where('id', $id)->first();
         if (!$shs) {
@@ -191,7 +202,7 @@ class AttendancesController extends Controller
             return response()->json(['status' => 0, 'message' => 'Buổi học chưa diễn ra, chưa thể điểm danh']);
         }
         // BL ↔ bản ghi bảo lưu 1 buổi (không tính phí buổi đó); bỏ BL thì xoá bản ghi đã tạo
-        list($ok, $message) = AttendanceReserve::save($shs, $attendance_status, data_get($request, 'note'), Auth::user()->id);
+        list($ok, $message) = AttendanceReserve::save($shs, $attendance_status, data_get($request, 'note'), Auth::user()->id, $makeup_date);
         return response()->json(['status' => $ok ? 1 : 0, 'message' => $message]);
     }
 

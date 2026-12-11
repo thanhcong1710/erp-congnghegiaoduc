@@ -138,6 +138,32 @@
         </div>
       </div>
 
+      <div class="vx-row">
+        <!-- Sinh nhật / ngày sinh -->
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
+          <label class="filter-label"><i class="fa-solid fa-cake-candles text-primary mr-1"></i> Sinh nhật / Ngày sinh</label>
+          <multiselect
+            class="custom-multiselect"
+            name="search_birthday"
+            placeholder="Tất cả"
+            v-model="searchData.birthday"
+            :options="birthdayOptions"
+            label="label"
+            track-by="id"
+            group-values="items"
+            group-label="group"
+            :searchable="false"
+            selectedLabel="" selectLabel="" deselectLabel=""
+          ></multiselect>
+        </div>
+        <!-- Năm sinh -->
+        <div class="vx-col lg:w-1/5 md:w-1/3 sm:w-1/2 w-full mb-3">
+          <label class="filter-label"><i class="fa-regular fa-calendar text-primary mr-1"></i> Năm sinh</label>
+          <input class="filter-input-text" type="number" min="1990" :max="currentYear" v-model.trim="searchData.birth_year"
+            placeholder="VD: 2019" @keyup.enter="getData" />
+        </div>
+      </div>
+
       <!-- Action Buttons Row (Below inputs like Checkin) -->
       <div class="filter-actions-bar">
         <button class="btn-filter-action btn-filter-submit" @click="getData" title="Tìm kiếm">
@@ -181,6 +207,18 @@
     <vs-popup class="care-popup" :title="carePopup.student ? 'Chăm sóc: ' + carePopup.student.name + (carePopup.student.lms_code ? ' (' + carePopup.student.lms_code + ')' : '') : 'Chăm sóc học sinh'"
       :active.sync="carePopup.show">
       <student-cares v-if="carePopup.show && carePopup.student" :student-id="carePopup.student.id" compact @saved="getData(true)" />
+    </vs-popup>
+
+    <!-- Popup sửa nhanh ngày sinh -->
+    <vs-popup class="bd-popup" :title="bdPopup.student ? 'Ngày sinh: ' + bdPopup.student.name : 'Ngày sinh'" :active.sync="bdPopup.show">
+      <div v-if="bdPopup.student">
+        <label class="filter-label">Ngày sinh học sinh</label>
+        <birthday-input v-model="bdPopup.value" />
+        <div class="flex justify-end mt-4" style="gap: 8px">
+          <vs-button color="dark" type="border" @click="bdPopup.show = false">Hủy</vs-button>
+          <vs-button color="primary" :disabled="bdPopup.saving" @click="saveBirthday"><i class="fa fa-save mr-1"></i>Lưu</vs-button>
+        </div>
+      </div>
     </vs-popup>
 
     <!-- Table / Content Card -->
@@ -264,9 +302,12 @@
 
           <!-- Info Body -->
           <div class="mobile-info-body py-2.5 text-sm space-y-1.5">
-            <div class="flex items-center justify-between text-gray-600" v-if="item.date_of_birth">
+            <div class="flex items-center justify-between text-gray-600">
               <span class="text-gray-500"><i class="fa-regular fa-calendar text-gray-400 mr-1.5"></i>Ngày sinh:</span>
-              <span class="font-medium text-gray-800">{{ formatBirthday(item.date_of_birth, item.birthday_year_only) }}</span>
+              <span class="font-medium text-gray-800">
+                {{ item.date_of_birth ? formatBirthday(item.date_of_birth, item.birthday_year_only) : '—' }}
+                <button type="button" class="bd-edit-btn" title="Sửa ngày sinh" @click="openBirthday(item)"><i class="fa-solid fa-pen"></i></button>
+              </span>
             </div>
 
             <div class="flex items-center justify-between text-gray-600">
@@ -422,9 +463,12 @@
                       {{ item.gender == 'F' ? 'Nữ' : 'Nam' }}
                     </span>
                   </div>
-                  <div class="text-gray-500" v-if="item.date_of_birth">
+                  <div class="text-gray-500 bd-line">
                     <i class="fa-regular fa-calendar mr-1 text-gray-400"></i>
-                    {{ formatBirthday(item.date_of_birth, item.birthday_year_only) }}
+                    <template v-if="item.date_of_birth">{{ formatBirthday(item.date_of_birth, item.birthday_year_only) }}</template>
+                    <span v-else class="text-gray-400">Chưa có ngày sinh</span>
+                    <span v-if="isBirthdaySoon(item)" class="bd-soon" :title="'Sinh nhật ' + birthdayDayMonth(item)"><i class="fa-solid fa-cake-candles mr-1"></i>{{ birthdayDayMonth(item) }}</span>
+                    <button type="button" class="bd-edit-btn" title="Sửa ngày sinh" @click="openBirthday(item)"><i class="fa-solid fa-pen"></i></button>
                   </div>
                   <div v-if="item.aspiration" class="goal-line" :title="'Mong muốn / mục tiêu của gia đình: ' + item.aspiration">
                     <i class="fa-solid fa-bullseye mr-1"></i>{{ item.aspiration }}
@@ -582,9 +626,11 @@ import DatePicker from "vue2-datepicker";
 import u from '../../../until/helper.js'
 import RegisteredScheduleTags from '../../../components/RegisteredScheduleTags.vue'
 import StudentCares from './components/studentCares.vue'
+import BirthdayInput from '../../../components/BirthdayInput.vue'
 
 export default {
   components: {
+    BirthdayInput,
     Multiselect,
     DatePicker,
     vSelect,
@@ -626,6 +672,17 @@ export default {
         { id: 'stale', label: 'Quá 15 ngày chưa chăm sóc' },
       ],
       careSummary: { overdue: 0, today: 0, stale: 0 },
+      birthdayOptions: [
+        { group: 'Sinh nhật', items: [
+          { id: 'today', label: 'Sinh nhật hôm nay' },
+          { id: 'next7', label: 'Sinh nhật 7 ngày tới' },
+          { id: 'this_month', label: 'Sinh nhật trong tháng này' },
+        ] },
+        { group: 'Tháng sinh', items: Array.from({ length: 12 }, (_, i) => ({ id: 'm' + (i + 1), label: 'Sinh tháng ' + (i + 1) })) },
+        { group: 'Dữ liệu', items: [{ id: 'missing', label: 'Chưa có ngày sinh đầy đủ' }] },
+      ],
+      currentYear: new Date().getFullYear(),
+      bdPopup: { show: false, student: null, value: '', saving: false },
       careWarnDays: 15,
       carePopup: { show: false, student: null },
       product_list: [],
@@ -639,6 +696,8 @@ export default {
         arr_product: [],
         arr_manager: [],
         care_filter: null,
+        birthday: null,
+        birth_year: '',
       },
       branch_list: [],
       manager_list: [],
@@ -704,6 +763,52 @@ export default {
   methods: {
     formatBirthday(date, yearOnly) {
       return u.formatBirthday(date, yearOnly)
+    },
+    birthdayParam() {
+      const id = this.searchData.birthday ? this.searchData.birthday.id : ''
+      if (/^m\d+$/.test(id)) return { filter: '', month: Number(id.slice(1)) }
+      return { filter: id, month: '' }
+    },
+    // Sinh nhật trong 7 ngày tới (chỉ khi có ngày sinh đầy đủ)
+    isBirthdaySoon(item) {
+      if (!item.date_of_birth || +item.birthday_year_only === 1) return false
+      const r = String(item.date_of_birth).match(/^(\d{4})-(\d{2})-(\d{2})/)
+      if (!r) return false
+      const now = new Date(); now.setHours(0, 0, 0, 0)
+      let next = new Date(now.getFullYear(), +r[2] - 1, +r[3])
+      if (next < now) next = new Date(now.getFullYear() + 1, +r[2] - 1, +r[3])
+      return (next - now) / 86400000 <= 6
+    },
+    birthdayDayMonth(item) {
+      const r = String(item.date_of_birth || '').match(/^\d{4}-(\d{2})-(\d{2})/)
+      return r ? `${r[2]}/${r[1]}` : ''
+    },
+    openBirthday(item) {
+      this.bdPopup = { show: true, student: item, value: item.date_of_birth ? u.formatBirthday(item.date_of_birth, item.birthday_year_only) : '', saving: false }
+    },
+    saveBirthday() {
+      const st = this.bdPopup.student
+      const v = (this.bdPopup.value || '').trim()
+      const bd = u.parseManualBirthday(v) || { date: '', yearOnly: 0 }
+      if (v !== '' && !bd.date) {
+        this.$vs.notify({ title: 'Lỗi', text: 'Ngày sinh không hợp lệ – nhập yyyy hoặc dd/mm/yyyy', color: 'danger' })
+        return
+      }
+      this.bdPopup.saving = true
+      axios.p('/api/lms/students/update-birthday', { student_id: st.id, date_of_birth: bd.date || '', birthday_year_only: bd.yearOnly })
+        .then(res => {
+          this.bdPopup.saving = false
+          const d = res.data || {}
+          if (d.status !== 1) {
+            this.$vs.notify({ title: 'Lỗi', text: d.message || 'Không lưu được ngày sinh', color: 'danger' })
+            return
+          }
+          st.date_of_birth = d.data.date_of_birth
+          st.birthday_year_only = d.data.birthday_year_only
+          this.bdPopup.show = false
+          this.$vs.notify({ title: 'Thành công', text: d.message, color: 'success', iconPack: 'feather', icon: 'icon-check' })
+        })
+        .catch(() => { this.bdPopup.saving = false })
     },
     handleResize() {
       this.windowWidth = window.innerWidth;
@@ -827,6 +932,8 @@ export default {
       this.searchData.arr_product = [];
       this.searchData.arr_manager = [];
       this.searchData.care_filter = null;
+      this.searchData.birthday = null;
+      this.searchData.birth_year = '';
       this.pagination.cpage = 1;
       this.getData();
     },
@@ -848,6 +955,9 @@ export default {
         product_id: this.searchData.arr_product.map(item => item.id),
         manager_id: (this.searchData.arr_manager || []).map(item => item.id),
         care_filter: this.searchData.care_filter ? this.searchData.care_filter.id : '',
+        birthday_filter: this.birthdayParam().filter,
+        birth_month: this.birthdayParam().month,
+        birth_year: this.searchData.birth_year || '',
         pagination: this.pagination,
       };
       if (silent !== true) this.$vs.loading();
@@ -896,6 +1006,11 @@ export default {
 .care-add-btn { display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #7367f0; background: #ffffff; border: 1.5px solid #c7c2fa; border-radius: 6px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
 .care-add-btn:hover { background: #7367f0; color: #ffffff; border-color: #7367f0; }
 .care-popup >>> .vs-popup { width: 720px; max-width: 96vw; }
+.bd-popup >>> .vs-popup { width: 420px; max-width: 96vw; }
+.bd-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.bd-edit-btn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; width: 26px; height: 26px; border-radius: 6px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-left: 4px; }
+.bd-edit-btn:hover { border-color: #7367f0; color: #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); }
+.bd-soon { display: inline-flex; align-items: center; white-space: nowrap !important; font-size: 13px; font-weight: 600; color: #be185d; background: #fce7f3; border-radius: 99px; padding: 2px 8px; }
 .badge-total-students {
   display: inline-flex;
   align-items: center;

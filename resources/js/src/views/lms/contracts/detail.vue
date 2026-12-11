@@ -463,6 +463,14 @@
         </div>
       </div>
 
+      <!-- Văn bản đính kèm HĐ (lưu chung Hồ sơ lưu trữ của HS) -->
+      <div class="vx-row mt-5" v-if="contract_info.student_id && (contract_info.id || contract_info.contract_id)">
+        <div class="vx-col w-full">
+          <h5 class="w-full mb-3"><i class="fa-solid fa-paperclip mr-1"></i> Văn bản đính kèm (nếu có)</h5>
+          <student-files :student_info="{ id: contract_info.student_id }" :contract-id="contract_info.id || contract_info.contract_id" />
+        </div>
+      </div>
+
       <div class="vx-row mt-5">
         <div class="vx-col w-full text-right">
           <router-link class="btn btn-danger" :to="`/lms/contracts`">
@@ -539,9 +547,11 @@
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
+  import StudentFiles from '../students/components/studentFiles.vue'
   
   export default {
     components: {
+      StudentFiles,
       MoneyInput,
       datepicker,
       "vue-select": select,

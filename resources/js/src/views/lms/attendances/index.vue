@@ -268,6 +268,9 @@
                       <span class="att-cell__flag" v-if="cell(item, sche).saving"><i class="fa-solid fa-spinner fa-spin"></i></span>
                       <span class="att-cell__flag ok" v-else-if="cell(item, sche).saved"><i class="fa-solid fa-check"></i></span>
                     </div>
+                    <div v-if="cell(item, sche).attendance_status === MK && cell(item, sche).makeup_date" class="att-mk-date">
+                      <i class="fa-solid fa-rotate"></i>bù {{ fmtDate(cell(item, sche).makeup_date) }}
+                    </div>
                   </template>
                   <span v-else class="att-na" title="Học sinh không có lịch buổi này">—</span>
                 </td>
@@ -275,6 +278,7 @@
                   <strong>{{ rowStats(item).present }}</strong><span class="att-sub">/{{ rowStats(item).total }}</span>
                   <div v-if="rowStats(item).absent" class="att-absent-text">nghỉ {{ rowStats(item).absent }}</div>
                   <div v-if="rowStats(item).reserve" class="att-reserve-text">BL {{ rowStats(item).reserve }}</div>
+                  <div v-if="rowStats(item).makeup" class="att-mk-text">HB {{ rowStats(item).makeup }}</div>
                 </td>
               </tr>
               <tr v-if="!filteredStudents.length">
@@ -313,6 +317,7 @@
             <span class="att-badge success">Đi học {{ modalStats.present }}</span>
             <span class="att-badge danger">Nghỉ {{ modalStats.absent }}</span>
             <span class="att-badge warning">BL {{ modalStats.reserve }}</span>
+            <span v-if="modalStats.makeup" class="att-badge info">Học bù {{ modalStats.makeup }}</span>
             <span class="att-badge">Chưa ĐD {{ modalStats.pending }}</span>
           </div>
           <div class="att-modal__actions">
@@ -349,6 +354,9 @@
                 <span class="att-cell__flag" v-if="r.saving"><i class="fa-solid fa-spinner fa-spin"></i></span>
                 <span class="att-cell__flag ok" v-else-if="r.saved"><i class="fa-solid fa-check"></i></span>
               </div>
+              <div v-if="r.attendance_status === MK && r.makeup_date" class="att-mk-date">
+                <i class="fa-solid fa-rotate"></i>Đã học bù ngày {{ fmtDate(r.makeup_date) }}
+              </div>
             </div>
             <div v-if="!modal.students.length" class="att-table-empty"><i class="fa-regular fa-face-meh-blank"></i> Buổi này chưa có học sinh</div>
             <div v-if="modal.makeups.length" class="att-modal__makeup">
@@ -356,6 +364,31 @@
               <div v-for="m in modal.makeups" :key="'m' + m.id" class="att-sub">{{ m.name }} ({{ m.lms_code }}) – từ {{ m.from_class || '—' }} · {{ m.status == 2 ? 'Đã học bù' : 'Đăng ký học bù' }}</div>
             </div>
           </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ POPUP NGÀY HỌC BÙ ============ -->
+    <div v-if="mk.open" class="att-modal att-modal--top" @click.self="cancelMakeup">
+      <div class="att-modal__box att-mk-box">
+        <div class="att-modal__head">
+          <div>
+            <div class="att-modal__title"><i class="fa-solid fa-rotate mr-2"></i>Ghi nhận học bù</div>
+            <div class="att-sub mt-1">{{ mk.studentName }} · nghỉ buổi {{ fmtDate(mk.classDate) }}</div>
+          </div>
+          <button type="button" class="att-modal__close" title="Đóng" @click="cancelMakeup"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="att-mk-body">
+          <label class="att-mk-label">Đã học bù vào ngày <span class="text-danger">*</span></label>
+          <datepicker v-model="mk.date" format="YYYY-MM-DD" value-type="format" :lang="datepickerOptions.lang"
+            :not-after="today" :clearable="false" style="width: 100%" placeholder="Chọn ngày học bù" />
+          <label class="att-mk-label mt-3">Ghi chú (lớp / giáo viên dạy bù...)</label>
+          <input v-model="mk.note" type="text" class="att-mk-input" maxlength="250" placeholder="VD: Học bù cùng lớp CS2.UC.03" />
+          <div class="att-sub mt-3">Buổi học bù được tính như buổi đi học (vẫn trừ 1 buổi trong khoá).</div>
+        </div>
+        <div class="att-mk-foot">
+          <button type="button" class="att-btn" @click="cancelMakeup">Hủy</button>
+          <button type="button" class="att-btn primary" :disabled="!mk.date" @click="confirmMakeup"><i class="fa-solid fa-check"></i>Lưu học bù</button>
         </div>
       </div>
     </div>
@@ -371,6 +404,7 @@
 
   const LS_KEY = 'attendances_filter_v3'
   const BL = '4'
+  const MK = '3' // Đã học bù vào ngày...
   const DOW = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
 
   export default {
@@ -387,11 +421,13 @@
           { value: 0, label: 'Chưa điểm danh' },
           { value: 1, label: 'Đi học' },
           { value: 2, label: 'Nghỉ học' },
+          { value: 3, label: 'Đã học bù (HB)' },
           { value: 4, label: 'Bảo lưu (BL)' },
         ],
         segOptions: [
           { value: 1, label: 'Đi học', icon: 'fa-solid fa-check' },
           { value: 2, label: 'Nghỉ', icon: 'fa-solid fa-xmark' },
+          { value: 3, label: 'Học bù', icon: 'fa-solid fa-rotate' },
           { value: 4, label: 'BL', icon: 'fa-solid fa-pause' },
           { value: 0, label: 'Chưa', icon: 'fa-regular fa-circle' },
         ],
@@ -414,6 +450,8 @@
         search: { keyword: '', results: [], item: null, timer: null },
         highlight: '',
         modal: { open: false, loading: false, session: {}, students: [], makeups: [], reportStatus: null },
+        mk: { open: false, row: null, date: null, note: '', studentName: '', classDate: '' },
+        MK,
         // Bảng tháng
         att: { class_id: '', date_select: moment().format('MM/YYYY'), all_months: false },
         keyword: '',
@@ -461,10 +499,10 @@
       showTeacher() { return !this.teacherOnly && !this.filter.teacher },
       modalFuture() { return this.modal.session.class_date > this.today },
       modalStats() {
-        const r = { present: 0, absent: 0, reserve: 0, pending: 0 }
+        const r = { present: 0, absent: 0, reserve: 0, pending: 0, makeup: 0 }
         this.modal.students.forEach(s => {
           const v = s.attendance_status
-          if (v === '1') r.present++; else if (v === '2') r.absent++; else if (v === BL) r.reserve++; else r.pending++
+          if (v === '1') r.present++; else if (v === MK) { r.present++; r.makeup++ } else if (v === '2') r.absent++; else if (v === BL) r.reserve++; else r.pending++
         })
         return r
       },
@@ -488,7 +526,7 @@
             const c = st.attendances && st.attendances[sc.date_key]
             if (!c || !c.id) return
             total++
-            if (c.attendance_status == 1) present++
+            if (c.attendance_status == 1 || c.attendance_status == 3) present++
             else if (c.attendance_status == 2) absent++
             else if (c.attendance_status == 4) reserve++
             else if (c.attendance_status == 0) pending++
@@ -718,6 +756,7 @@
       // Bật/tắt BL tạo/xoá bản ghi bảo lưu (ảnh hưởng học phí) → hỏi xác nhận trước
       onChangeStatus(c, studentName, classDate) {
         const next = c.attendance_status, prev = c.prev_status
+        if (next === MK) return this.openMakeup(c, studentName, classDate)
         if (next !== BL && prev !== BL) return this.save(c)
         const day = this.fmtDate(classDate)
         this.$vs.dialog({
@@ -733,10 +772,32 @@
           cancel: () => { c.attendance_status = prev }
         })
       },
-      save(data, silent = false) {
+      /* ---------- Học bù: hỏi ngày học bù trước khi lưu ---------- */
+      openMakeup(c, studentName, classDate) {
+        this.mk = { open: true, row: c, date: c.makeup_date || this.today, note: c.note || '', studentName, classDate }
+      },
+      cancelMakeup() {
+        const c = this.mk.row
+        if (c) c.attendance_status = c.prev_status
+        this.mk.open = false
+      },
+      confirmMakeup() {
+        const c = this.mk.row
+        if (!c || !this.mk.date) return
+        const wasBL = c.prev_status === BL
+        this.mk.open = false
+        this.$set(c, 'note', this.mk.note)
+        this.save(c, false, this.mk.date).then(ok => {
+          if (ok) { this.$set(c, 'makeup_date', this.mk.date); if (wasBL) this.loadStudentsIfGrid() }
+        })
+      },
+      loadStudentsIfGrid() { if (this.viewMode === 'grid') this.loadStudents() },
+      save(data, silent = false, makeupDate = null) {
         data.saving = true
         data.saved = false
-        return axios.p(`/api/lms/attendances/save`, { id: data.id, attendance_status: data.attendance_status, note: data.note })
+        const payload = { id: data.id, attendance_status: data.attendance_status, note: data.note }
+        if (data.attendance_status === MK) payload.makeup_date = makeupDate || data.makeup_date
+        return axios.p(`/api/lms/attendances/save`, payload)
           .then(res => {
             data.saving = false
             if (!res.data || res.data.status !== 1) {
@@ -744,7 +805,8 @@
               this.$vs.notify({ title: 'Lỗi', text: (res.data && res.data.message) || 'Không lưu được điểm danh', color: 'danger' })
               return false
             }
-            const blChanged = data.attendance_status === BL || data.prev_status === BL
+            const blChanged = data.attendance_status === BL || data.prev_status === BL || data.attendance_status === MK
+            if (data.attendance_status !== MK) data.makeup_date = null
             data.saved = true
             data.prev_status = data.attendance_status
             setTimeout(() => { data.saved = false }, 1500)
@@ -768,16 +830,17 @@
       },
       cell(student, sche) { return student.attendances ? student.attendances[sche.date_key] : null },
       rowStats(student) {
-        let total = 0, present = 0, absent = 0, reserve = 0
+        let total = 0, present = 0, absent = 0, reserve = 0, makeup = 0
         this.shedules.forEach(sc => {
           const c = this.cell(student, sc)
           if (!c || !c.id) return
           total++
           if (c.attendance_status == 1) present++
+          else if (c.attendance_status == 3) { present++; makeup++ }
           else if (c.attendance_status == 2) absent++
           else if (c.attendance_status == 4) reserve++
         })
-        return { total, present, absent, reserve }
+        return { total, present, absent, reserve, makeup }
       },
       toggleAllMonths() { this.att.all_months = !this.att.all_months; this.loadStudents() },
       shiftMonth(step) {
@@ -797,8 +860,9 @@
               Object.keys(st.attendances || {}).forEach(k => {
                 const c = st.attendances[k]
                 if (c && c.id) {
-                  const v = c.attendance_status == 3 ? 1 : (c.attendance_status == null ? 0 : c.attendance_status)
+                  const v = c.attendance_status == null ? 0 : c.attendance_status
                   c.attendance_status = String(v)
+                  this.$set(c, 'makeup_date', c.to_class_status == 2 ? c.to_class_date : null)
                   this.$set(c, 'saving', false)
                   this.$set(c, 'saved', false)
                   this.$set(c, 'prev_status', c.attendance_status)
@@ -928,6 +992,7 @@
 .att-legend .st-1 i { background: #dcfce7; border-color: #22c55e; }
 .att-legend .st-2 i { background: #fee2e2; border-color: #ef4444; }
 .att-legend .st-4 i { background: #fef3c7; border-color: #f59e0b; }
+.att-legend .st-3 i { background: #e0f2fe; border-color: #0ea5e9; }
 
 /* ---------- Pills / badges ---------- */
 .att-pill, .att-badge { display: inline-flex !important; align-items: center; white-space: nowrap !important; font-size: 13px; font-weight: 600; border-radius: 99px; line-height: 1; }
@@ -989,6 +1054,7 @@
 .att-page select.att-status.st-0:not(:disabled) { background-color: #fff !important; border: 1.5px solid #cbd5e1 !important; color: #475569 !important; }
 .att-page select.att-status.st-1:not(:disabled) { background-color: #dcfce7 !important; border: 1.5px solid #22c55e !important; color: #15803d !important; }
 .att-page select.att-status.st-2:not(:disabled) { background-color: #fee2e2 !important; border: 1.5px solid #ef4444 !important; color: #b91c1c !important; }
+.att-page select.att-status.st-3:not(:disabled) { background-color: #e0f2fe !important; border: 1.5px solid #0ea5e9 !important; color: #0369a1 !important; }
 .att-page select.att-status.st-4:not(:disabled) { background-color: #fef3c7 !important; border: 1.5px solid #f59e0b !important; color: #b45309 !important; }
 .att-page select.att-status:not(:disabled):hover,
 .att-page select.att-status:not(:disabled):focus { border-color: #7367f0 !important; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.2) !important; }
@@ -1087,6 +1153,22 @@
 .att-seg__btn.active.v1 { background: #dcfce7; color: #15803d; }
 .att-seg__btn.active.v2 { background: #fee2e2; color: #b91c1c; }
 .att-seg__btn.active.v4 { background: #fef3c7; color: #b45309; }
+.att-seg__btn.active.v3 { background: #e0f2fe; color: #0369a1; }
+.att-badge.info { background: #e0f2fe; color: #0369a1; }
+.att-mk-date { margin-top: 4px; font-size: 13px; font-weight: 600; color: #0369a1; white-space: nowrap; }
+.att-mk-date i { margin-right: 4px; }
+.att-mrow .att-mk-date { width: 100%; text-align: right; margin-top: 0; }
+.att-mk-text { font-size: 13px; color: #0369a1; font-weight: 600; }
+.att-modal--top { z-index: 52100; align-items: center; }
+.att-mk-box { max-width: 460px; }
+.att-mk-body { padding: 16px 20px; }
+.att-mk-label { display: block; font-size: 14px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+.att-mk-input { width: 100%; height: 38px; padding: 0 12px; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; color: #1e293b; outline: none; }
+.att-mk-input:focus { border: 2px solid #7367f0; box-shadow: 0 0 0 3px rgba(115, 103, 240, 0.15); }
+.att-mk-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 18px; border-top: 1px solid #eef2f7; }
+.att-btn.primary { background: #7367f0; border-color: #7367f0; color: #fff; }
+.att-btn.primary:hover { background: #5e50ee; color: #fff; }
+.att-btn:disabled { cursor: not-allowed; background: #f1f5f9; border: 1px dashed #cbd5e1; color: #94a3b8; box-shadow: none; }
 .att-seg__btn.active.v0 { background: #f1f5f9; color: #334155; }
 .att-modal__makeup { margin-top: 12px; padding: 10px 12px; background: #f8fafc; border-radius: 8px; }
 </style>
