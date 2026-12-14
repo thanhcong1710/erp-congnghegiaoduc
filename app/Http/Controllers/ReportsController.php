@@ -1235,12 +1235,9 @@ class ReportsController extends Controller
 
     /**
      * Report 20: Báo cáo doanh số chi tiết theo từng khóa học
-     * Phân loại Mới / Up Level dựa trên full_fee_date vs buổi học thứ 8
-     *
-     * Định nghĩa:
-     *  - Mới:       agreement có count_recharge = 0
-     *               HOẶC (count_recharge > 0 VÀ full_fee_date < ngày buổi học thứ 8 của HS đó trong agreement trước)
-     *  - Up Level:  agreement có count_recharge > 0 VÀ full_fee_date >= ngày buổi học thứ 8
+     * Phân loại Mới / Up Level đồng bộ với các báo cáo khác:
+     *  - Mới:      count_recharge = 0
+     *  - Up Level: count_recharge > 0
      */
     public function report20(Request $request)
     {
@@ -1265,19 +1262,6 @@ class ReportsController extends Controller
         // Điều kiện cơ bản: agreement đã thu đủ phí (debt_amount = 0)
         $baseCond = "$branchCond AND a.debt_amount = 0 $dateCond";
 
-        // Subquery lấy ngày buổi học thứ 8 của student trong một agreement cụ thể
-        // (tính theo tất cả contracts thuộc agreement đó, sắp xếp theo class_date ASC, lấy row thứ 8)
-        $session8Subquery = "
-            SELECT shs.class_date
-            FROM schedule_has_student shs
-            INNER JOIN contracts c_inner ON c_inner.id = shs.contract_id
-            WHERE c_inner.agreement_id = prev_a.id
-              AND shs.student_id = a.student_id
-              AND shs.status IN (1, 2)
-            ORDER BY shs.class_date ASC
-            LIMIT 1 OFFSET 7
-        ";
-
         // Query chính: group by tuition_fee để đếm Mới và Up Level
         $query = "
             SELECT
@@ -1286,76 +1270,8 @@ class ReportsController extends Controller
                 tf.number_of_months      AS so_don_sau_tach,
                 tf.price                AS gia_khoa_hoc,
                 COUNT(a.id)             AS total_agreements,
-
-                -- Mới: count_recharge=0 HOẶC full_fee_date < buổi học thứ 8 (với agreement có count_recharge>0)
-                SUM(
-                    CASE
-                        WHEN a.count_recharge = 0 THEN 1
-                        WHEN a.count_recharge > 0 THEN
-                            -- Tìm agreement trước đó của student (count_recharge nhỏ hơn)
-                            CASE
-                                WHEN (
-                                    SELECT prev_a.id FROM agreements prev_a
-                                    WHERE prev_a.student_id = a.student_id
-                                      AND prev_a.tuition_fee_id = a.tuition_fee_id
-                                      AND prev_a.count_recharge < a.count_recharge
-                                    ORDER BY prev_a.count_recharge DESC LIMIT 1
-                                ) IS NOT NULL
-                                AND a.full_fee_date < (
-                                    SELECT shs2.class_date
-                                    FROM schedule_has_student shs2
-                                    INNER JOIN contracts c2 ON c2.id = shs2.contract_id
-                                    INNER JOIN agreements prev_a2 ON prev_a2.id = c2.agreement_id
-                                    WHERE prev_a2.student_id = a.student_id
-                                      AND prev_a2.tuition_fee_id = a.tuition_fee_id
-                                      AND prev_a2.count_recharge < a.count_recharge
-                                      AND shs2.student_id = a.student_id
-                                      AND shs2.status IN (1, 2)
-                                    ORDER BY prev_a2.count_recharge DESC, shs2.class_date ASC
-                                    LIMIT 1 OFFSET 7
-                                )
-                                THEN 1
-                                ELSE 0
-                            END
-                        ELSE 0
-                    END
-                ) AS count_new,
-
-                -- Up Level: count_recharge>0 VÀ full_fee_date >= buổi học thứ 8
-                SUM(
-                    CASE
-                        WHEN a.count_recharge > 0 THEN
-                            CASE
-                                WHEN (
-                                    SELECT prev_a.id FROM agreements prev_a
-                                    WHERE prev_a.student_id = a.student_id
-                                      AND prev_a.tuition_fee_id = a.tuition_fee_id
-                                      AND prev_a.count_recharge < a.count_recharge
-                                    ORDER BY prev_a.count_recharge DESC LIMIT 1
-                                ) IS NOT NULL
-                                AND (
-                                    a.full_fee_date IS NULL
-                                    OR a.full_fee_date >= (
-                                        SELECT shs2.class_date
-                                        FROM schedule_has_student shs2
-                                        INNER JOIN contracts c2 ON c2.id = shs2.contract_id
-                                        INNER JOIN agreements prev_a2 ON prev_a2.id = c2.agreement_id
-                                        WHERE prev_a2.student_id = a.student_id
-                                          AND prev_a2.tuition_fee_id = a.tuition_fee_id
-                                          AND prev_a2.count_recharge < a.count_recharge
-                                          AND shs2.student_id = a.student_id
-                                          AND shs2.status IN (1, 2)
-                                        ORDER BY prev_a2.count_recharge DESC, shs2.class_date ASC
-                                        LIMIT 1 OFFSET 7
-                                    )
-                                )
-                                THEN 1
-                                ELSE 0
-                            END
-                        ELSE 0
-                    END
-                ) AS count_uplevel
-
+                SUM(CASE WHEN COALESCE(a.count_recharge, 0) = 0 THEN 1 ELSE 0 END) AS count_new,
+                SUM(CASE WHEN COALESCE(a.count_recharge, 0) > 0 THEN 1 ELSE 0 END) AS count_uplevel
             FROM agreements AS a
             LEFT JOIN tuition_fee AS tf ON tf.id = a.tuition_fee_id
             WHERE $baseCond
@@ -1779,7 +1695,7 @@ class ReportsController extends Controller
                      FROM agreements_revenue_histories arh_prev 
                      WHERE arh_prev.agreement_id = a.id 
                      AND arh_prev.salary_month < a.salary_month), 0)";
-                     
+
             $expr_separated_sales = "tf.number_of_months";
             $expr_truy_thu_separated = "COALESCE((SELECT SUM(arh_prev.separated_sales) 
                      FROM agreements_revenue_histories arh_prev 
@@ -1796,11 +1712,11 @@ class ReportsController extends Controller
                 } else {
                     $targetMonth = $today->format('Y-m');
                 }
-                if($sm == $targetMonth){
-                   $cond_loop .= " AND (a.salary_month = '$sm')";
+                if ($sm == $targetMonth) {
+                    $cond_loop .= " AND (a.salary_month = '$sm')";
                 } else {
                     $cond_loop .= " AND (a.salary_month = '$sm' OR EXISTS (SELECT 1 FROM agreements_revenue_histories arh WHERE arh.agreement_id = a.id AND arh.salary_month = '$sm'))";
-                
+
                     $join_history = "LEFT JOIN agreements_revenue_histories arh_current ON arh_current.agreement_id = a.id AND arh_current.salary_month = '$sm'";
                     $expr_must_charge = "COALESCE(arh_current.must_charge, a.must_charge)";
                     $expr_discount = "COALESCE(arh_current.discount_amount, a.discount_amount)";
@@ -1917,10 +1833,10 @@ class ReportsController extends Controller
             $new_rate = $is_page ? 0.05 : 0.10;
             $uplv_rate = $is_page ? 0.03 : 0.06;
             $salary = round($new_rev * $new_rate + $uplv_rev * $uplv_rate);
-            
+
             $item['salary'] = $salary;
             $result[] = $item;
-            
+
             $sum['new_count'] += $item['new_count'];
             $sum['uplv_count'] += $item['uplv_count'];
             $sum['unseparated_sales'] += $item['unseparated_sales'];
@@ -1931,7 +1847,7 @@ class ReportsController extends Controller
             $sum['salary'] += $salary;
         }
 
-        usort($result, function($a, $b) {
+        usort($result, function ($a, $b) {
             return strcmp($a['team_name'], $b['team_name']);
         });
 
@@ -2390,8 +2306,8 @@ class ReportsController extends Controller
                 // Processing for the current month
                 $targetMonth = $today->format('Y-m');
             }
-            if($salary_month == $targetMonth){
-               $cond .= " AND (a.salary_month = '$sm')";
+            if ($salary_month == $targetMonth) {
+                $cond .= " AND (a.salary_month = '$sm')";
             } else {
                 $cond .= " AND (a.salary_month = '$sm' OR EXISTS (SELECT 1 FROM agreements_revenue_histories arh WHERE arh.agreement_id = a.id AND arh.salary_month = '$sm'))";
                 $join_history = "LEFT JOIN agreements_revenue_histories arh_current ON arh_current.agreement_id = a.id AND arh_current.salary_month = '$sm'";
@@ -2502,7 +2418,7 @@ class ReportsController extends Controller
                 } else {
                     $rate = ($row->status_register == 'Mới') ? 0.10 : 0.06;
                 }
-                
+
                 $doanh_so = ((float) $row->must_charge - (float) $row->discount) - $row->truy_thu_doanh_so;
                 $row->luong_sale = $doanh_so * $rate;
             }
@@ -2648,11 +2564,11 @@ class ReportsController extends Controller
                 // Processing for the current month
                 $targetMonth = $today->format('Y-m');
             }
-            if($salary_month == $targetMonth){
-               $cond .= " AND (a.salary_month = '$sm')";
+            if ($salary_month == $targetMonth) {
+                $cond .= " AND (a.salary_month = '$sm')";
             } else {
                 $cond .= " AND (a.salary_month = '$sm' OR EXISTS (SELECT 1 FROM agreements_revenue_histories arh WHERE arh.agreement_id = a.id AND arh.salary_month = '$sm'))";
-            
+
                 $join_history = "LEFT JOIN agreements_revenue_histories arh_current ON arh_current.agreement_id = a.id AND arh_current.salary_month = '$sm'";
                 $select_must_charge = "COALESCE(arh_current.must_charge, a.must_charge) AS must_charge";
                 $select_discount = "COALESCE(arh_current.discount_amount, a.discount_amount) AS discount";
@@ -2666,7 +2582,7 @@ class ReportsController extends Controller
                     WHERE arh_prev.agreement_id = a.id 
                     AND arh_prev.salary_month < '$sm'), 0) AS truy_thu_separated";
             }
-            
+
         }
 
         $query = "
@@ -3224,7 +3140,7 @@ class ReportsController extends Controller
                 AND salary_month = '$salaryMonth'
             ";
         }
-        
+
         u::query($query);
 
         return response()->json(['status' => 1, 'message' => 'Cập nhật thành công']);
@@ -3249,15 +3165,15 @@ class ReportsController extends Controller
 
         $count = 0;
         foreach ($agreements as $a) {
-            $revenue = (float)$a->must_charge - (float)$a->discount_amount;
+            $revenue = (float) $a->must_charge - (float) $a->discount_amount;
             \DB::table('agreements_revenue_histories')->updateOrInsert(
                 [
                     'agreement_id' => $a->id,
                     'salary_month' => $targetMonth
                 ],
                 [
-                    'must_charge' => (float)$a->must_charge,
-                    'discount_amount' => (float)$a->discount_amount,
+                    'must_charge' => (float) $a->must_charge,
+                    'discount_amount' => (float) $a->discount_amount,
                     'revenue_amount' => $revenue,
                     'updated_at' => now()
                 ]
@@ -3337,23 +3253,23 @@ class ReportsController extends Controller
 
     public function teacherPayroll(Request $request)
     {
-        $manager_id = isset($request->manager_id) ? (int)$request->manager_id : 0;
+        $manager_id = isset($request->manager_id) ? (int) $request->manager_id : 0;
         $keyword = isset($request->keyword) ? $request->keyword : '';
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
 
-        $pagination = (object)$request->pagination;
+        $pagination = (object) $request->pagination;
         $page = isset($pagination->cpage) ? (int) $pagination->cpage : 1;
         $limit = isset($pagination->limit) ? (int) $pagination->limit : 50;
         $offset = $page == 1 ? 0 : $limit * ($page - 1);
-        $limitation =  $limit > 0 ? " LIMIT $offset, $limit" : "";
+        $limitation = $limit > 0 ? " LIMIT $offset, $limit" : "";
 
         $cond = " s.status = 1 ";
-        
+
         $user_id = \Illuminate\Support\Facades\Auth::user()->id;
         $is_teacher_leader = u::first("SELECT 1 FROM role_has_user WHERE user_id = $user_id AND role_id = 37") || \Illuminate\Support\Facades\Auth::user()->role_id == 37;
         $is_teacher = u::first("SELECT 1 FROM role_has_user WHERE user_id = $user_id AND role_id IN (36, 54)") || in_array(\Illuminate\Support\Facades\Auth::user()->role_id, [36, 54]);
-        
+
         if ($is_teacher_leader) {
             $cond .= " AND (s.teacher_id = $user_id OR ut.manager_id = $user_id) ";
         } elseif ($is_teacher) {
@@ -3391,7 +3307,7 @@ class ReportsController extends Controller
 
         $count_query = "SELECT COUNT(*) AS total FROM ($query) AS t";
         $total = u::first($count_query);
-        
+
         $list = u::query($query . $limitation);
 
         $all_records = u::query($query);
@@ -3412,7 +3328,7 @@ class ReportsController extends Controller
         return response()->json([
             'list' => $list,
             'paging' => [
-                'total' => $total ? (int)$total->total : 0,
+                'total' => $total ? (int) $total->total : 0,
                 'cpage' => $page,
                 'limit' => $limit
             ]
@@ -3465,11 +3381,11 @@ class ReportsController extends Controller
     {
         $keyword = isset($request->keyword) ? trim($request->keyword) : '';
         $class_name = isset($request->class_name) ? trim($request->class_name) : $keyword;
-        $ta_id = isset($request->ta_id) ? (int)$request->ta_id : 0;
+        $ta_id = isset($request->ta_id) ? (int) $request->ta_id : 0;
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
 
-        $pagination = (object)$request->pagination;
+        $pagination = (object) $request->pagination;
         $page = isset($pagination->cpage) ? (int) $pagination->cpage : 1;
         $limit = isset($pagination->limit) ? (int) $pagination->limit : 50;
         $offset = $page == 1 ? 0 : $limit * ($page - 1);
@@ -3540,9 +3456,9 @@ class ReportsController extends Controller
                 $ta_totals[$item->ta_id] = 0;
             }
             $ta_totals[$item->ta_id] += $salary;
-            $total_all_sessions += (int)$item->total_sessions;
-            $total_group_sessions += (int)$item->group_sessions;
-            $total_one_on_one_sessions += (int)$item->one_on_one_sessions;
+            $total_all_sessions += (int) $item->total_sessions;
+            $total_group_sessions += (int) $item->group_sessions;
+            $total_one_on_one_sessions += (int) $item->one_on_one_sessions;
         }
 
         foreach ($list as $k => $item) {
@@ -3562,7 +3478,7 @@ class ReportsController extends Controller
                 'total_tas' => count($ta_totals)
             ],
             'paging' => [
-                'total' => $total ? (int)$total->total : 0,
+                'total' => $total ? (int) $total->total : 0,
                 'cpage' => $page,
                 'limit' => $limit
             ],
@@ -3590,12 +3506,12 @@ class ReportsController extends Controller
 
     public function teacherPayrollTeam(Request $request)
     {
-        $manager_id = isset($request->manager_id) ? (int)$request->manager_id : 0;
+        $manager_id = isset($request->manager_id) ? (int) $request->manager_id : 0;
         $keyword = isset($request->keyword) ? trim($request->keyword) : '';
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
 
-        $pagination = (object)$request->pagination;
+        $pagination = (object) $request->pagination;
         $page = isset($pagination->cpage) ? (int) $pagination->cpage : 1;
         $limit = isset($pagination->limit) ? (int) $pagination->limit : 50;
 
@@ -3651,7 +3567,7 @@ class ReportsController extends Controller
         $team_classes = [];
 
         foreach ($all_records as $item) {
-            $team_key = $item->manager_id ? (int)$item->manager_id : 0;
+            $team_key = $item->manager_id ? (int) $item->manager_id : 0;
             $team_name = $item->teacher_team ? $item->teacher_team : 'Chưa có team';
             $salary = self::calculateSalary($item->class_name, $item->product_name, $item->total_sessions);
 
@@ -3670,7 +3586,7 @@ class ReportsController extends Controller
 
             $team_teachers[$team_key][$item->teacher_id] = true;
             $team_classes[$team_key][$item->class_id] = true;
-            $teams[$team_key]['total_sessions'] += (int)$item->total_sessions;
+            $teams[$team_key]['total_sessions'] += (int) $item->total_sessions;
             $teams[$team_key]['total_salary'] += $salary;
         }
 

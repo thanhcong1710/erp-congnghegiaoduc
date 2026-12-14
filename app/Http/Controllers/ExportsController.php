@@ -19,10 +19,10 @@ class ExportsController extends Controller
     public static function applyStandardTemplate($sheet, $title, $headers, $columnWidths = [])
     {
         $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
-        
+
         $colCount = count($headers);
         $lastColStr = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colCount);
-        
+
         // Title
         $sheet->setCellValue('A1', $title);
         $sheet->mergeCells("A1:{$lastColStr}1");
@@ -51,7 +51,7 @@ class ExportsController extends Controller
             'font' => ['bold' => true],
             'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E8E8E8']],
             'alignment' => [
-                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 
+                'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
                 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER
             ],
             'borders' => [
@@ -60,7 +60,7 @@ class ExportsController extends Controller
         ];
         $sheet->getStyle("A2:{$lastColStr}2")->applyFromArray($hStyle);
         $sheet->getRowDimension(2)->setRowHeight(22);
-        
+
         return $lastColStr;
     }
 
@@ -69,7 +69,7 @@ class ExportsController extends Controller
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'KẾT QUẢ IMPORT ID ' . $import_id . '', array ( 0 => 'Tên phụ huynh', 1 => 'Số điện thoại', 2 => 'Số điện thoại 2', 3 => 'Email', 4 => 'Địa chỉ', 5 => 'Ghi chú', 6 => 'Người phụ trách', 7 => 'Học sinh 1', 8 => 'Ngày sinh học sinh 1', 9 => 'Học sinh 2', 10 => 'Ngày sinh học sinh 2', 11 => 'Trạng thái', 12 => 'Thông tin lỗi',), array ( 0 => '30', 1 => '30', 2 => '30', 3 => '30', 4 => '30', 5 => '30', 6 => '30', 7 => '30', 8 => '30', 9 => '30', 10 => '30', 11 => '30', 12 => '30',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'KẾT QUẢ IMPORT ID ' . $import_id . '', array(0 => 'Tên phụ huynh', 1 => 'Số điện thoại', 2 => 'Số điện thoại 2', 3 => 'Email', 4 => 'Địa chỉ', 5 => 'Ghi chú', 6 => 'Người phụ trách', 7 => 'Học sinh 1', 8 => 'Ngày sinh học sinh 1', 9 => 'Học sinh 2', 10 => 'Ngày sinh học sinh 2', 11 => 'Trạng thái', 12 => 'Thông tin lỗi', ), array(0 => '30', 1 => '30', 2 => '30', 3 => '30', 4 => '30', 5 => '30', 6 => '30', 7 => '30', 8 => '30', 9 => '30', 10 => '30', 11 => '30', 12 => '30', ));
 
         for ($i = 0; $i < count($parents); $i++) {
             $x = $i + 3;
@@ -136,7 +136,7 @@ class ExportsController extends Controller
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO FULL FEE ACTIVE', array ( 0 => 'Trung tâm', 1 => 'Mã học sinh', 2 => 'Học sinh', 3 => 'Tên phụ huynh', 4 => 'Lớp', 5 => 'Sản phẩm', 6 => 'CM', 7 => 'Gói phí', 8 => 'Loại', 9 => 'Tổng số buổi', 10 => 'Số buổi còn lại', 11 => 'Ngày bắt đầu', 12 => 'Ngày kết thúc',), array ( 0 => '30', 1 => '20', 2 => '30', 3 => '30', 4 => '30', 5 => '20', 6 => '30', 7 => '30', 8 => '20', 9 => '20', 10 => '20', 11 => '20', 12 => '20',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO FULL FEE ACTIVE', array(0 => 'Trung tâm', 1 => 'Mã học sinh', 2 => 'Học sinh', 3 => 'Tên phụ huynh', 4 => 'Lớp', 5 => 'Sản phẩm', 6 => 'CM', 7 => 'Gói phí', 8 => 'Loại', 9 => 'Tổng số buổi', 10 => 'Số buổi còn lại', 11 => 'Ngày bắt đầu', 12 => 'Ngày kết thúc', ), array(0 => '30', 1 => '20', 2 => '30', 3 => '30', 4 => '30', 5 => '20', 6 => '30', 7 => '30', 8 => '20', 9 => '20', 10 => '20', 11 => '20', 12 => '20', ));
 
         for ($i = 0; $i < count($list); $i++) {
             $x = $i + 3;
@@ -216,7 +216,7 @@ class ExportsController extends Controller
             WHERE $cond $order_by");
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO CHI TIẾT HỌC SINH TÁI PHÍ', array ( 0 => 'Trung tâm', 1 => 'Mã học sinh', 2 => 'Học sinh', 3 => 'Sản phẩm', 4 => 'Lớp học', 5 => 'Ngày đến hạn tái tục', 6 => 'Kết quả', 7 => 'Gói tái phí', 8 => 'Số tiền tái phí', 9 => 'AF',), array ( 0 => '30', 1 => '20', 2 => '30', 3 => '30', 4 => '30', 5 => '20', 6 => '30', 7 => '30', 8 => '20', 9 => '20',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO CHI TIẾT HỌC SINH TÁI PHÍ', array(0 => 'Trung tâm', 1 => 'Mã học sinh', 2 => 'Học sinh', 3 => 'Sản phẩm', 4 => 'Lớp học', 5 => 'Ngày đến hạn tái tục', 6 => 'Kết quả', 7 => 'Gói tái phí', 8 => 'Số tiền tái phí', 9 => 'AF', ), array(0 => '30', 1 => '20', 2 => '30', 3 => '30', 4 => '30', 5 => '20', 6 => '30', 7 => '30', 8 => '20', 9 => '20', ));
 
         for ($i = 0; $i < count($list); $i++) {
             $x = $i + 3;
@@ -271,7 +271,7 @@ class ExportsController extends Controller
                     WHERE $cond $order_by ");
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO TỔNG HỢP HỌC SINH TÁI PHÍ', array ( 0 => 'Trung tâm', 1 => 'Số học sinh đến hạn tái tục', 2 => 'Học sinh đóng phí tái tục', 3 => 'Tỷ lệ tái tục (%',), array ( 0 => '30', 1 => '30', 2 => '30', 3 => '30',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO TỔNG HỢP HỌC SINH TÁI PHÍ', array(0 => 'Trung tâm', 1 => 'Số học sinh đến hạn tái tục', 2 => 'Học sinh đóng phí tái tục', 3 => 'Tỷ lệ tái tục (%', ), array(0 => '30', 1 => '30', 2 => '30', 3 => '30', ));
 
         for ($i = 0; $i < count($list); $i++) {
             $x = $i + 3;
@@ -490,7 +490,7 @@ class ExportsController extends Controller
             WHERE ru.role_id IN (55,56) AND (u.status =1 OR (u.status=0 AND (SELECT COUNT(id) FROM report_renews WHERE cm_id = ru.user_id AND `status` > 0 AND `disabled` = 0 AND renewed_month = '$start_date' AND branch_id IN ($branch_query))>0)) $order_by");
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO HỌC SINH TÁI PHÍ THEO EC', array ( 0 => 'Trung tâm', 1 => 'Nhân viên', 2 => 'Chức Danh', 3 => 'Số học sinh đến hạn tái tục', 4 => 'Học sinh đóng phí tái tục', 5 => 'Tỷ lệ tái tục (%',), array ( 0 => '30', 1 => '30', 2 => '30', 3 => '30', 4 => '30', 5 => '30',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO HỌC SINH TÁI PHÍ THEO EC', array(0 => 'Trung tâm', 1 => 'Nhân viên', 2 => 'Chức Danh', 3 => 'Số học sinh đến hạn tái tục', 4 => 'Học sinh đóng phí tái tục', 5 => 'Tỷ lệ tái tục (%', ), array(0 => '30', 1 => '30', 2 => '30', 3 => '30', 4 => '30', 5 => '30', ));
 
         for ($i = 0; $i < count($list); $i++) {
             $x = $i + 3;
@@ -581,7 +581,7 @@ class ExportsController extends Controller
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'BAO CAO DOANH SO CHI TIET', array ( 0 => 'BÁO CÁO DOANH SỐ CHI TIẾT HỌC SINH ĐI HỌC',), array ( 0 => '8', 1 => '28', 2 => '16', 3 => '28', 4 => '26', 5 => '14', 6 => '20',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'BAO CAO DOANH SO CHI TIET', array(0 => 'BÁO CÁO DOANH SỐ CHI TIẾT HỌC SINH ĐI HỌC', ), array(0 => '8', 1 => '28', 2 => '16', 3 => '28', 4 => '26', 5 => '14', 6 => '20', ));
         $borderOnly = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]];
         $centerAlign = ['alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER]];
         $rightAlign = ['alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT]];
@@ -673,7 +673,7 @@ class ExportsController extends Controller
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'BAO CAO DOANH THU THEO TRUNG TAM', array ( 0 => 'BÁO CÁO TỔNG QUAN DOANH THU HỌC SINH ĐI HỌC THEO TRUNG TÂM',), array ( 0 => '8', 1 => '36', 2 => '16', 3 => '16', 4 => '22',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'BAO CAO DOANH THU THEO TRUNG TAM', array(0 => 'BÁO CÁO TỔNG QUAN DOANH THU HỌC SINH ĐI HỌC THEO TRUNG TÂM', ), array(0 => '8', 1 => '36', 2 => '16', 3 => '16', 4 => '22', ));
         $borderOnly = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]];
         $centerAlign = ['alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER]];
         $rightAlign = ['alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT]];
@@ -844,10 +844,26 @@ class ExportsController extends Controller
 
         $hRow = 2;
         $hData = [
-            'A' => 'STT', 'B' => 'Mã HS', 'C' => 'Tên HS', 'D' => 'SĐT', 'E' => 'Hợp đồng',
-            'F' => 'Trạng thái', 'G' => 'Trung tâm', 'H' => 'Sản phẩm', 'I' => 'Lớp', 'J' => 'Gói cước',
-            'K' => 'EC', 'L' => 'EC Leader', 'M' => 'CM', 'N' => 'Tổng buổi', 'O' => 'Đã học',
-            'P' => 'Còn lại', 'Q' => 'Phải đóng', 'R' => 'Đã thu', 'S' => 'Công nợ', 'T' => 'Số dư'
+            'A' => 'STT',
+            'B' => 'Mã HS',
+            'C' => 'Tên HS',
+            'D' => 'SĐT',
+            'E' => 'Hợp đồng',
+            'F' => 'Trạng thái',
+            'G' => 'Trung tâm',
+            'H' => 'Sản phẩm',
+            'I' => 'Lớp',
+            'J' => 'Gói cước',
+            'K' => 'EC',
+            'L' => 'EC Leader',
+            'M' => 'CM',
+            'N' => 'Tổng buổi',
+            'O' => 'Đã học',
+            'P' => 'Còn lại',
+            'Q' => 'Phải đóng',
+            'R' => 'Đã thu',
+            'S' => 'Công nợ',
+            'T' => 'Số dư'
         ];
         foreach ($hData as $col => $label) {
             $sheet->setCellValue($col . $hRow, $label);
@@ -1065,8 +1081,20 @@ class ExportsController extends Controller
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $headers = [
-            'STT', 'Mã HV', 'Họ tên', 'Combo', 'Khóa', 'Bắt đầu', 'Full fee',
-            'Buổi', 'Học phí', 'Đã học', '%', 'Còn lại', 'Đã dùng', 'Còn lại'
+            'STT',
+            'Mã HV',
+            'Họ tên',
+            'Combo',
+            'Khóa',
+            'Bắt đầu',
+            'Full fee',
+            'Buổi',
+            'Học phí',
+            'Đã học',
+            '%',
+            'Còn lại',
+            'Đã dùng',
+            'Còn lại'
         ];
         $colWidths = [8, 15, 25, 32, 10, 15, 15, 10, 16, 10, 10, 10, 16, 16];
         $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO TỔNG HỢP TIẾN ĐỘ HỌC SAU 01 NĂM', $headers, $colWidths);
@@ -1129,8 +1157,8 @@ class ExportsController extends Controller
             $sheet->getStyle("M$x:N$x")->applyFromArray($rightAlign);
             foreach (['I', 'M', 'N'] as $mc) {
                 $sheet->getStyle("$mc$x")->getNumberFormat()->setFormatCode('#,##0');
-            $sheet->getStyle('A' . $x . ':' . $lastColStr . $x)->applyFromArray(['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]]);
-            $sheet->getRowDimension($x)->setRowHeight(23);
+                $sheet->getStyle('A' . $x . ':' . $lastColStr . $x)->applyFromArray(['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]]);
+                $sheet->getRowDimension($x)->setRowHeight(23);
             }
             $sheet->getRowDimension($x)->setRowHeight(20);
         }
@@ -1261,8 +1289,13 @@ class ExportsController extends Controller
 
         $hRow = 2;
         $hData = [
-            'A' => 'STT', 'B' => 'Trung tâm', 'C' => 'Số lượng HĐ',
-            'D' => 'Phải thu', 'E' => 'Đã thu', 'F' => 'Công nợ', 'G' => 'Số dư'
+            'A' => 'STT',
+            'B' => 'Trung tâm',
+            'C' => 'Số lượng HĐ',
+            'D' => 'Phải thu',
+            'E' => 'Đã thu',
+            'F' => 'Công nợ',
+            'G' => 'Số dư'
         ];
         foreach ($hData as $col => $label) {
             $sheet->setCellValue($col . $hRow, $label);
@@ -1772,29 +1805,8 @@ class ExportsController extends Controller
                 tf.number_of_months      AS so_don_sau_tach,
                 tf.price                AS gia_khoa_hoc,
                 COUNT(a.id)             AS total_agreements,
-                SUM(
-                    CASE
-                        WHEN a.count_recharge = 0 THEN 1
-                        WHEN a.count_recharge > 0 THEN
-                            CASE
-                                WHEN (SELECT prev_a.id FROM agreements prev_a WHERE prev_a.student_id = a.student_id AND prev_a.tuition_fee_id = a.tuition_fee_id AND prev_a.count_recharge < a.count_recharge ORDER BY prev_a.count_recharge DESC LIMIT 1) IS NOT NULL
-                                AND a.full_fee_date < (SELECT shs2.class_date FROM schedule_has_student shs2 INNER JOIN contracts c2 ON c2.id = shs2.contract_id INNER JOIN agreements prev_a2 ON prev_a2.id = c2.agreement_id WHERE prev_a2.student_id = a.student_id AND prev_a2.tuition_fee_id = a.tuition_fee_id AND prev_a2.count_recharge < a.count_recharge AND shs2.student_id = a.student_id AND shs2.status IN (1, 2) ORDER BY prev_a2.count_recharge DESC, shs2.class_date ASC LIMIT 1 OFFSET 7)
-                                THEN 1 ELSE 0
-                            END
-                        ELSE 0
-                    END
-                ) AS count_new,
-                SUM(
-                    CASE
-                        WHEN a.count_recharge > 0 THEN
-                            CASE
-                                WHEN (SELECT prev_a.id FROM agreements prev_a WHERE prev_a.student_id = a.student_id AND prev_a.tuition_fee_id = a.tuition_fee_id AND prev_a.count_recharge < a.count_recharge ORDER BY prev_a.count_recharge DESC LIMIT 1) IS NOT NULL
-                                AND (a.full_fee_date IS NULL OR a.full_fee_date >= (SELECT shs2.class_date FROM schedule_has_student shs2 INNER JOIN contracts c2 ON c2.id = shs2.contract_id INNER JOIN agreements prev_a2 ON prev_a2.id = c2.agreement_id WHERE prev_a2.student_id = a.student_id AND prev_a2.tuition_fee_id = a.tuition_fee_id AND prev_a2.count_recharge < a.count_recharge AND shs2.student_id = a.student_id AND shs2.status IN (1, 2) ORDER BY prev_a2.count_recharge DESC, shs2.class_date ASC LIMIT 1 OFFSET 7))
-                                THEN 1 ELSE 0
-                            END
-                        ELSE 0
-                    END
-                ) AS count_uplevel
+                SUM(CASE WHEN COALESCE(a.count_recharge, 0) = 0 THEN 1 ELSE 0 END) AS count_new,
+                SUM(CASE WHEN COALESCE(a.count_recharge, 0) > 0 THEN 1 ELSE 0 END) AS count_uplevel
             FROM agreements AS a
             LEFT JOIN tuition_fee AS tf ON tf.id = a.tuition_fee_id
             WHERE $baseCond
@@ -1806,11 +1818,15 @@ class ExportsController extends Controller
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $lastColStr = self::applyStandardTemplate($sheet, 'BAO CAO DOANH SO CHI TIET THEO KHOA HOC', array ( 0 => 'BÁO CÁO DOANH SỐ CHI TIẾT THEO TỪNG KHÓA HỌC',), array ( 0 => '8', 1 => '42', 2 => '16', 3 => '22', 4 => '12', 5 => '12',));
+        $lastColStr = self::applyStandardTemplate($sheet, 'BAO CAO DOANH SO CHI TIET THEO KHOA HOC', array(0 => 'BÁO CÁO DOANH SỐ CHI TIẾT THEO TỪNG KHÓA HỌC', ), array(0 => '8', 1 => '42', 2 => '16', 3 => '22', 4 => '12', 5 => '12', ));
         $borderOnly = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]];
         $centerAlign = ['alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER]];
         $rightAlign = ['alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT]];
 
+
+        $totalNew = 0;
+        $totalUplevel = 0;
+        $totalAll = 0;
 
         for ($i = 0; $i < count($list); $i++) {
             $x = $i + 4;
@@ -1836,7 +1852,7 @@ class ExportsController extends Controller
         }
 
         // Tổng cộng
-        $tRow = count($list) + 3;
+        $tRow = count($list) + 4;
         $sheet->mergeCells("A$tRow:C$tRow");
         $sheet->setCellValue('A' . $tRow, 'TỔNG CỘNG');
         $sheet->setCellValue('D' . $tRow, '');
@@ -2347,7 +2363,8 @@ class ExportsController extends Controller
         if ($pay_end_date) {
             $cond .= " AND (SELECT MAX(charge_date) FROM payments p WHERE p.agreement_id = a.id) <= '$pay_end_date 23:59:59'";
         }
-        if (!isset($salary_months)) $salary_months = [];
+        if (!isset($salary_months))
+            $salary_months = [];
         if (empty($salary_months) && !empty($salary_month) && $salary_month !== 'none') {
             $salary_months = [$salary_month];
         }
@@ -2387,11 +2404,11 @@ class ExportsController extends Controller
                 } else {
                     $targetMonth = $today->format('Y-m');
                 }
-                if($sm == $targetMonth){
-                   $cond_loop .= " AND (a.salary_month = '$sm')";
+                if ($sm == $targetMonth) {
+                    $cond_loop .= " AND (a.salary_month = '$sm')";
                 } else {
                     $cond_loop .= " AND (a.salary_month = '$sm' OR EXISTS (SELECT 1 FROM agreements_revenue_histories arh WHERE arh.agreement_id = a.id AND arh.salary_month = '$sm'))";
-                
+
                     $join_history = "LEFT JOIN agreements_revenue_histories arh_current ON arh_current.agreement_id = a.id AND arh_current.salary_month = '$sm'";
                     $expr_must_charge = "COALESCE(arh_current.must_charge, a.must_charge)";
                     $expr_discount = "COALESCE(arh_current.discount_amount, a.discount_amount)";
@@ -2399,7 +2416,7 @@ class ExportsController extends Controller
                         FROM agreements_revenue_histories arh_prev 
                         WHERE arh_prev.agreement_id = a.id 
                         AND arh_prev.salary_month < '$sm'), 0)";
-                        
+
                     $expr_separated_sales = "COALESCE(arh_current.separated_sales, tf.number_of_months)";
                     $expr_truy_thu_separated = "COALESCE((SELECT SUM(arh_prev.separated_sales) 
                         FROM agreements_revenue_histories arh_prev 
@@ -2494,14 +2511,14 @@ class ExportsController extends Controller
                 $final_result_map[$tid]['total_revenue'] += (float) $row->total_revenue;
             }
         }
-        
+
         $rows_array = array_values($final_result_map);
-        usort($rows_array, function($a, $b) {
+        usort($rows_array, function ($a, $b) {
             return strcmp($a['team_name'], $b['team_name']);
         });
-        
+
         // Convert rows back to object to be compatible with existing code
-        $rows = array_map(function($item) {
+        $rows = array_map(function ($item) {
             return (object) $item;
         }, $rows_array);
 
@@ -3078,11 +3095,11 @@ class ExportsController extends Controller
                 // Processing for the current month
                 $targetMonth = $today->format('Y-m');
             }
-            if($salary_month == $targetMonth){
-               $cond .= " AND (a.salary_month = '$sm')";
+            if ($salary_month == $targetMonth) {
+                $cond .= " AND (a.salary_month = '$sm')";
             } else {
                 $cond .= " AND (a.salary_month = '$sm' OR EXISTS (SELECT 1 FROM agreements_revenue_histories arh WHERE arh.agreement_id = a.id AND arh.salary_month = '$sm'))";
-            
+
                 $join_history = "LEFT JOIN agreements_revenue_histories arh_current ON arh_current.agreement_id = a.id AND arh_current.salary_month = '$sm'";
                 $select_must_charge = "COALESCE(arh_current.must_charge, a.must_charge) AS must_charge";
                 $select_discount = "COALESCE(arh_current.discount_amount, a.discount_amount) AS discount";
@@ -3261,7 +3278,7 @@ class ExportsController extends Controller
             $sheet->getStyle("D$rowIdx:K$rowIdx")->applyFromArray($leftAlign);
             $sheet->getStyle("L$rowIdx:M$rowIdx")->applyFromArray($rightAlign);
             $sheet->getStyle("L$rowIdx:M$rowIdx")->getNumberFormat()->setFormatCode($moneyFmt);
-            
+
             $sheet->getStyle("N$rowIdx")->applyFromArray($centerAlign);
             $sheet->getStyle("O$rowIdx")->applyFromArray($rightAlign);
             $sheet->getStyle("O$rowIdx")->getNumberFormat()->setFormatCode($moneyFmt);
@@ -3472,11 +3489,11 @@ class ExportsController extends Controller
                 // Processing for the current month
                 $targetMonth = $today->format('Y-m');
             }
-            if($salary_month == $targetMonth){
-               $cond .= " AND (a.salary_month = '$sm')";
+            if ($salary_month == $targetMonth) {
+                $cond .= " AND (a.salary_month = '$sm')";
             } else {
                 $cond .= " AND (a.salary_month = '$sm' OR EXISTS (SELECT 1 FROM agreements_revenue_histories arh WHERE arh.agreement_id = a.id AND arh.salary_month = '$sm'))";
-            
+
                 $join_history = "LEFT JOIN agreements_revenue_histories arh_current ON arh_current.agreement_id = a.id AND arh_current.salary_month = '$sm'";
                 $select_must_charge = "COALESCE(arh_current.must_charge, a.must_charge) AS must_charge";
                 $select_discount = "COALESCE(arh_current.discount_amount, a.discount_amount) AS discount";
@@ -3533,7 +3550,7 @@ class ExportsController extends Controller
             $ec_name = $row->ec_name ? $row->ec_name : 'Khác';
             $luong_sale = 0;
             $doanh_so = ((float) $row->must_charge - (float) $row->discount) - (float) $row->truy_thu_doanh_so;
-            
+
             if ((float) $row->debt_amount == 0) {
                 if ((int) $row->source_id == 6) {
                     $rate = ($row->status_register == 'Mới') ? 0.05 : 0.03;
@@ -3580,8 +3597,14 @@ class ExportsController extends Controller
         }
 
         $final_list = [];
-        $sumSale = 0; $sumCung = 0; $sumLead = 0; $sumTeam = 0; $sumTong = 0;
-        $sumChuaTach = 0; $sumDaTach = 0; $sumDoanhThu = 0;
+        $sumSale = 0;
+        $sumCung = 0;
+        $sumLead = 0;
+        $sumTeam = 0;
+        $sumTong = 0;
+        $sumChuaTach = 0;
+        $sumDaTach = 0;
+        $sumDoanhThu = 0;
         foreach ($grouped as $g) {
             $g['tong_luong'] = $g['luong_sale'] + $g['luong_cung'] + $g['thuong_lead'] + $g['thuong_team'];
             $final_list[] = $g;
@@ -3595,7 +3618,7 @@ class ExportsController extends Controller
             $sumTong += $g['tong_luong'];
         }
 
-        usort($final_list, function($a, $b) {
+        usort($final_list, function ($a, $b) {
             return $b['tong_luong'] <=> $a['tong_luong'];
         });
 
@@ -3665,7 +3688,7 @@ class ExportsController extends Controller
             $sheet->getStyle("A$rowIdx:J$rowIdx")->applyFromArray($borderStyle);
             $sheet->getStyle("A$rowIdx")->applyFromArray($centerAlign);
             $sheet->getStyle("B$rowIdx")->applyFromArray($leftAlign);
-            
+
             $sheet->getStyle("E$rowIdx:J$rowIdx")->applyFromArray($rightAlign);
             $sheet->getStyle("C$rowIdx:D$rowIdx")->applyFromArray($centerAlign);
             $sheet->getStyle("E$rowIdx:J$rowIdx")->getNumberFormat()->setFormatCode($moneyFmt);
@@ -3684,7 +3707,7 @@ class ExportsController extends Controller
         $sheet->setCellValue('H' . $rowIdx, $sumLead);
         $sheet->setCellValue('I' . $rowIdx, $sumTeam);
         $sheet->setCellValue('J' . $rowIdx, $sumTong);
-        
+
         $totalStyle = [
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']],
@@ -4166,11 +4189,11 @@ class ExportsController extends Controller
             $sheet->setCellValue('L' . $rowIdx, $book_options[(int) $item->book_receive] ?? '');
             $sheet->setCellValue('M' . $rowIdx, $item->book_delivered_date);
             $sheet->setCellValue('N' . $rowIdx, $item->book_note);
-            
+
             if (empty($item->cls_name) && !empty($item->book_delivered_date)) {
                 $sheet->getStyle('A' . $rowIdx . ':N' . $rowIdx)->getFill()
-                      ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-                      ->getStartColor()->setARGB('FFFFFFE0'); // Light yellow
+                    ->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+                    ->getStartColor()->setARGB('FFFFFFE0'); // Light yellow
             }
 
             $rowIdx++;
@@ -4293,9 +4316,21 @@ class ExportsController extends Controller
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $lastColStr = self::applyStandardTemplate($sheet, 'BÁO CÁO CHI TIẾT PHỤC VỤ XUẤT HÓA ĐƠN', [
-            'STT', 'Ngày tạo phiếu', 'Trạng thái đăng ký', 'Khoá học đăng kí', 'Họ và tên', 'Sđt',
-            'Team kinh doanh', 'Địa chỉ nhận sách', 'Giá khoá học', 'Học phí', 'Ngày chuyển khoản',
-            'Lần chuyển khoản', 'Ảnh Bill', 'Trạng thái duyệt', 'Ghi chú',
+            'STT',
+            'Ngày tạo phiếu',
+            'Trạng thái đăng ký',
+            'Khoá học đăng kí',
+            'Họ và tên',
+            'Sđt',
+            'Team kinh doanh',
+            'Địa chỉ nhận sách',
+            'Giá khoá học',
+            'Học phí',
+            'Ngày chuyển khoản',
+            'Lần chuyển khoản',
+            'Ảnh Bill',
+            'Trạng thái duyệt',
+            'Ghi chú',
         ]);
 
         for ($i = 0; $i < count($list); $i++) {
@@ -4338,9 +4373,9 @@ class ExportsController extends Controller
             $sheet->setCellValue("O" . $x, ReportsController::buildInvoiceNote($item));
             $sheet->getStyle("O" . $x)->getAlignment()->setWrapText(true);
 
-        $sheet->getStyle('A' . $x . ':' . $lastColStr . $x)->applyFromArray(['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]]);
+            $sheet->getStyle('A' . $x . ':' . $lastColStr . $x)->applyFromArray(['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]]);
             $sheet->getRowDimension($x)->setRowHeight(23);
-            }
+        }
 
         foreach (range("A", "N") as $columnID) {
             $sheet->getColumnDimension($columnID)->setAutoSize(true);
@@ -4449,7 +4484,7 @@ class ExportsController extends Controller
     {
         set_time_limit(300);
         ini_set('memory_limit', '-1');
-        
+
         $keyword = isset($request->keyword) ? trim($request->keyword) : '';
         $month = isset($request->month) ? $request->month : ''; // Format 'YYYY-MM'
 
@@ -4470,7 +4505,7 @@ class ExportsController extends Controller
         $roles = array_map(function ($r) {
             return $r->role_id;
         }, $role_ids);
-        
+
         if (in_array(68, $roles) || in_array(69, $roles)) {
             $staff_ids = Auth::user()->getStaffHasUser();
             if ($staff_ids) {
@@ -4484,7 +4519,7 @@ class ExportsController extends Controller
                     (SELECT CONCAT(name,'-',hrm_id) FROM users WHERE id= c.ec_id) AS ec_name,
                     (SELECT CONCAT(name,'-',hrm_id) FROM users WHERE id= c.ec_leader_id) AS ec_leader_name,
                     p.amount, p.charge_date as refund_date, p.note";
-                    
+
         $sql_from = "FROM payments p
                     LEFT JOIN agreements c ON p.agreement_id = c.id
                     LEFT JOIN students s ON p.student_id = s.id
@@ -4538,14 +4573,14 @@ class ExportsController extends Controller
     {
         set_time_limit(300);
         ini_set('memory_limit', '-1');
-        
-        $manager_id = isset($request->manager_id) ? (int)$request->manager_id : 0;
+
+        $manager_id = isset($request->manager_id) ? (int) $request->manager_id : 0;
         $keyword = isset($request->keyword) ? $request->keyword : '';
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
 
         $cond = " s.status = 1 ";
-        
+
         $user_id = \Illuminate\Support\Facades\Auth::user()->id;
         $is_teacher_leader = u::first("SELECT 1 FROM role_has_user WHERE user_id = $user_id AND role_id = 37") || \Illuminate\Support\Facades\Auth::user()->role_id == 37;
         $is_teacher = u::first("SELECT 1 FROM role_has_user WHERE user_id = $user_id AND role_id IN (36, 54)") || in_array(\Illuminate\Support\Facades\Auth::user()->role_id, [36, 54]);
@@ -4645,7 +4680,7 @@ class ExportsController extends Controller
         for ($i = 0; $i < count($list); $i++) {
             $x = $i + 3;
             $item = $list[$i];
-            
+
             $sheet->setCellValue('A' . $x, $i + 1);
             $sheet->setCellValue('B' . $x, $item->teacher_name);
             $sheet->setCellValue('C' . $x, $item->teacher_code);
@@ -4654,7 +4689,7 @@ class ExportsController extends Controller
             $sheet->setCellValue('F' . $x, $item->total_sessions);
             $sheet->setCellValue('G' . $x, number_format($item->salary));
             $sheet->setCellValue('H' . $x, number_format($teacher_totals[$item->teacher_id]));
-            
+
             $sheet->getStyle('A' . $x . ':H' . $x)->applyFromArray($borderOnly);
             $sheet->getRowDimension($x)->setRowHeight(23);
         }
@@ -4674,10 +4709,10 @@ class ExportsController extends Controller
     {
         set_time_limit(300);
         ini_set('memory_limit', '-1');
-        
+
         $keyword = isset($request->keyword) ? trim($request->keyword) : '';
         $class_name = isset($request->class_name) ? trim($request->class_name) : $keyword;
-        $ta_id = isset($request->ta_id) ? (int)$request->ta_id : 0;
+        $ta_id = isset($request->ta_id) ? (int) $request->ta_id : 0;
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
 
@@ -4804,7 +4839,7 @@ class ExportsController extends Controller
         for ($i = 0; $i < count($list); $i++) {
             $x = $i + 3;
             $item = $list[$i];
-            
+
             $sheet->setCellValue('A' . $x, $i + 1);
             $sheet->setCellValue('B' . $x, $item->ta_name);
             $sheet->setCellValue('C' . $x, $item->ta_code);
@@ -4816,7 +4851,7 @@ class ExportsController extends Controller
             $sheet->setCellValue('I' . $x, number_format($item->unit_price));
             $sheet->setCellValue('J' . $x, number_format($item->salary));
             $sheet->setCellValue('K' . $x, number_format($ta_totals[$item->ta_id]));
-            
+
             $sheet->getStyle('A' . $x . ':K' . $x)->applyFromArray($borderOnly);
             $sheet->getRowDimension($x)->setRowHeight(23);
         }
@@ -4837,7 +4872,7 @@ class ExportsController extends Controller
         set_time_limit(300);
         ini_set('memory_limit', '-1');
 
-        $manager_id = isset($request->manager_id) ? (int)$request->manager_id : 0;
+        $manager_id = isset($request->manager_id) ? (int) $request->manager_id : 0;
         $keyword = isset($request->keyword) ? trim($request->keyword) : '';
         $end_date = isset($request->end_date) ? $request->end_date : '';
         $start_date = isset($request->start_date) ? $request->start_date : '';
@@ -4894,7 +4929,7 @@ class ExportsController extends Controller
         $team_classes = [];
 
         foreach ($all_records as $item) {
-            $team_key = $item->manager_id ? (int)$item->manager_id : 0;
+            $team_key = $item->manager_id ? (int) $item->manager_id : 0;
             $team_name = $item->teacher_team ? $item->teacher_team : 'Chưa có team';
             $salary = \App\Http\Controllers\ReportsController::calculateSalary($item->class_name, $item->product_name, $item->total_sessions);
 
@@ -4913,7 +4948,7 @@ class ExportsController extends Controller
 
             $team_teachers[$team_key][$item->teacher_id] = true;
             $team_classes[$team_key][$item->class_id] = true;
-            $teams[$team_key]['total_sessions'] += (int)$item->total_sessions;
+            $teams[$team_key]['total_sessions'] += (int) $item->total_sessions;
             $teams[$team_key]['total_salary'] += $salary;
         }
 
@@ -4928,7 +4963,7 @@ class ExportsController extends Controller
         foreach ($teams as $team_key => $team) {
             $team['total_teachers'] = count($team_teachers[$team_key]);
             $team['total_classes'] = count($team_classes[$team_key]);
-            $list[] = (object)$team;
+            $list[] = (object) $team;
 
             $summary['total_teachers'] += $team['total_teachers'];
             $summary['total_classes'] += $team['total_classes'];
@@ -5163,10 +5198,19 @@ class ExportsController extends Controller
         $sheet->getRowDimension(1)->setRowHeight(26);
 
         $headers = [
-            'STT', 'Mã HV', 'Họ tên', 'SĐT', 'Trung tâm',
-            'Số lần ĐK (đơn)', 'Số khóa (sau tách)', 'Các gói/khóa đã ĐK',
-            'Tổng học phí đã nộp', 'Ngày nộp đủ đầu tiên', 'Ngày nộp đủ gần nhất',
-            'Team KD', 'Sale'
+            'STT',
+            'Mã HV',
+            'Họ tên',
+            'SĐT',
+            'Trung tâm',
+            'Số lần ĐK (đơn)',
+            'Số khóa (sau tách)',
+            'Các gói/khóa đã ĐK',
+            'Tổng học phí đã nộp',
+            'Ngày nộp đủ đầu tiên',
+            'Ngày nộp đủ gần nhất',
+            'Team KD',
+            'Sale'
         ];
         $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
         foreach ($headers as $i => $h) {
@@ -5333,8 +5377,18 @@ class ExportsController extends Controller
         $sheet->getRowDimension(1)->setRowHeight(26);
 
         $headers = [
-            'STT', 'Tháng KG', 'Tên lớp', 'Trung tâm', 'Khóa học', 'Hình thức',
-            'Ngày khai giảng', 'Ngày kết thúc', 'Giáo viên', 'Trợ giảng', 'Lịch học', 'Sĩ số (HV/Tối đa)'
+            'STT',
+            'Tháng KG',
+            'Tên lớp',
+            'Trung tâm',
+            'Khóa học',
+            'Hình thức',
+            'Ngày khai giảng',
+            'Ngày kết thúc',
+            'Giáo viên',
+            'Trợ giảng',
+            'Lịch học',
+            'Sĩ số (HV/Tối đa)'
         ];
         $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
         foreach ($headers as $i => $h) {
