@@ -247,7 +247,7 @@ export default {
         { key: 'student', icon: '🎓', text: 'Học viên' },
         { key: 'grading', icon: '🤖', text: 'Chấm bài & AI' },
         { key: 'admin', icon: '⚙️', text: 'Quản lý' },
-        { key: 'pricing', icon: '💰', text: 'Bảng giá', adminOnly: true }
+        { key: 'pricing', icon: '💰', text: 'Bảng giá' }
       ],
       flow: [
         { who: 'Giáo viên', text: 'Gửi link riêng cho từng học viên qua Zalo – gửi 1 lần, dùng cả khoá.', color: '#7367f0' },

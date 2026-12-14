@@ -21,10 +21,10 @@ class HomeworkClassService
     public function scopeCondition($user): string
     {
         $userId = (int) $user->id;
-        if ($user->hasRole([SystemCode::ROLE_ADMIN, SystemCode::ROLE_CEO_BRANCH])) {
+        if ($user->hasRole([SystemCode::ROLE_ADMIN, SystemCode::ROLE_CEO_BRANCH, SystemCode::ROLE_TEACHER_LEADER])) {
             return '1=1';
         }
-        if ($user->hasRole([SystemCode::ROLE_TEACHER, SystemCode::ROLE_TEACHER_LEADER])) {
+        if ($user->hasRole([SystemCode::ROLE_TEACHER])) {
             return "(c.teacher_id = $userId OR EXISTS (SELECT 1 FROM schedules AS sc
                 WHERE sc.class_id = c.id AND sc.teacher_id = $userId))";
         }
@@ -72,8 +72,13 @@ class HomeworkClassService
             DB::insert("INSERT INTO hw_assignments (class_id, lesson_id, schedule_id, open_at, status, creator_id, created_at, updated_at)
                 VALUES (?, ?, ?, ?, 1, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE schedule_id = VALUES(schedule_id), open_at = VALUES(open_at)", [
-                $class->id, $lesson->id, $schedule ? $schedule->id : null,
-                $schedule ? $schedule->class_date . ' 00:00:00' : null, $userId, $now, $now,
+                $class->id,
+                $lesson->id,
+                $schedule ? $schedule->id : null,
+                $schedule ? $schedule->class_date . ' 00:00:00' : null,
+                $userId,
+                $now,
+                $now,
             ]);
         }
     }
@@ -105,7 +110,13 @@ class HomeworkClassService
         foreach ($studentIds as $studentId) {
             DB::insert("INSERT IGNORE INTO hw_student_links (student_id, class_id, token, expired_at, status, creator_id, created_at, updated_at)
                 VALUES (?, ?, ?, ?, 1, ?, ?, ?)", [
-                (int) $studentId, $classId, $this->newToken(), $this->expiredAt(), $userId, $now, $now,
+                (int) $studentId,
+                $classId,
+                $this->newToken(),
+                $this->expiredAt(),
+                $userId,
+                $now,
+                $now,
             ]);
         }
         $rows = u::query("SELECT * FROM hw_student_links WHERE class_id = $classId");
