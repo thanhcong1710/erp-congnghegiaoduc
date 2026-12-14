@@ -124,6 +124,26 @@
                 <p>23. BÁO CÁO TỔNG HỢP TÍNH LƯƠNG GIÁO VIÊN THEO TEAM </p>
               </router-link>
             </div>
+            <div class="mb-2">
+              <router-link class="link-report" :to="'/lms/reports/operate/report-31'" v-if="checkPermission('lms_reports_operate_24')">
+                <p>24. BÁO CÁO (KT) TỔNG HỢP HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ</p>
+              </router-link>
+            </div>
+            <div class="mb-2">
+              <router-link class="link-report" :to="'/lms/reports/operate/report-32'" v-if="checkPermission('lms_reports_operate_25')">
+                <p>25. BÁO CÁO (KT) CHI TIẾT HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ</p>
+              </router-link>
+            </div>
+            <div class="mb-2">
+              <router-link class="link-report" :to="'/lms/reports/operate/report-33'" v-if="checkPermission('lms_reports_operate_26')">
+                <p>26. BÁO CÁO (KT) TỔNG HỢP LỚP KHAI GIẢNG THÀNH CÔNG</p>
+              </router-link>
+            </div>
+            <div class="mb-2">
+              <router-link class="link-report" :to="'/lms/reports/operate/report-34'" v-if="checkPermission('lms_reports_operate_27')">
+                <p>27. BÁO CÁO (KT) CHI TIẾT LỚP KHAI GIẢNG THÀNH CÔNG</p>
+              </router-link>
+            </div>
           </div>
         </div>
       </div>

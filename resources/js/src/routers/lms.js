@@ -1277,6 +1277,66 @@ export default {
         }
       },
       {
+        path: '/lms/reports/operate/report-31',
+        name: 'lms-report-operate-31',
+        component: () => import('@/views/lms/report/operate/report31.vue'),
+        meta: {
+          breadcrumb: [
+            { title: 'Home', url: '/' },
+            { title: 'Danh sách báo cáo vận hành', url: '/lms/reports/operate' },
+            { title: 'BÁO CÁO (KT) TỔNG HỢP HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ', active: true }
+          ],
+          pageTitle: 'BÁO CÁO (KT) TỔNG HỢP HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ',
+          rule: 'editor',
+          permission: 'lms_reports_operate_24'
+        }
+      },
+      {
+        path: '/lms/reports/operate/report-32',
+        name: 'lms-report-operate-32',
+        component: () => import('@/views/lms/report/operate/report32.vue'),
+        meta: {
+          breadcrumb: [
+            { title: 'Home', url: '/' },
+            { title: 'Danh sách báo cáo vận hành', url: '/lms/reports/operate' },
+            { title: 'BÁO CÁO (KT) CHI TIẾT HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ', active: true }
+          ],
+          pageTitle: 'BÁO CÁO (KT) CHI TIẾT HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ',
+          rule: 'editor',
+          permission: 'lms_reports_operate_25'
+        }
+      },
+      {
+        path: '/lms/reports/operate/report-33',
+        name: 'lms-report-operate-33',
+        component: () => import('@/views/lms/report/operate/report33.vue'),
+        meta: {
+          breadcrumb: [
+            { title: 'Home', url: '/' },
+            { title: 'Danh sách báo cáo vận hành', url: '/lms/reports/operate' },
+            { title: 'BÁO CÁO (KT) TỔNG HỢP LỚP KHAI GIẢNG THÀNH CÔNG', active: true }
+          ],
+          pageTitle: 'BÁO CÁO (KT) TỔNG HỢP LỚP KHAI GIẢNG THÀNH CÔNG',
+          rule: 'editor',
+          permission: 'lms_reports_operate_26'
+        }
+      },
+      {
+        path: '/lms/reports/operate/report-34',
+        name: 'lms-report-operate-34',
+        component: () => import('@/views/lms/report/operate/report34.vue'),
+        meta: {
+          breadcrumb: [
+            { title: 'Home', url: '/' },
+            { title: 'Danh sách báo cáo vận hành', url: '/lms/reports/operate' },
+            { title: 'BÁO CÁO (KT) CHI TIẾT LỚP KHAI GIẢNG THÀNH CÔNG', active: true }
+          ],
+          pageTitle: 'BÁO CÁO (KT) CHI TIẾT LỚP KHAI GIẢNG THÀNH CÔNG',
+          rule: 'editor',
+          permission: 'lms_reports_operate_27'
+        }
+      },
+      {
         path: "/lms/reports/academic",
         name: "lms-reports-academic",
         component: () => import("@/views/lms/report/academic/index.vue"),

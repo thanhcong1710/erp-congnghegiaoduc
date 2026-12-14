@@ -295,6 +295,10 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('26', 'ReportsController@report26');
                 Route::post('29', 'ReportsController@report29');
                 Route::post('30', 'ReportsController@report30');
+                Route::post('31', 'ReportsController@report31');
+                Route::post('32', 'ReportsController@report32');
+                Route::post('33', 'ReportsController@report33');
+                Route::post('34', 'ReportsController@report34');
                 Route::post('refund-deposit', 'ReportsController@refundDepositReport');
                 Route::post('teacher-payroll', 'ReportsController@teacherPayroll');
                 Route::post('teacher-payroll-team', 'ReportsController@teacherPayrollTeam');
@@ -326,6 +330,10 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::get('report26/{key}/{value}', 'ExportsController@report26');
                 Route::get('report29/{key}/{value}', 'ExportsController@report29');
                 Route::get('report30/{key}/{value}', 'ExportsController@report30');
+                Route::get('report31/{key}/{value}', 'ExportsController@report31');
+                Route::get('report32/{key}/{value}', 'ExportsController@report32');
+                Route::get('report33/{key}/{value}', 'ExportsController@report33');
+                Route::get('report34/{key}/{value}', 'ExportsController@report34');
                 Route::get('active-classes/{key}/{value}', 'ExportsController@reportActiveClasses');
                 Route::get('book-delivered/{key}/{value}', 'ExportsController@reportBookDelivered');
                 Route::get('class-students/{class_id}', 'ExportsController@exportClassStudents');

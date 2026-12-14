@@ -5027,4 +5027,365 @@ class ExportsController extends Controller
             throw $exception;
         }
     }
+
+    /**
+     * Helper parse key/value params from export URL
+     */
+    private function parseKeyValueExportParams($key, $value)
+    {
+        $keys = explode(',', $key);
+        $values = explode(',', $value);
+        $params = [];
+        foreach ($keys as $k => $key_name) {
+            $v = $values[$k] ?? '';
+            if ($v === 'v') {
+                $v = '';
+            }
+            if ($key_name === 'branch_id') {
+                $params['branch_id'] = $v !== '' ? array_filter(array_map('intval', explode('-', $v))) : [];
+            } elseif ($key_name === 'keyword') {
+                $params['keyword'] = urldecode($v);
+            } else {
+                $params[$key_name] = $v;
+            }
+        }
+        return $params;
+    }
+
+    /**
+     * Export Report 31 (BC24): Tổng hợp học sinh đăng ký nộp đủ phí theo tháng
+     */
+    public function report31(Request $request, $key, $value)
+    {
+        set_time_limit(300);
+        ini_set('memory_limit', '-1');
+
+        $params = $this->parseKeyValueExportParams($key, $value);
+        $subReq = new Request($params);
+        $data = app(ReportsController::class)->report31($subReq)->getData(true);
+        $list = $data['list'] ?? [];
+        $summary = $data['summary'] ?? [];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+
+        $period = (!empty($params['start_date']) ? $params['start_date'] : '...') . ' - ' . (!empty($params['end_date']) ? $params['end_date'] : '...');
+        $sheet->setCellValue('A1', 'BÁO CÁO TỔNG HỢP HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ  |  Kỳ: ' . $period);
+        $sheet->mergeCells('A1:G1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => '1E3A8A']],
+            'alignment' => ['vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(26);
+
+        $headers = ['STT', 'Tháng', 'Số HS duy nhất nộp đủ phí', 'Số lần ĐK (đơn)', 'Số khóa (sau tách)', 'Tổng học phí phải thu', 'Tổng học phí đã nộp'];
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+        foreach ($headers as $i => $h) {
+            $sheet->setCellValue($cols[$i] . '2', $h);
+        }
+        $sheet->getStyle('A2:G2')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(24);
+
+        $borderOnly = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]];
+        foreach ($list as $i => $row) {
+            $x = $i + 3;
+            $sheet->setCellValue('A' . $x, $i + 1);
+            $sheet->setCellValue('B' . $x, $row['month_label']);
+            $sheet->setCellValue('C' . $x, $row['unique_students']);
+            $sheet->setCellValue('D' . $x, $row['total_agreements']);
+            $sheet->setCellValue('E' . $x, $row['total_contracts']);
+            $sheet->setCellValue('F' . $x, $row['total_must_charge']);
+            $sheet->setCellValue('G' . $x, $row['total_charged']);
+            $sheet->getStyle('F' . $x . ':G' . $x)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('A' . $x . ':G' . $x)->applyFromArray($borderOnly);
+            $sheet->getRowDimension($x)->setRowHeight(21);
+        }
+
+        $totalRow = count($list) + 3;
+        $sheet->setCellValue('A' . $totalRow, 'TỔNG TOÀN KỲ (KHÔNG TRÙNG HS)');
+        $sheet->mergeCells('A' . $totalRow . ':B' . $totalRow);
+        $sheet->setCellValue('C' . $totalRow, $summary['unique_students'] ?? 0);
+        $sheet->setCellValue('D' . $totalRow, $summary['total_agreements'] ?? 0);
+        $sheet->setCellValue('E' . $totalRow, $summary['total_contracts'] ?? 0);
+        $sheet->setCellValue('F' . $totalRow, $summary['total_must_charge'] ?? 0);
+        $sheet->setCellValue('G' . $totalRow, $summary['total_charged'] ?? 0);
+        $sheet->getStyle('F' . $totalRow . ':G' . $totalRow)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle('A' . $totalRow . ':G' . $totalRow)->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EEF2FF']],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension($totalRow)->setRowHeight(24);
+
+        foreach ($cols as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="Bao_cao_tong_hop_hoc_sinh_nop_du_phi.xlsx"');
+        header('Cache-Control: max-age=0');
+        $writer->save("php://output");
+    }
+
+    /**
+     * Export Report 32 (BC25): Chi tiết học sinh đăng ký nộp đủ phí (không trùng lặp HS)
+     */
+    public function report32(Request $request, $key, $value)
+    {
+        set_time_limit(300);
+        ini_set('memory_limit', '-1');
+
+        $params = $this->parseKeyValueExportParams($key, $value);
+        $params['pagination'] = ['cpage' => 1, 'limit' => 0];
+        $subReq = new Request($params);
+        $data = app(ReportsController::class)->report32($subReq)->getData(true);
+        $list = $data['list'] ?? [];
+        $summary = $data['summary'] ?? [];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+
+        $period = (!empty($params['start_date']) ? $params['start_date'] : '...') . ' - ' . (!empty($params['end_date']) ? $params['end_date'] : '...');
+        $sheet->setCellValue('A1', 'DANH SÁCH CHI TIẾT HỌC SINH ĐĂNG KÝ NỘP ĐỦ PHÍ (KHÔNG TRÙNG LẶP)  |  Kỳ: ' . $period);
+        $sheet->mergeCells('A1:M1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => '1E3A8A']],
+            'alignment' => ['vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(26);
+
+        $headers = [
+            'STT', 'Mã HV', 'Họ tên', 'SĐT', 'Trung tâm',
+            'Số lần ĐK (đơn)', 'Số khóa (sau tách)', 'Các gói/khóa đã ĐK',
+            'Tổng học phí đã nộp', 'Ngày nộp đủ đầu tiên', 'Ngày nộp đủ gần nhất',
+            'Team KD', 'Sale'
+        ];
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
+        foreach ($headers as $i => $h) {
+            $sheet->setCellValue($cols[$i] . '2', $h);
+        }
+        $sheet->getStyle('A2:M2')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(24);
+
+        $borderOnly = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]];
+        foreach ($list as $i => $row) {
+            $x = $i + 3;
+            $sheet->setCellValue('A' . $x, $i + 1);
+            $sheet->setCellValueExplicit('B' . $x, (string) ($row['lms_code'] ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $sheet->setCellValue('C' . $x, $row['student_name'] ?? '');
+            $sheet->setCellValueExplicit('D' . $x, (string) ($row['phone'] ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $sheet->setCellValue('E' . $x, $row['branch_name'] ?? '');
+            $sheet->setCellValue('F' . $x, $row['agreement_count'] ?? 0);
+            $sheet->setCellValue('G' . $x, $row['contract_count'] ?? 0);
+            $sheet->setCellValue('H' . $x, $row['courses'] ?? '');
+            $sheet->setCellValue('I' . $x, $row['total_charged'] ?? 0);
+            $sheet->setCellValue('J' . $x, $row['first_full_fee_date'] ?? '');
+            $sheet->setCellValue('K' . $x, $row['last_full_fee_date'] ?? '');
+            $sheet->setCellValue('L' . $x, $row['team_names'] ?? '');
+            $sheet->setCellValue('M' . $x, $row['ec_names'] ?? '');
+            $sheet->getStyle('I' . $x)->getNumberFormat()->setFormatCode('#,##0');
+            $sheet->getStyle('A' . $x . ':M' . $x)->applyFromArray($borderOnly);
+            $sheet->getRowDimension($x)->setRowHeight(21);
+        }
+
+        $totalRow = count($list) + 3;
+        $sheet->setCellValue('A' . $totalRow, 'TỔNG CỘNG (' . ($summary['unique_students'] ?? count($list)) . ' HỌC SINH DUY NHẤT)');
+        $sheet->mergeCells('A' . $totalRow . ':E' . $totalRow);
+        $sheet->setCellValue('F' . $totalRow, $summary['total_agreements'] ?? 0);
+        $sheet->setCellValue('G' . $totalRow, $summary['total_contracts'] ?? 0);
+        $sheet->setCellValue('I' . $totalRow, $summary['total_charged'] ?? 0);
+        $sheet->getStyle('I' . $totalRow)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle('A' . $totalRow . ':M' . $totalRow)->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EEF2FF']],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension($totalRow)->setRowHeight(24);
+
+        foreach ($cols as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="Bao_cao_chi_tiet_hoc_sinh_nop_du_phi.xlsx"');
+        header('Cache-Control: max-age=0');
+        $writer->save("php://output");
+    }
+
+    /**
+     * Export Report 33 (BC26): Tổng hợp lớp khai giảng thành công theo tháng
+     */
+    public function report33(Request $request, $key, $value)
+    {
+        set_time_limit(300);
+        ini_set('memory_limit', '-1');
+
+        $params = $this->parseKeyValueExportParams($key, $value);
+        $subReq = new Request($params);
+        $data = app(ReportsController::class)->report33($subReq)->getData(true);
+        $list = $data['list'] ?? [];
+        $summary = $data['summary'] ?? [];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+
+        $period = (!empty($params['start_date']) ? $params['start_date'] : '...') . ' - ' . (!empty($params['end_date']) ? $params['end_date'] : '...');
+        $sheet->setCellValue('A1', 'BÁO CÁO TỔNG HỢP LỚP KHAI GIẢNG THÀNH CÔNG THEO THÁNG  |  Kỳ: ' . $period);
+        $sheet->mergeCells('A1:F1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => '1E3A8A']],
+            'alignment' => ['vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(26);
+
+        $headers = ['STT', 'Tháng khai giảng', 'Tổng số lớp khai giảng', 'Lớp Online', 'Lớp Offline', 'Tổng sĩ số học viên'];
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F'];
+        foreach ($headers as $i => $h) {
+            $sheet->setCellValue($cols[$i] . '2', $h);
+        }
+        $sheet->getStyle('A2:F2')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(24);
+
+        $borderOnly = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]];
+        foreach ($list as $i => $row) {
+            $x = $i + 3;
+            $sheet->setCellValue('A' . $x, $i + 1);
+            $sheet->setCellValue('B' . $x, $row['month_label']);
+            $sheet->setCellValue('C' . $x, $row['total_classes']);
+            $sheet->setCellValue('D' . $x, $row['online_classes']);
+            $sheet->setCellValue('E' . $x, $row['offline_classes']);
+            $sheet->setCellValue('F' . $x, $row['total_students']);
+            $sheet->getStyle('A' . $x . ':F' . $x)->applyFromArray($borderOnly);
+            $sheet->getRowDimension($x)->setRowHeight(21);
+        }
+
+        $totalRow = count($list) + 3;
+        $sheet->setCellValue('A' . $totalRow, 'TỔNG CỘNG');
+        $sheet->mergeCells('A' . $totalRow . ':B' . $totalRow);
+        $sheet->setCellValue('C' . $totalRow, $summary['total_classes'] ?? 0);
+        $sheet->setCellValue('D' . $totalRow, $summary['online_classes'] ?? 0);
+        $sheet->setCellValue('E' . $totalRow, $summary['offline_classes'] ?? 0);
+        $sheet->setCellValue('F' . $totalRow, $summary['total_students'] ?? 0);
+        $sheet->getStyle('A' . $totalRow . ':F' . $totalRow)->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EEF2FF']],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension($totalRow)->setRowHeight(24);
+
+        foreach ($cols as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="Bao_cao_tong_hop_lop_khai_giang.xlsx"');
+        header('Cache-Control: max-age=0');
+        $writer->save("php://output");
+    }
+
+    /**
+     * Export Report 34 (BC27): Chi tiết các lớp khai giảng thành công
+     */
+    public function report34(Request $request, $key, $value)
+    {
+        set_time_limit(300);
+        ini_set('memory_limit', '-1');
+
+        $params = $this->parseKeyValueExportParams($key, $value);
+        $params['pagination'] = ['cpage' => 1, 'limit' => 0];
+        $subReq = new Request($params);
+        $data = app(ReportsController::class)->report34($subReq)->getData(true);
+        $list = $data['list'] ?? [];
+        $summary = $data['summary'] ?? [];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+
+        $period = (!empty($params['start_date']) ? $params['start_date'] : '...') . ' - ' . (!empty($params['end_date']) ? $params['end_date'] : '...');
+        $sheet->setCellValue('A1', 'DANH SÁCH CHI TIẾT CÁC LỚP KHAI GIẢNG THÀNH CÔNG  |  Kỳ: ' . $period);
+        $sheet->mergeCells('A1:L1');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font' => ['bold' => true, 'size' => 12, 'color' => ['rgb' => '1E3A8A']],
+            'alignment' => ['vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(26);
+
+        $headers = [
+            'STT', 'Tháng KG', 'Tên lớp', 'Trung tâm', 'Khóa học', 'Hình thức',
+            'Ngày khai giảng', 'Ngày kết thúc', 'Giáo viên', 'Trợ giảng', 'Lịch học', 'Sĩ số (HV/Tối đa)'
+        ];
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+        foreach ($headers as $i => $h) {
+            $sheet->setCellValue($cols[$i] . '2', $h);
+        }
+        $sheet->getStyle('A2:L2')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']],
+            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(24);
+
+        $borderOnly = ['borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'DDDDDD']]]];
+        foreach ($list as $i => $row) {
+            $x = $i + 3;
+            $sheet->setCellValue('A' . $x, $i + 1);
+            $sheet->setCellValue('B' . $x, $row['month_label'] ?? '');
+            $sheet->setCellValue('C' . $x, $row['cls_name'] ?? '');
+            $sheet->setCellValue('D' . $x, $row['branch_name'] ?? '');
+            $sheet->setCellValue('E' . $x, $row['product_name'] ?? '');
+            $sheet->setCellValue('F' . $x, $row['is_online_text'] ?? '');
+            $sheet->setCellValue('G' . $x, $row['cls_startdate_fmt'] ?? '');
+            $sheet->setCellValue('H' . $x, $row['cls_enddate_fmt'] ?? '');
+            $sheet->setCellValue('I' . $x, $row['teacher_name'] ?? '');
+            $sheet->setCellValue('J' . $x, $row['ta_name'] ?? '');
+            $sheet->setCellValue('K' . $x, $row['schedule_text'] ?? '');
+            $sheet->setCellValue('L' . $x, ($row['total_students'] ?? 0) . '/' . ($row['max_students'] ?? 0));
+            $sheet->getStyle('A' . $x . ':L' . $x)->applyFromArray($borderOnly);
+            $sheet->getRowDimension($x)->setRowHeight(21);
+        }
+
+        $totalRow = count($list) + 3;
+        $sheet->setCellValue('A' . $totalRow, 'TỔNG CỘNG: ' . ($summary['total_classes'] ?? count($list)) . ' LỚP (Online: ' . ($summary['online_classes'] ?? 0) . ' | Offline: ' . ($summary['offline_classes'] ?? 0) . ')');
+        $sheet->mergeCells('A' . $totalRow . ':K' . $totalRow);
+        $sheet->setCellValue('L' . $totalRow, ($summary['total_students'] ?? 0) . ' HV');
+        $sheet->getStyle('A' . $totalRow . ':L' . $totalRow)->applyFromArray([
+            'font' => ['bold' => true],
+            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => 'EEF2FF']],
+            'borders' => ['allBorders' => ['borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN, 'color' => ['rgb' => 'BBBBBB']]],
+        ]);
+        $sheet->getRowDimension($totalRow)->setRowHeight(24);
+
+        foreach ($cols as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="Bao_cao_chi_tiet_lop_khai_giang.xlsx"');
+        header('Cache-Control: max-age=0');
+        $writer->save("php://output");
+    }
 }

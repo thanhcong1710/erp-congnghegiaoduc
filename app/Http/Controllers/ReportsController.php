@@ -3707,4 +3707,418 @@ class ReportsController extends Controller
             ]
         ]);
     }
+
+    /**
+     * Report 31 (BC24): Báo cáo (KT) Tổng hợp học sinh đăng ký nộp đủ phí (không trùng lặp HS)
+     * Gom theo tháng dựa trên ngày hoàn thành học phí (full_fee_date / last_pay_date).
+     * Tổng toàn kỳ tính COUNT(DISTINCT student_id) chính xác không trùng lặp qua nhiều tháng.
+     */
+    public function report31(Request $request)
+    {
+        $branch_id = is_array($request->branch_id) ? array_filter(array_map('intval', $request->branch_id)) : [];
+        $start_date = preg_replace('/[^0-9\-]/', '', (string) ($request->start_date ?? ''));
+        $end_date = preg_replace('/[^0-9\-]/', '', (string) ($request->end_date ?? ''));
+
+        $feeDateExpr = "COALESCE(a.full_fee_date, a.last_pay_date, DATE(a.created_at))";
+        $cond = " a.debt_amount = 0 AND a.status > 0 AND s.status > 0 AND a.branch_id IN (" . Auth::user()->getBranchesHasUser() . ")";
+
+        if (!empty($branch_id)) {
+            $cond .= " AND a.branch_id IN (" . implode(',', $branch_id) . ")";
+        }
+        if ($start_date !== '') {
+            $cond .= " AND $feeDateExpr >= '$start_date'";
+        }
+        if ($end_date !== '') {
+            $cond .= " AND $feeDateExpr <= '$end_date'";
+        }
+
+        $monthlyRows = u::query("
+            SELECT
+                DATE_FORMAT($feeDateExpr, '%Y-%m') AS month,
+                COUNT(DISTINCT a.student_id) AS unique_students,
+                COUNT(DISTINCT a.id) AS total_agreements,
+                COALESCE(SUM(a.must_charge), 0) AS total_must_charge,
+                COALESCE(SUM(a.total_charged), 0) AS total_charged,
+                (
+                    SELECT COUNT(c.id)
+                    FROM contracts c
+                    INNER JOIN agreements a2 ON a2.id = c.agreement_id
+                    INNER JOIN students s2 ON s2.id = a2.student_id
+                    WHERE c.status NOT IN (0, 1, 7, 8)
+                      AND a2.debt_amount = 0 AND a2.status > 0 AND s2.status > 0
+                      AND a2.branch_id IN (" . (!empty($branch_id) ? implode(',', $branch_id) : Auth::user()->getBranchesHasUser()) . ")
+                      AND DATE_FORMAT(COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)), '%Y-%m') = DATE_FORMAT($feeDateExpr, '%Y-%m')
+                      " . ($start_date !== '' ? " AND COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)) >= '$start_date'" : "") . "
+                      " . ($end_date !== '' ? " AND COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)) <= '$end_date'" : "") . "
+                ) AS total_contracts
+            FROM agreements AS a
+            INNER JOIN students AS s ON s.id = a.student_id
+            WHERE $cond
+            GROUP BY DATE_FORMAT($feeDateExpr, '%Y-%m')
+            ORDER BY month ASC
+        ");
+
+        $list = [];
+        foreach ($monthlyRows as $row) {
+            $m = $row->month;
+            $monthStart = $m ? ($m . '-01') : '';
+            $monthEnd = $m ? date('Y-m-t', strtotime($monthStart)) : '';
+            if ($start_date !== '' && $monthStart < $start_date) {
+                $monthStart = $start_date;
+            }
+            if ($end_date !== '' && $monthEnd > $end_date) {
+                $monthEnd = $end_date;
+            }
+            $list[] = [
+                'month' => $m,
+                'month_label' => $m ? date('m/Y', strtotime($m . '-01')) : '—',
+                'month_start' => $monthStart,
+                'month_end' => $monthEnd,
+                'unique_students' => (int) $row->unique_students,
+                'total_agreements' => (int) $row->total_agreements,
+                'total_contracts' => (int) $row->total_contracts,
+                'total_must_charge' => (float) $row->total_must_charge,
+                'total_charged' => (float) $row->total_charged,
+            ];
+        }
+
+        // Tổng toàn kỳ (khử trùng lặp học sinh xuyên suốt tất cả các tháng trong khoảng lọc)
+        $summaryRow = u::first("
+            SELECT
+                COUNT(DISTINCT a.student_id) AS unique_students,
+                COUNT(DISTINCT a.id) AS total_agreements,
+                COALESCE(SUM(a.must_charge), 0) AS total_must_charge,
+                COALESCE(SUM(a.total_charged), 0) AS total_charged
+            FROM agreements AS a
+            INNER JOIN students AS s ON s.id = a.student_id
+            WHERE $cond
+        ");
+
+        $contractSumRow = u::first("
+            SELECT COUNT(c.id) AS total_contracts
+            FROM contracts AS c
+            INNER JOIN agreements AS a ON a.id = c.agreement_id
+            INNER JOIN students AS s ON s.id = a.student_id
+            WHERE $cond AND c.status NOT IN (0, 1, 7, 8)
+        ");
+
+        return response()->json([
+            'list' => $list,
+            'summary' => [
+                'total_months' => count($list),
+                'unique_students' => (int) ($summaryRow->unique_students ?? 0),
+                'total_agreements' => (int) ($summaryRow->total_agreements ?? 0),
+                'total_contracts' => (int) ($contractSumRow->total_contracts ?? 0),
+                'total_must_charge' => (float) ($summaryRow->total_must_charge ?? 0),
+                'total_charged' => (float) ($summaryRow->total_charged ?? 0),
+            ],
+        ]);
+    }
+
+    /**
+     * Report 32 (BC25): Báo cáo (KT) Chi tiết học sinh đăng ký nộp đủ phí (không trùng lặp HS)
+     * Mỗi học sinh chỉ xuất hiện 1 dòng duy nhất trong khoảng thời gian lọc.
+     */
+    public function report32(Request $request)
+    {
+        $branch_id = is_array($request->branch_id) ? array_filter(array_map('intval', $request->branch_id)) : [];
+        $start_date = preg_replace('/[^0-9\-]/', '', (string) ($request->start_date ?? ''));
+        $end_date = preg_replace('/[^0-9\-]/', '', (string) ($request->end_date ?? ''));
+        $keyword = trim((string) ($request->keyword ?? ''));
+
+        $pagination = (object) ($request->pagination ?? []);
+        $page = isset($pagination->cpage) ? max(1, (int) $pagination->cpage) : 1;
+        $limit = isset($pagination->limit) ? (int) $pagination->limit : 20;
+        $offset = ($page - 1) * $limit;
+        $limitation = $limit > 0 ? " LIMIT $offset, $limit" : "";
+
+        $feeDateExpr = "COALESCE(a.full_fee_date, a.last_pay_date, DATE(a.created_at))";
+        $cond = " a.debt_amount = 0 AND a.status > 0 AND s.status > 0 AND a.branch_id IN (" . Auth::user()->getBranchesHasUser() . ")";
+
+        if (!empty($branch_id)) {
+            $cond .= " AND a.branch_id IN (" . implode(',', $branch_id) . ")";
+        }
+        if ($start_date !== '') {
+            $cond .= " AND $feeDateExpr >= '$start_date'";
+        }
+        if ($end_date !== '') {
+            $cond .= " AND $feeDateExpr <= '$end_date'";
+        }
+        if ($keyword !== '') {
+            $kw = addslashes($keyword);
+            $cond .= " AND (s.lms_code LIKE '%$kw%' OR s.name LIKE '%$kw%' OR s.gud_mobile1 LIKE '%$kw%')";
+        }
+
+        $summaryRow = u::first("
+            SELECT
+                COUNT(DISTINCT a.student_id) AS unique_students,
+                COUNT(DISTINCT a.id) AS total_agreements,
+                COALESCE(SUM(a.must_charge), 0) AS total_must_charge,
+                COALESCE(SUM(a.total_charged), 0) AS total_charged
+            FROM agreements AS a
+            INNER JOIN students AS s ON s.id = a.student_id
+            WHERE $cond
+        ");
+
+        $contractSumRow = u::first("
+            SELECT COUNT(c.id) AS total_contracts
+            FROM contracts AS c
+            INNER JOIN agreements AS a ON a.id = c.agreement_id
+            INNER JOIN students AS s ON s.id = a.student_id
+            WHERE $cond AND c.status NOT IN (0, 1, 7, 8)
+        ");
+
+        $totalCount = (int) ($summaryRow->unique_students ?? 0);
+
+        $list = u::query("
+            SELECT
+                s.id AS student_id,
+                s.lms_code,
+                s.name AS student_name,
+                s.gud_mobile1 AS phone,
+                GROUP_CONCAT(DISTINCT b.name ORDER BY b.name SEPARATOR ', ') AS branch_name,
+                COUNT(DISTINCT a.id) AS agreement_count,
+                (
+                    SELECT COUNT(c.id)
+                    FROM contracts c
+                    INNER JOIN agreements a2 ON a2.id = c.agreement_id
+                    INNER JOIN students s2 ON s2.id = a2.student_id
+                    WHERE a2.student_id = s.id
+                      AND c.status NOT IN (0, 1, 7, 8)
+                      AND a2.debt_amount = 0 AND a2.status > 0 AND s2.status > 0
+                      AND a2.branch_id IN (" . (!empty($branch_id) ? implode(',', $branch_id) : Auth::user()->getBranchesHasUser()) . ")
+                      " . ($start_date !== '' ? " AND COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)) >= '$start_date'" : "") . "
+                      " . ($end_date !== '' ? " AND COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)) <= '$end_date'" : "") . "
+                ) AS contract_count,
+                GROUP_CONCAT(DISTINCT tf.name ORDER BY tf.name SEPARATOR ', ') AS courses,
+                COALESCE(SUM(a.must_charge), 0) AS total_must_charge,
+                COALESCE(SUM(a.total_charged), 0) AS total_charged,
+                MIN($feeDateExpr) AS first_full_fee_date,
+                MAX($feeDateExpr) AS last_full_fee_date,
+                GROUP_CONCAT(DISTINCT u_ec.name ORDER BY u_ec.name SEPARATOR ', ') AS ec_names,
+                GROUP_CONCAT(DISTINCT COALESCE(u_leader.name, u_ec.name) ORDER BY COALESCE(u_leader.name, u_ec.name) SEPARATOR ', ') AS team_names
+            FROM agreements AS a
+            INNER JOIN students AS s ON s.id = a.student_id
+            LEFT JOIN branches AS b ON b.id = a.branch_id
+            LEFT JOIN tuition_fee AS tf ON tf.id = a.tuition_fee_id
+            LEFT JOIN users AS u_ec ON u_ec.id = a.ec_id
+            LEFT JOIN users AS u_leader ON u_leader.id = a.ec_leader_id
+            WHERE $cond
+            GROUP BY s.id, s.lms_code, s.name, s.gud_mobile1
+            ORDER BY last_full_fee_date DESC, s.id DESC
+            $limitation
+        ");
+
+        foreach ($list as $k => $row) {
+            $list[$k]->agreement_count = (int) $row->agreement_count;
+            $list[$k]->contract_count = (int) $row->contract_count;
+            $list[$k]->total_must_charge = (float) $row->total_must_charge;
+            $list[$k]->total_charged = (float) $row->total_charged;
+        }
+
+        $data = u::makingPagination($list, $totalCount, $page, $limit);
+        $data->summary = [
+            'unique_students' => $totalCount,
+            'total_agreements' => (int) ($summaryRow->total_agreements ?? 0),
+            'total_contracts' => (int) ($contractSumRow->total_contracts ?? 0),
+            'total_must_charge' => (float) ($summaryRow->total_must_charge ?? 0),
+            'total_charged' => (float) ($summaryRow->total_charged ?? 0),
+        ];
+
+        return response()->json($data);
+    }
+
+    /**
+     * Helper xây dựng điều kiện lọc lớp khai giảng thành công cho Report 33 & 34
+     */
+    private function buildOpenedClassesCondition(Request $request)
+    {
+        $branch_id = is_array($request->branch_id) ? array_filter(array_map('intval', $request->branch_id)) : [];
+        $start_date = preg_replace('/[^0-9\-]/', '', (string) ($request->start_date ?? ''));
+        $end_date = preg_replace('/[^0-9\-]/', '', (string) ($request->end_date ?? ''));
+        $product_id = (int) ($request->product_id ?? 0);
+        $is_online = isset($request->is_online) && $request->is_online !== '' && $request->is_online !== null ? (int) $request->is_online : -1;
+        $only_opened = isset($request->only_opened) && $request->only_opened !== '' && $request->only_opened !== null ? (int) $request->only_opened : 1;
+        $keyword = trim((string) ($request->keyword ?? ''));
+
+        $studentCountExpr = "(SELECT COUNT(ct.id) FROM contracts ct INNER JOIN students s ON ct.student_id = s.id WHERE ct.class_id = c.id AND (ct.status != 7 OR c.cls_enddate < CURDATE()) AND s.status > 0)";
+
+        $cond = " c.status = 1 AND c.cls_startdate IS NOT NULL AND c.branch_id IN (" . Auth::user()->getBranchesHasUser() . ")";
+        if (!empty($branch_id)) {
+            $cond .= " AND c.branch_id IN (" . implode(',', $branch_id) . ")";
+        }
+        if ($start_date !== '') {
+            $cond .= " AND c.cls_startdate >= '$start_date'";
+        }
+        if ($end_date !== '') {
+            $cond .= " AND c.cls_startdate <= '$end_date'";
+        }
+        if ($product_id > 0) {
+            $cond .= " AND c.product_id = $product_id";
+        }
+        if ($is_online === 0 || $is_online === 1) {
+            $cond .= " AND c.is_online = $is_online";
+        }
+        if ($only_opened === 1) {
+            $cond .= " AND c.cls_startdate <= CURDATE() AND $studentCountExpr > 0";
+        }
+        if ($keyword !== '') {
+            $kw = addslashes($keyword);
+            $cond .= " AND (c.cls_name LIKE '%$kw%' OR c.code LIKE '%$kw%')";
+        }
+
+        return [$cond, $studentCountExpr, $start_date, $end_date];
+    }
+
+    /**
+     * Report 33 (BC26): Báo cáo (KT) Tổng hợp lớp khai giảng thành công theo tháng
+     */
+    public function report33(Request $request)
+    {
+        list($cond, $studentCountExpr, $start_date, $end_date) = $this->buildOpenedClassesCondition($request);
+
+        $rows = u::query("
+            SELECT
+                DATE_FORMAT(c.cls_startdate, '%Y-%m') AS month,
+                COUNT(c.id) AS total_classes,
+                SUM(IF(c.is_online = 1, 1, 0)) AS online_classes,
+                SUM(IF(c.is_online = 0 OR c.is_online IS NULL, 1, 0)) AS offline_classes,
+                COALESCE(SUM($studentCountExpr), 0) AS total_students
+            FROM classes AS c
+            WHERE $cond
+            GROUP BY DATE_FORMAT(c.cls_startdate, '%Y-%m')
+            ORDER BY month ASC
+        ");
+
+        $list = [];
+        $summary = [
+            'total_months' => 0,
+            'total_classes' => 0,
+            'online_classes' => 0,
+            'offline_classes' => 0,
+            'total_students' => 0,
+        ];
+
+        foreach ($rows as $row) {
+            $m = $row->month;
+            $monthStart = $m ? ($m . '-01') : '';
+            $monthEnd = $m ? date('Y-m-t', strtotime($monthStart)) : '';
+            if ($start_date !== '' && $monthStart < $start_date) {
+                $monthStart = $start_date;
+            }
+            if ($end_date !== '' && $monthEnd > $end_date) {
+                $monthEnd = $end_date;
+            }
+
+            $tc = (int) $row->total_classes;
+            $onc = (int) $row->online_classes;
+            $offc = (int) $row->offline_classes;
+            $ts = (int) $row->total_students;
+
+            $list[] = [
+                'month' => $m,
+                'month_label' => $m ? date('m/Y', strtotime($m . '-01')) : '—',
+                'month_start' => $monthStart,
+                'month_end' => $monthEnd,
+                'total_classes' => $tc,
+                'online_classes' => $onc,
+                'offline_classes' => $offc,
+                'total_students' => $ts,
+            ];
+
+            $summary['total_classes'] += $tc;
+            $summary['online_classes'] += $onc;
+            $summary['offline_classes'] += $offc;
+            $summary['total_students'] += $ts;
+        }
+        $summary['total_months'] = count($list);
+
+        return response()->json([
+            'list' => $list,
+            'summary' => $summary,
+        ]);
+    }
+
+    /**
+     * Report 34 (BC27): Báo cáo (KT) Chi tiết lớp khai giảng thành công
+     */
+    public function report34(Request $request)
+    {
+        list($cond, $studentCountExpr) = $this->buildOpenedClassesCondition($request);
+
+        $pagination = (object) ($request->pagination ?? []);
+        $page = isset($pagination->cpage) ? max(1, (int) $pagination->cpage) : 1;
+        $limit = isset($pagination->limit) ? (int) $pagination->limit : 20;
+        $offset = ($page - 1) * $limit;
+        $limitation = $limit > 0 ? " LIMIT $offset, $limit" : "";
+
+        $summaryRow = u::first("
+            SELECT
+                COUNT(c.id) AS total_classes,
+                SUM(IF(c.is_online = 1, 1, 0)) AS online_classes,
+                SUM(IF(c.is_online = 0 OR c.is_online IS NULL, 1, 0)) AS offline_classes,
+                COALESCE(SUM($studentCountExpr), 0) AS total_students
+            FROM classes AS c
+            WHERE $cond
+        ");
+
+        $totalCount = (int) ($summaryRow->total_classes ?? 0);
+
+        $list = u::query("
+            SELECT
+                c.id,
+                DATE_FORMAT(c.cls_startdate, '%m/%Y') AS month_label,
+                c.cls_name,
+                c.code,
+                c.cls_startdate,
+                c.cls_enddate,
+                c.class_day,
+                c.is_online,
+                c.max_students,
+                b.name AS branch_name,
+                p.name AS product_name,
+                u_teacher.name AS teacher_name,
+                (SELECT GROUP_CONCAT(name SEPARATOR ', ') FROM users WHERE FIND_IN_SET(id, c.ta_id)) AS ta_name,
+                (SELECT start_time FROM shifts WHERE id = (SELECT shift_id FROM sessions WHERE class_id = c.id LIMIT 1)) AS start_time,
+                (SELECT end_time FROM shifts WHERE id = (SELECT shift_id FROM sessions WHERE class_id = c.id LIMIT 1)) AS end_time,
+                $studentCountExpr AS total_students
+            FROM classes AS c
+            LEFT JOIN branches AS b ON b.id = c.branch_id
+            LEFT JOIN products AS p ON p.id = c.product_id
+            LEFT JOIN users AS u_teacher ON u_teacher.id = c.teacher_id
+            WHERE $cond
+            ORDER BY c.cls_startdate DESC, c.id DESC
+            $limitation
+        ");
+
+        foreach ($list as $item) {
+            $item->total_students = (int) $item->total_students;
+            $item->max_students = (int) $item->max_students;
+            $item->is_online_text = $item->is_online == 1 ? 'Online' : 'Offline';
+            $days = [];
+            if ($item->class_day) {
+                foreach (explode(',', $item->class_day) as $d) {
+                    if ($d !== '') {
+                        $days[] = "T$d";
+                    }
+                }
+            }
+            $item->schedule_text = implode('+', $days);
+            if ($item->start_time && $item->end_time) {
+                $item->schedule_text .= ' (' . substr($item->start_time, 0, 5) . '-' . substr($item->end_time, 0, 5) . ')';
+            }
+            $item->cls_startdate_fmt = $item->cls_startdate ? date('d/m/Y', strtotime($item->cls_startdate)) : '—';
+            $item->cls_enddate_fmt = $item->cls_enddate ? date('d/m/Y', strtotime($item->cls_enddate)) : '—';
+        }
+
+        $data = u::makingPagination($list, $totalCount, $page, $limit);
+        $data->summary = [
+            'total_classes' => $totalCount,
+            'online_classes' => (int) ($summaryRow->online_classes ?? 0),
+            'offline_classes' => (int) ($summaryRow->offline_classes ?? 0),
+            'total_students' => (int) ($summaryRow->total_students ?? 0),
+        ];
+
+        return response()->json($data);
+    }
 }
