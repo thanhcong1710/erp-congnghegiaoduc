@@ -3738,25 +3738,28 @@ class ReportsController extends Controller
                 COUNT(DISTINCT a.student_id) AS unique_students,
                 COUNT(DISTINCT a.id) AS total_agreements,
                 COALESCE(SUM(a.must_charge), 0) AS total_must_charge,
-                COALESCE(SUM(a.total_charged), 0) AS total_charged,
-                (
-                    SELECT COUNT(c.id)
-                    FROM contracts c
-                    INNER JOIN agreements a2 ON a2.id = c.agreement_id
-                    INNER JOIN students s2 ON s2.id = a2.student_id
-                    WHERE c.status NOT IN (0, 1, 7, 8)
-                      AND a2.debt_amount = 0 AND a2.status > 0 AND s2.status > 0
-                      AND a2.branch_id IN (" . (!empty($branch_id) ? implode(',', $branch_id) : Auth::user()->getBranchesHasUser()) . ")
-                      AND DATE_FORMAT(COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)), '%Y-%m') = DATE_FORMAT($feeDateExpr, '%Y-%m')
-                      " . ($start_date !== '' ? " AND COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)) >= '$start_date'" : "") . "
-                      " . ($end_date !== '' ? " AND COALESCE(a2.full_fee_date, a2.last_pay_date, DATE(a2.created_at)) <= '$end_date'" : "") . "
-                ) AS total_contracts
+                COALESCE(SUM(a.total_charged), 0) AS total_charged
             FROM agreements AS a
             INNER JOIN students AS s ON s.id = a.student_id
             WHERE $cond
-            GROUP BY DATE_FORMAT($feeDateExpr, '%Y-%m')
+            GROUP BY month
             ORDER BY month ASC
         ");
+
+        $monthlyContracts = u::query("
+            SELECT
+                DATE_FORMAT($feeDateExpr, '%Y-%m') AS month,
+                COUNT(c.id) AS total_contracts
+            FROM contracts AS c
+            INNER JOIN agreements AS a ON a.id = c.agreement_id
+            INNER JOIN students AS s ON s.id = a.student_id
+            WHERE $cond AND c.status NOT IN (0, 1, 7, 8)
+            GROUP BY month
+        ");
+        $contractMap = [];
+        foreach ($monthlyContracts as $mc) {
+            $contractMap[$mc->month] = (int) $mc->total_contracts;
+        }
 
         $list = [];
         foreach ($monthlyRows as $row) {
@@ -3776,7 +3779,7 @@ class ReportsController extends Controller
                 'month_end' => $monthEnd,
                 'unique_students' => (int) $row->unique_students,
                 'total_agreements' => (int) $row->total_agreements,
-                'total_contracts' => (int) $row->total_contracts,
+                'total_contracts' => $contractMap[$m] ?? 0,
                 'total_must_charge' => (float) $row->total_must_charge,
                 'total_charged' => (float) $row->total_charged,
             ];
@@ -3979,14 +3982,21 @@ class ReportsController extends Controller
 
         $rows = u::query("
             SELECT
-                DATE_FORMAT(c.cls_startdate, '%Y-%m') AS month,
-                COUNT(c.id) AS total_classes,
-                SUM(IF(c.is_online = 1, 1, 0)) AS online_classes,
-                SUM(IF(c.is_online = 0 OR c.is_online IS NULL, 1, 0)) AS offline_classes,
-                COALESCE(SUM($studentCountExpr), 0) AS total_students
-            FROM classes AS c
-            WHERE $cond
-            GROUP BY DATE_FORMAT(c.cls_startdate, '%Y-%m')
+                DATE_FORMAT(t.cls_startdate, '%Y-%m') AS month,
+                COUNT(t.id) AS total_classes,
+                SUM(IF(t.is_online = 1, 1, 0)) AS online_classes,
+                SUM(IF(t.is_online = 0 OR t.is_online IS NULL, 1, 0)) AS offline_classes,
+                COALESCE(SUM(t.student_count), 0) AS total_students
+            FROM (
+                SELECT
+                    c.id,
+                    c.cls_startdate,
+                    c.is_online,
+                    $studentCountExpr AS student_count
+                FROM classes AS c
+                WHERE $cond
+            ) AS t
+            GROUP BY month
             ORDER BY month ASC
         ");
 
@@ -4054,12 +4064,18 @@ class ReportsController extends Controller
 
         $summaryRow = u::first("
             SELECT
-                COUNT(c.id) AS total_classes,
-                SUM(IF(c.is_online = 1, 1, 0)) AS online_classes,
-                SUM(IF(c.is_online = 0 OR c.is_online IS NULL, 1, 0)) AS offline_classes,
-                COALESCE(SUM($studentCountExpr), 0) AS total_students
-            FROM classes AS c
-            WHERE $cond
+                COUNT(t.id) AS total_classes,
+                SUM(IF(t.is_online = 1, 1, 0)) AS online_classes,
+                SUM(IF(t.is_online = 0 OR t.is_online IS NULL, 1, 0)) AS offline_classes,
+                COALESCE(SUM(t.student_count), 0) AS total_students
+            FROM (
+                SELECT
+                    c.id,
+                    c.is_online,
+                    $studentCountExpr AS student_count
+                FROM classes AS c
+                WHERE $cond
+            ) AS t
         ");
 
         $totalCount = (int) ($summaryRow->total_classes ?? 0);
