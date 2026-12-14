@@ -28,7 +28,7 @@ Route::group(['middleware' => 'api'], function ($router) {
     // Zalo OA (public): webhook sự kiện + callback cấp quyền OA – chỉ hoạt động khi .env có ZALO_APP_ID/ZALO_APP_SECRET
     Route::post('zalo/webhook', 'Zalo\\ZaloWebhookController@handle');
     Route::get('zalo/oauth/callback', 'Zalo\\ZaloOaController@oauthCallback');
-    Route::group(['middleware' => 'jwt.auth'], function ($router) {
+    Route::group(['middleware' => ['jwt.auth', 'track.activity']], function ($router) {
         Route::post('revoke-token', 'AuthController@revokeToken');
         // Tải kết quả import (mở tab mới kèm ?token=, chỉ người tạo được tải)
         Route::get('export/import/{import_id}', 'ExportsController@import');

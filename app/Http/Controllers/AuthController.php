@@ -13,6 +13,7 @@ use App\Providers\UtilityServiceProvider as u;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use App\Services\ActiveRole;
+use App\Services\UserActivity;
 
 class AuthController extends Controller
 { 
@@ -75,8 +76,10 @@ class AuthController extends Controller
             Auth::login($user);
             $token = JWTAuth::claims($claims)->fromUser($user);
             ActiveRole::setForRequest($activeRole);
+            UserActivity::logLogin('login', $user->id, $user->hrm_id, $activeRole);
             return $this->respondWithToken($token, $user->hrm_id);
         } elseif (! $token = JWTAuth::claims($claims)->attempt($credentials)) {
+            UserActivity::logLogin('login_failed', $user ? $user->id : null, $request->hrm_id);
             return response()->json([
                 'status' => 0, 
                 'type' => 'account',
@@ -86,6 +89,7 @@ class AuthController extends Controller
         ActiveRole::setForRequest($activeRole);
 
         u::updateSimpleRow(array('api_token'=>$token), array('id'=>auth()->user()->id), 'users');
+        UserActivity::logLogin('login', auth()->user()->id, auth()->user()->hrm_id, $activeRole);
         return $this->respondWithToken($token, $request->hrm_id);
     }
 
@@ -102,6 +106,7 @@ class AuthController extends Controller
         try { if ($old) JWTAuth::invalidate($old); } catch (\Throwable $e) {}
         ActiveRole::setForRequest($roleId);
         u::updateSimpleRow(array('api_token'=>$token), array('id'=>$user->id), 'users');
+        UserActivity::logLogin('switch_role', $user->id, $user->hrm_id, $roleId);
         return $this->respondWithToken($token, $user->hrm_id);
     }
 
@@ -117,7 +122,9 @@ class AuthController extends Controller
             'token' => 'required'
         ]);
         try {
+            $logoutUser = Auth::user();
             JWTAuth::invalidate($request->token);
+            if ($logoutUser) UserActivity::logLogin('logout', $logoutUser->id, $logoutUser->hrm_id, ActiveRole::current());
 
             return response()->json([
                 'status' => true,
