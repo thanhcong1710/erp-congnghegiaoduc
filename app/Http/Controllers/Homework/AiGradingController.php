@@ -144,19 +144,19 @@ class AiGradingController extends Controller
     }
 
     /**
-     * GET guide/pricing – bảng giá trọn gói, thông số lưu trữ, sĩ số thật, lượt AI đã dùng + gói phù hợp (admin/CEO)
+     * GET guide/pricing – bảng giá trọn gói, thông số lưu trữ, sĩ số thật, lượt AI đã dùng + gói phù hợp
      */
     public function pricing(HomeworkPricingService $pricing)
     {
-        if (!Auth::user()->hasRole([SystemCode::ROLE_ADMIN, SystemCode::ROLE_CEO_BRANCH])) {
-            return $this->fail('Chỉ quản trị viên xem được bảng giá');
-        }
         $c = config('homework.ai');
         $months = [];
         foreach ([date('Y-m'), date('Y-m', strtotime('first day of last month'))] as $m) {
             $u = $pricing->usage($m);
-            $months[] = ['month' => $m, 'active' => $pricing->bill($pricing->activePackage(), $u['text'], $u['video']),
-                'best' => $pricing->cheapest($u['text'], $u['video'])];
+            $months[] = [
+                'month' => $m,
+                'active' => $pricing->bill($pricing->activePackage(), $u['text'], $u['video']),
+                'best' => $pricing->cheapest($u['text'], $u['video'])
+            ];
         }
         $students = $pricing->students();
         return $this->ok('', [
