@@ -18,6 +18,7 @@
                 v-model="holiday.start_date"
                 placeholder="Chọn ngày bắt đầu"
                 :lang="datepickerOptions.lang"
+                :not-before="minDate"
                 @change="selectDate"
               />
           </div>
@@ -29,6 +30,7 @@
                 v-model="holiday.end_date"
                 placeholder="Chọn ngày kết thúc"
                 :lang="datepickerOptions.lang"
+                :not-before="minEndDate"
                 @change="selectEndDate"
               />
           </div>
@@ -125,7 +127,20 @@
           status:1,
         },
         branches:[],
-        products:[]
+        products:[],
+        minDate: moment().startOf('day').toDate(),
+      }
+    },
+    computed: {
+      minEndDate() {
+        if (this.holiday.start_date) {
+          const start = moment(this.holiday.start_date, "YYYY-MM-DD").startOf('day');
+          const today = moment().startOf('day');
+          if (start.isValid() && !start.isBefore(today)) {
+            return start.toDate();
+          }
+        }
+        return this.minDate;
       }
     },
     created() {
@@ -142,26 +157,45 @@
       selectDate(date){
         if (date) {
           this.holiday.start_date = moment(date).format("YYYY-MM-DD");
+          if (this.holiday.end_date && this.holiday.end_date < this.holiday.start_date) {
+            this.holiday.end_date = this.holiday.start_date;
+          }
+        } else {
+          this.holiday.start_date = "";
         }
       },
       selectEndDate(date){
         if (date) {
           this.holiday.end_date = moment(date).format("YYYY-MM-DD");
+        } else {
+          this.holiday.end_date = "";
         }
       },
       save() {
         let mess = "";
         let resp = true;
+        const today = moment().format("YYYY-MM-DD");
+        const startDate = this.holiday.start_date ? moment(this.holiday.start_date).format("YYYY-MM-DD") : "";
+        const endDate = this.holiday.end_date ? moment(this.holiday.end_date).format("YYYY-MM-DD") : "";
         if (this.holiday.name == "") {
           mess += " - Tên ngày nghỉ lễ không được để trống<br/>";
           resp = false;
         }
-        if (this.holiday.start_date == "") {
+        if (startDate == "") {
           mess += " - Ngày bắt đầu không được để trống<br/>";
           resp = false;
+        } else if (startDate < today) {
+          mess += " - Ngày bắt đầu không được là ngày trong quá khứ<br/>";
+          resp = false;
         }
-        if (this.holiday.end_date == "") {
+        if (endDate == "") {
           mess += " - Ngày kết thúc không được để trống<br/>";
+          resp = false;
+        } else if (endDate < today) {
+          mess += " - Ngày kết thúc không được là ngày trong quá khứ<br/>";
+          resp = false;
+        } else if (startDate != "" && endDate < startDate) {
+          mess += " - Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu<br/>";
           resp = false;
         }
         if (!resp) {
@@ -170,6 +204,9 @@
           this.alert.active = true;
           return false;
         }
+        this.alert.active = false;
+        this.holiday.start_date = startDate;
+        this.holiday.end_date = endDate;
         this.$vs.loading()
         axios.p("/api/settings/holidays/add",{
           holiday:this.holiday,
@@ -198,7 +235,7 @@
             }
           })
           .catch((e) => {
-            console.log(error);
+            console.log(e);
             this.$vs.loading.close();
           });
       },
