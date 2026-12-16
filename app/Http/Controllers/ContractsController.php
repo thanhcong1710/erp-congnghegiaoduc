@@ -592,7 +592,7 @@ class ContractsController extends Controller
     }
 
     /**
-     * Lịch học đăng ký: nhận array/chuỗi mã ca (T2-1 ... T6-2, T7-1..3, CN-1..2), lưu chuỗi "T2-1,T7-2".
+     * Lịch học đăng ký: nhận array/chuỗi mã ca (T2-1 ... T6-2, T7-1..5, CN-1,2,4,5), lưu chuỗi "T2-1,T7-2".
      * Chỉ ghi khi request có gửi field và DB đã có cột.
      */
     private function registeredScheduleFields($request)
@@ -605,7 +605,7 @@ class ContractsController extends Controller
         $valid = [];
         foreach ($codes as $code) {
             $code = strtoupper(trim((string)$code));
-            if (preg_match('/^(T[2-6]-[12]|T7-[123]|CN-[12])$/', $code)) {
+            if (preg_match('/^(T[2-6]-[12]|T7-[12345]|CN-[1245])$/', $code)) {
                 $valid[$code] = 1;
             }
         }
