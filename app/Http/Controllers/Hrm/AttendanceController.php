@@ -720,7 +720,10 @@ class AttendanceController extends Controller
     private function downloadExcel(Spreadsheet $book, string $filename)
     {
         return response()->streamDownload(function () use ($book) {
-            (new Xlsx($book))->save('php://output');
+            $writer = new Xlsx($book);
+            // Không tính sẵn công thức khi ghi (Excel tự tính khi mở) -> ghi file nhanh hơn
+            $writer->setPreCalculateFormulas(false);
+            $writer->save('php://output');
         }, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'max-age=0',
@@ -736,14 +739,17 @@ class AttendanceController extends Controller
         $endDate = Carbon::createFromDate((int) $request->year, (int) $request->month, 1)->endOfMonth()->format('Y-m-d');
 
         $employees = $this->queryMonthlyEmployees($request);
-        $data = $this->fetchMonthlyRelations($employees, $startDate, $endDate);
+        // Lập chỉ mục theo employee_id / user_id 1 lần, tránh quét toàn bộ bản ghi cho từng nhân sự
+        $data = array_map(function ($items) {
+            return $this->indexByOwner($items);
+        }, $this->fetchMonthlyRelations($employees, $startDate, $endDate));
         $allShifts = HrmShift::where('status', 1)->get()->keyBy('id');
 
+        $byDate = function ($item) {
+            return substr((string) $item->date, 0, 10);
+        };
         $result = [];
         foreach ($employees as $emp) {
-            $byDate = function ($item) {
-                return Carbon::parse($item->date)->format('Y-m-d');
-            };
             $days = $this->buildMonthlyDays(
                 $emp, $startDate, $endDate,
                 $this->pickForProfile($data['attendances'], $emp)->keyBy($byDate),
@@ -815,13 +821,35 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Lọc các bản ghi thuộc về 1 nhân sự (khớp employee_id hoặc user_id)
+     * Chỉ mục bản ghi theo employee_id và user_id (giá trị = vị trí gốc => bản ghi)
      */
-    private function pickForProfile($items, $profile)
+    private function indexByOwner($items)
     {
-        return $items->filter(function ($item) use ($profile) {
-            return $item->employee_id == $profile->id || ($profile->user_id && $item->user_id == $profile->user_id);
-        })->values();
+        $index = ['emp' => [], 'user' => []];
+        foreach ($items->values() as $pos => $item) {
+            if ($item->employee_id) {
+                $index['emp'][$item->employee_id][$pos] = $item;
+            }
+            if ($item->user_id) {
+                $index['user'][$item->user_id][$pos] = $item;
+            }
+        }
+
+        return $index;
+    }
+
+    /**
+     * Lấy các bản ghi thuộc về 1 nhân sự (khớp employee_id hoặc user_id), giữ đúng thứ tự gốc
+     */
+    private function pickForProfile(array $index, $profile)
+    {
+        $items = ($index['emp'][$profile->id] ?? []);
+        if ($profile->user_id) {
+            $items += ($index['user'][$profile->user_id] ?? []);
+        }
+        ksort($items);
+
+        return collect(array_values($items));
     }
 
     /**

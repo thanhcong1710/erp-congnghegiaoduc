@@ -5,6 +5,7 @@ namespace App\Services\Hrm;
 use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Conditional;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -65,12 +66,13 @@ class AttendanceExcelService
                 $item['late_fined_count'], $item['leave_approved_days'], $item['unexcused_absent_days'],
                 $item['late_submitted_count'],
             ], null, "A{$r}", true);
-            $this->highlightPositive($sheet, "I{$r}", $item['late_fined_count'], 'B45309');
-            $this->highlightPositive($sheet, "K{$r}", $item['unexcused_absent_days'], 'DC2626');
-            $this->highlightPositive($sheet, "L{$r}", $item['late_submitted_count'], 'C2410C');
             $r++;
         }
         $this->styleBody($sheet, 5, $r - 1, $lastCol, ['A', 'B', 'F', 'G', 'H', 'I', 'J', 'K', 'L']);
+        $last = max(5, $r - 1);
+        $this->highlightPositive($sheet, "I5:I{$last}", 'B45309');
+        $this->highlightPositive($sheet, "K5:K{$last}", 'DC2626');
+        $this->highlightPositive($sheet, "L5:L{$last}", 'C2410C');
         $this->writeTotalRow($sheet, $r, 5, 'E', range('F', 'L'), $lastCol);
         $this->finishSheet($sheet, 'A4:' . $lastCol . ($r - 1), 'D5');
 
@@ -113,13 +115,13 @@ class AttendanceExcelService
             $sheet->fromArray([$i + 1, $this->dmy($d['date']), $d['day_name'], $d['shift_name'] ?: '',
                 $this->statusLabel($d['attendance_status']), $d['check_in'] ?: '', $d['check_out'] ?: '',
                 $d['work_units'], $d['note'] ?: ''], null, "A{$r}", true);
-            $this->paintStatusCell($sheet, "E{$r}", $d['attendance_status']);
-            if (!empty($d['is_weekend'])) {
-                $this->fill($sheet, "A{$r}:D{$r}", self::COLOR_WEEKEND);
-            }
             $r++;
         }
         $this->styleBody($sheet, 8, $r - 1, $lastCol, ['A', 'B', 'C', 'F', 'G', 'H'], false);
+        $last = max(8, $r - 1);
+        $this->addStatusColorRules($sheet, "E8:E{$last}", 0);
+        $sheet->getStyle("A8:D{$last}")->setConditionalStyles([$this->conditionalFill(
+            Conditional::CONDITION_EXPRESSION, ['OR($C8="Thứ 7",$C8="Chủ nhật")'], self::COLOR_WEEKEND)]);
         $sheet->getStyle("I8:I" . ($r - 1))->getAlignment()->setWrapText(true);
         $this->writeTotalRow($sheet, $r, 8, 'G', ['H'], $lastCol);
         $this->finishSheet($sheet, 'A7:' . $lastCol . ($r - 1), 'A8', PageSetup::ORIENTATION_PORTRAIT);
@@ -170,16 +172,19 @@ class AttendanceExcelService
             foreach ($emp['days'] as $d) {
                 $cell = $this->col($firstDayCol + $d['day_of_month'] - 1) . $r;
                 $sheet->setCellValue($cell, self::STATUS[$d['attendance_status']][1] ?? '');
-                $this->fill($sheet, $cell, self::STATUS[$d['attendance_status']][2] ?? 'FFFFFF');
                 $total += (float) $d['work_units'];
             }
             $sheet->setCellValue("{$lastCol}{$r}", $total);
             $r++;
         }
-        $this->styleBody($sheet, 6, $r - 1, $lastCol, [], false);
-        $sheet->getStyle($this->col($firstDayCol) . "6:{$lastCol}" . ($r - 1))
-            ->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $sheet->getStyle("A6:A" . ($r - 1))->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $centerCols = ['A'];
+        for ($c = $firstDayCol; $c <= $totalCol; $c++) {
+            $centerCols[] = $this->col($c);
+        }
+        $this->styleBody($sheet, 6, $r - 1, $lastCol, $centerCols, false);
+        $dayRange = $this->col($firstDayCol) . '6:' . $this->col($totalCol - 1) . max(6, $r - 1);
+        $this->addStatusColorRules($sheet, $dayRange, 1);
+        $this->fillWeekendColumns($sheet, $year, $month, $daysInMonth, $firstDayCol, 6, max(6, $r - 1));
         $sheet->getStyle("{$lastCol}6:{$lastCol}" . ($r - 1))->getFont()->setBold(true);
         $this->finishSheet($sheet, null, $this->col($firstDayCol) . '6');
         $sheet->getPageSetup()->setFitToHeight(0);
@@ -205,10 +210,6 @@ class AttendanceExcelService
                     $this->dmy($d['date']), $d['day_name'], $d['shift_name'] ?: '',
                     $this->statusLabel($d['attendance_status']), $d['check_in'] ?: '', $d['check_out'] ?: '',
                     $d['work_units'], $d['note'] ?: ''];
-                $this->fill($sheet, "H{$r}", self::STATUS[$d['attendance_status']][2] ?? 'FFFFFF');
-                if (!empty($d['is_weekend'])) {
-                    $this->fill($sheet, "E{$r}:F{$r}", self::COLOR_WEEKEND);
-                }
                 $r++;
             }
         }
@@ -216,6 +217,11 @@ class AttendanceExcelService
             $sheet->fromArray($rows, null, 'A5', true);
         }
         $this->styleBody($sheet, 5, $r - 1, $lastCol, ['A', 'B', 'E', 'F', 'I', 'J', 'K'], false);
+        $last = max(5, $r - 1);
+        $this->addStatusColorRules($sheet, "H5:H{$last}", 0);
+        // Tô xám ngày cuối tuần bằng định dạng có điều kiện theo cột Thứ
+        $weekend = $this->conditionalFill(Conditional::CONDITION_EXPRESSION, ['OR($F5="Thứ 7",$F5="Chủ nhật")'], self::COLOR_WEEKEND);
+        $sheet->getStyle("E5:F{$last}")->setConditionalStyles([$weekend]);
         $this->finishSheet($sheet, 'A4:' . $lastCol . ($r - 1), 'D5');
     }
 
@@ -261,6 +267,50 @@ class AttendanceExcelService
     }
 
     // ===== Các hàm định dạng dùng chung =====
+
+    /**
+     * Tô màu ô theo trạng thái bằng Conditional Formatting (Excel tự tô, không phải style từng ô -> xuất nhanh)
+     * $valueIndex: 0 = so với nhãn trạng thái, 1 = so với ký hiệu bảng công
+     */
+    private function addStatusColorRules(Worksheet $sheet, string $range, int $valueIndex)
+    {
+        $rules = [];
+        foreach (self::STATUS as $status) {
+            if ($status[$valueIndex] === '' || $status[2] === 'FFFFFF') {
+                continue;
+            }
+            $value = '"' . str_replace('"', '""', $status[$valueIndex]) . '"';
+            $rules[] = $this->conditionalFill(Conditional::CONDITION_CELLIS, [$value], $status[2], Conditional::OPERATOR_EQUAL);
+        }
+        $sheet->getStyle($range)->setConditionalStyles($rules);
+    }
+
+    private function conditionalFill(string $type, array $conditions, string $rgb, string $operator = null): Conditional
+    {
+        $rule = new Conditional();
+        $rule->setConditionType($type)->setConditions($conditions);
+        if ($operator) {
+            $rule->setOperatorType($operator);
+        }
+        $fill = $rule->getStyle()->getFill()->setFillType(Fill::FILL_SOLID);
+        $fill->getStartColor()->setARGB('FF' . $rgb);
+        $fill->getEndColor()->setARGB('FF' . $rgb);
+
+        return $rule;
+    }
+
+    /**
+     * Tô xám nguyên cột Thứ 7 / Chủ nhật trong bảng công (1 lần / cột)
+     */
+    private function fillWeekendColumns(Worksheet $sheet, int $year, int $month, int $daysInMonth, int $firstDayCol, int $from, int $to)
+    {
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            if (Carbon::createFromDate($year, $month, $day)->isWeekend()) {
+                $col = $this->col($firstDayCol + $day - 1);
+                $this->fill($sheet, "{$col}{$from}:{$col}{$to}", self::COLOR_WEEKEND);
+            }
+        }
+    }
 
     private function newBook(): Spreadsheet
     {
@@ -311,11 +361,20 @@ class AttendanceExcelService
         if ($to < $from) {
             return;
         }
-        $style = $sheet->getStyle("A{$from}:{$lastCol}{$to}");
-        $style->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB(self::COLOR_BORDER);
-        $style->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
-        foreach ($centerCols as $c) {
-            $sheet->getStyle("{$c}{$from}:{$c}{$to}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        // Định dạng 1 ô mẫu mỗi cột rồi nhân bản xuống cả cột (nhanh hơn nhiều so với set style trên vùng lớn)
+        $lastIndex = Coordinate::columnIndexFromString($lastCol);
+        for ($i = 1; $i <= $lastIndex; $i++) {
+            $c = $this->col($i);
+            $sheet->getStyle("{$c}{$from}")->applyFromArray([
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => self::COLOR_BORDER]]],
+                'alignment' => [
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                    'horizontal' => in_array($c, $centerCols) ? Alignment::HORIZONTAL_CENTER : Alignment::HORIZONTAL_GENERAL,
+                ],
+            ]);
+            if ($to > $from) {
+                $sheet->duplicateStyle($sheet->getStyle("{$c}{$from}"), "{$c}{$from}:{$c}{$to}");
+            }
         }
         for ($r = $from; $zebra && $r <= $to; $r += 2) {
             $this->fill($sheet, "A{$r}:{$lastCol}{$r}", self::COLOR_ZEBRA);
@@ -357,16 +416,16 @@ class AttendanceExcelService
         $sheet->setSelectedCell('A1');
     }
 
-    private function highlightPositive(Worksheet $sheet, string $cell, $value, string $rgb)
+    /**
+     * Chữ đậm có màu khi giá trị > 0 (định dạng có điều kiện)
+     */
+    private function highlightPositive(Worksheet $sheet, string $range, string $rgb)
     {
-        if ((float) $value > 0) {
-            $sheet->getStyle($cell)->getFont()->setBold(true)->getColor()->setRGB($rgb);
-        }
-    }
-
-    private function paintStatusCell(Worksheet $sheet, string $cell, $status)
-    {
-        $this->fill($sheet, $cell, self::STATUS[$status][2] ?? 'FFFFFF');
+        $rule = new Conditional();
+        $rule->setConditionType(Conditional::CONDITION_CELLIS)->setOperatorType(Conditional::OPERATOR_GREATERTHAN)
+            ->setConditions(['0']);
+        $rule->getStyle()->getFont()->setBold(true)->getColor()->setARGB('FF' . $rgb);
+        $sheet->getStyle($range)->setConditionalStyles([$rule]);
     }
 
     private function fill(Worksheet $sheet, string $range, string $rgb)
@@ -381,7 +440,12 @@ class AttendanceExcelService
 
     private function dmy($date): string
     {
-        return $date ? Carbon::parse($date)->format('d/m/Y') : '';
+        if (!$date) {
+            return '';
+        }
+        $parts = explode('-', substr((string) $date, 0, 10));
+
+        return count($parts) === 3 ? "{$parts[2]}/{$parts[1]}/{$parts[0]}" : (string) $date;
     }
 
     private function col(int $index): string

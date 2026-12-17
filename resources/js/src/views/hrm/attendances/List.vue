@@ -1256,8 +1256,8 @@ export default {
       return params;
     },
     // Gọi API xuất Excel (backend dựng file có định dạng) và tải file về máy
-    downloadAttendanceExcel(url, params, fallbackName) {
-      this.$vs.loading();
+    downloadAttendanceExcel(url, params, fallbackName, loadingText = 'Đang tạo file Excel...') {
+      this.$vs.loading({ text: loadingText });
       rawAxios.post(url, params, {
         responseType: 'blob',
         headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
@@ -1301,7 +1301,8 @@ export default {
         return;
       }
       this.downloadAttendanceExcel('/api/hrm/attendances/export/monthly-detail-all', this.buildMonthlyExportParams(),
-        `Chi_Tiet_Cham_Cong_T${this.selectedMonth}_${this.selectedYear}.xlsx`);
+        `Chi_Tiet_Cham_Cong_T${this.selectedMonth}_${this.selectedYear}.xlsx`,
+        `Đang tạo file chi tiết ${this.filteredMonthlySummary.length} nhân sự, vui lòng chờ...`);
     },
     exportEmployeeDetailExcel() {
       if (!this.employeeDetailData || !this.employeeDetailData.profile) {
