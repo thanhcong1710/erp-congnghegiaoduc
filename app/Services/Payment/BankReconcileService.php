@@ -59,6 +59,9 @@ class BankReconcileService
         $allowed = $retry ? [self::STATUS_NEW, self::STATUS_REVIEW] : [self::STATUS_NEW];
 
         return $this->withLockedTxn($txnId, $allowed, function ($txn) {
+            if ($dup = $this->findSuspectedDuplicate($txn)) {
+                return $this->review($txn, 'Nghi trùng với giao dịch #' . $dup->id . ' (cùng số tiền, nội dung, thời gian). Kiểm tra sao kê trước khi xử lý.');
+            }
             $link = $this->findLinkInContent((string) $txn->content);
             if (!$link) {
                 return $this->review($txn, 'Không tìm thấy mã thanh toán hợp lệ trong nội dung chuyển khoản.');
@@ -96,7 +99,7 @@ class BankReconcileService
      */
     public function pendingCharges(int $agreementId): array
     {
-        return DB::select('SELECT id, charge_amount, charge_date, method, note, source, creator_id,
+        return DB::select('SELECT id, charge_amount, charge_date, method, note, source, creator_id, bank_transaction_id,
                 (SELECT CONCAT(name, "-", hrm_id) FROM users WHERE id = tmp_payments.creator_id) AS creator_name
             FROM tmp_payments WHERE agreement_id = ? AND type = 1 AND status = 0 ORDER BY id', [$agreementId]);
     }
@@ -120,6 +123,12 @@ class BankReconcileService
             return $this->review($txn, $comboError, $agreementId);
         }
 
+        if ($strict && ($manual = $this->findApprovedManualCharge($txn, $agreementId))) {
+            // KT đã duyệt phiếu CK thủ công cùng số tiền (email ngân hàng đến sau) → không tự thu lần 2
+            return $this->review($txn, 'Hợp đồng đã có phiếu thu CK thủ công #' . $manual->id . ' cùng số tiền đã duyệt ngày '
+                . $manual->charge_date . ' – nghi trùng, kiểm tra trước khi gán.', $agreementId);
+        }
+
         $tmp = $this->resolveCharge($txn, $agreementId, $tmpPaymentId, $strict);
         if (is_string($tmp)) {
             return $this->review($txn, $tmp, $agreementId);
@@ -140,7 +149,18 @@ class BankReconcileService
      */
     private function resolveCharge($txn, int $agreementId, ?int $tmpPaymentId, bool $strict)
     {
-        $pending = $this->pendingCharges($agreementId);
+        // Phiếu đã gắn giao dịch khác → không dùng (tránh 2 khoản CK chỉ ghi 1 phiếu)
+        $pending = array_values(array_filter($this->pendingCharges($agreementId), function ($p) use ($txn) {
+            return empty($p->bank_transaction_id) || (int) $p->bank_transaction_id === (int) $txn->id;
+        }));
+        if (!$tmpPaymentId) {
+            // Lần xử lý trước đã tạo phiếu cho chính giao dịch này (duyệt lỗi) → dùng lại, không tạo phiếu mới
+            foreach ($pending as $p) {
+                if ((int) $p->bank_transaction_id === (int) $txn->id) {
+                    return $p;
+                }
+            }
+        }
         if ($tmpPaymentId) {
             foreach ($pending as $p) {
                 if ((int) $p->id === $tmpPaymentId) {
@@ -148,7 +168,7 @@ class BankReconcileService
                         ? $p : 'Số tiền phiếu #' . $p->id . ' (' . number_format($p->charge_amount) . 'đ) khác số tiền giao dịch.';
                 }
             }
-            return 'Phiếu thu #' . $tmpPaymentId . ' không còn ở trạng thái chờ duyệt.';
+            return 'Phiếu thu #' . $tmpPaymentId . ' không còn chờ duyệt hoặc đã gắn với giao dịch ngân hàng khác.';
         }
         if (!$pending) {
             return null;
@@ -192,6 +212,9 @@ class BankReconcileService
     private function approveAndFinish($txn, int $agreementId, int $tmpId, int $actorId): array
     {
         $result = $this->approval->approve($tmpId, $actorId);
+        if ($result['status'] !== 1 && (int) DB::selectOne('SELECT status FROM tmp_payments WHERE id = ?', [$tmpId])->status === 1) {
+            return $this->finish($txn, $agreementId, $tmpId, 'Đã khớp với phiếu thu #' . $tmpId . ' (phiếu đã được duyệt thủ công).');
+        }
         if ($result['status'] !== 1) {
             // Phiếu vẫn ở trạng thái chờ duyệt để KT xử lý tay
             $this->updateTxn($txn->id, ['tmp_payment_id' => $tmpId]);
@@ -203,6 +226,10 @@ class BankReconcileService
 
     private function finish($txn, int $agreementId, int $tmpId, string $note): array
     {
+        DB::update("UPDATE tmp_payments SET status = 2, approved_at = NOW(), updated_at = NOW(),
+                note = CONCAT(IFNULL(note, ''), ' [Huỷ tự động: giao dịch đã ghi nhận vào phiếu #', ?, ']')
+            WHERE bank_transaction_id = ? AND id <> ? AND status = 0 AND source = 'auto_bank'", [$tmpId, $txn->id, $tmpId]);
+
         $this->updateTxn($txn->id, [
             'status' => self::STATUS_MATCHED,
             'agreement_id' => $agreementId,
@@ -237,6 +264,32 @@ class BankReconcileService
             }
         }
         return null;
+    }
+
+    /**
+     * Phiếu CK thủ công đã duyệt, cùng số tiền, chưa gắn giao dịch ngân hàng, ngày thu gần ngày giao dịch
+     */
+    private function findApprovedManualCharge($txn, int $agreementId)
+    {
+        return DB::selectOne('SELECT id, charge_date FROM tmp_payments
+            WHERE agreement_id = ? AND type = 1 AND status = 1 AND method = 1 AND charge_amount = ?
+                AND bank_transaction_id IS NULL
+                AND charge_date BETWEEN DATE_SUB(?, INTERVAL 7 DAY) AND DATE_ADD(?, INTERVAL 1 DAY)
+            ORDER BY id DESC LIMIT 1', [$agreementId, (int) $txn->amount, $this->chargeDate($txn), $this->chargeDate($txn)]);
+    }
+
+    private function findSuspectedDuplicate($txn)
+    {
+        if (!$txn->transacted_at) {
+            return null;
+        }
+        return DB::selectOne('SELECT id FROM bank_transactions
+            WHERE id < ? AND amount = ? AND IFNULL(content, "") = IFNULL(?, "") AND status IN (0, 1, 2)
+                AND transacted_at BETWEEN DATE_SUB(?, INTERVAL 2 MINUTE) AND DATE_ADD(?, INTERVAL 2 MINUTE)
+                AND (bank_ref IS NULL OR ? IS NULL OR bank_ref = ?)
+            ORDER BY id LIMIT 1', [
+            $txn->id, $txn->amount, $txn->content, $txn->transacted_at, $txn->transacted_at, $txn->bank_ref, $txn->bank_ref,
+        ]);
     }
 
     private function chargeDate($txn): string

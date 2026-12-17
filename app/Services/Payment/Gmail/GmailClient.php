@@ -19,11 +19,21 @@ class GmailClient
      */
     public function listMessageIds(string $query, int $max = 50): array
     {
-        $res = Http::withToken($this->accessToken())->timeout(20)
-            ->get(self::API . '/messages', ['q' => $query, 'maxResults' => $max]);
-        $this->ensureOk($res, 'list messages');
+        // Phân trang (mỗi trang tối đa 100) để không sót email khi nhiều giao dịch
+        $ids = [];
+        $pageToken = null;
+        do {
+            $params = ['q' => $query, 'maxResults' => min(100, $max - count($ids))];
+            if ($pageToken) {
+                $params['pageToken'] = $pageToken;
+            }
+            $res = Http::withToken($this->accessToken())->timeout(20)->get(self::API . '/messages', $params);
+            $this->ensureOk($res, 'list messages');
+            $ids = array_merge($ids, array_column($res->json('messages') ?: [], 'id'));
+            $pageToken = $res->json('nextPageToken');
+        } while ($pageToken && count($ids) < $max);
 
-        return array_column($res->json('messages') ?: [], 'id');
+        return $ids;
     }
 
     /**

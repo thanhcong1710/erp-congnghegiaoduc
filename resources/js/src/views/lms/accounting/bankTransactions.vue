@@ -113,9 +113,10 @@
         <label class="font-semibold">Phiếu thu sẽ ghi nhận</label>
         <div class="mt-2"><vs-radio v-model="assign.tmpId" vs-value="">Tạo phiếu thu mới</vs-radio></div>
         <div v-for="p in assign.pending" :key="p.id" class="mt-2">
-          <vs-radio v-model="assign.tmpId" :vs-value="String(p.id)" :disabled="Number(p.charge_amount) !== Number(assign.txn.amount)">
+          <vs-radio v-model="assign.tmpId" :vs-value="String(p.id)" :disabled="!canAttach(p)">
             Gắn vào phiếu chờ duyệt #{{ p.id }} – {{ p.charge_amount | formatMoney }} ({{ p.charge_date }}, {{ p.creator_name }})
             <span v-if="Number(p.charge_amount) !== Number(assign.txn.amount)" class="text-grey"> – khác số tiền</span>
+            <span v-else-if="!canAttach(p)" class="text-grey"> – đã gắn giao dịch #{{ p.bank_transaction_id }}</span>
           </vs-radio>
         </div>
         <div v-if="assign.pending.length && !assign.tmpId" class="text-warning text-sm mt-2">
@@ -185,6 +186,11 @@ export default {
   },
   created () { this.getData() },
   methods: {
+    // Chỉ gắn vào phiếu cùng số tiền và chưa gắn giao dịch ngân hàng khác
+    canAttach (p) {
+      const linked = p.bank_transaction_id && Number(p.bank_transaction_id) !== Number(this.assign.txn.id)
+      return Number(p.charge_amount) === Number(this.assign.txn.amount) && !linked
+    },
     statusOf (v) { return this.statusList.find(s => s.value == v) || { label: v, color: 'dark' } },
     countOf (v) { const r = this.summary.find(s => s.status == v); return r ? r.total : 0 },
     sourceLabel (s) { return s === 'manual' ? 'Nhập tay' : 'Email MBBank' },
@@ -231,7 +237,7 @@ export default {
       axios.g(`/api/lms/accounting/bank-transactions/pending-charges/${a.id}`).then(res => {
         this.assign.pending = res.data.data || []
         // Gợi ý sẵn phiếu chờ duyệt cùng số tiền
-        const same = this.assign.pending.filter(p => Number(p.charge_amount) === Number(this.assign.txn.amount))
+        const same = this.assign.pending.filter(p => this.canAttach(p))
         if (same.length === 1) this.assign.tmpId = String(same[0].id)
       })
     },

@@ -26,11 +26,11 @@ class ChargeApprovalService
             if (!$tmp) {
                 return $this->result(0, 'Phiếu thu không tồn tại.', 422);
             }
-            if ((int) $tmp->status !== 0) {
+            if ((int) data_get($tmp, 'status') !== 0) {
                 return $this->result(0, 'Phiếu thu đã được xử lý trước đó.', 422);
             }
 
-            $result = (int) $tmp->type === 1
+            $result = (int) data_get($tmp, 'type') === 1
                 ? $this->approveAgreementCharge($tmp, $actorId)
                 : $this->approveReserveCharge($tmp, $actorId);
             if ($result['status'] !== 1) {
@@ -41,7 +41,7 @@ class ChargeApprovalService
                 'status' => 1,
                 'approver_id' => $actorId,
                 'approved_at' => date('Y-m-d H:i:s'),
-            ], ['id' => $tmp->id], 'tmp_payments');
+            ], ['id' => data_get($tmp, 'id')], 'tmp_payments');
 
             return $this->result(1, 'Duyệt phiếu thu thành công.');
         });
@@ -55,7 +55,7 @@ class ChargeApprovalService
         return DB::transaction(function () use ($tmpPaymentId, $status, $actorId) {
             // Không cho từ chối phiếu đã duyệt (đã ghi payments) – tránh lệch dữ liệu
             $tmp = DB::selectOne('SELECT id, status FROM tmp_payments WHERE id = ? FOR UPDATE', [$tmpPaymentId]);
-            if (!$tmp || (int) $tmp->status !== 0) {
+            if (!$tmp || (int) data_get($tmp, 'status') !== 0) {
                 return $this->result(0, 'Phiếu thu đã được xử lý trước đó.', 422);
             }
 
@@ -83,15 +83,15 @@ class ChargeApprovalService
 
     private function approveAgreementCharge($tmp, int $actorId): array
     {
-        $agreement = DB::selectOne('SELECT * FROM agreements WHERE id = ? FOR UPDATE', [(int) $tmp->agreement_id]);
+        $agreement = DB::selectOne('SELECT * FROM agreements WHERE id = ? FOR UPDATE', [(int) data_get($tmp, 'agreement_id')]);
         if (!$agreement) {
             return $this->result(0, 'Hợp đồng không tồn tại.', 422);
         }
 
-        $mustCharge = (int) $agreement->must_charge;
-        $totalCharged = (int) $agreement->total_charged;
-        $chargeAmount = (int) $tmp->charge_amount;
-        $discountAmount = (int) $agreement->discount_amount;
+        $mustCharge = (int) data_get($agreement, 'must_charge');
+        $totalCharged = (int) data_get($agreement, 'total_charged');
+        $chargeAmount = (int) data_get($tmp, 'charge_amount');
+        $discountAmount = (int) data_get($agreement, 'discount_amount');
 
         // effective = tiền thực tế đã có: total_charged + received_amount - transferred_amount
         $currentEffective = $totalCharged + (int) data_get($agreement, 'received_amount', 0)
@@ -109,18 +109,18 @@ class ChargeApprovalService
         }
 
         u::insertSimpleRow([
-            'agreement_id' => $agreement->id,
-            'student_id' => $agreement->student_id,
-            'branch_id' => $agreement->branch_id,
-            'cm_id' => $agreement->cm_id,
-            'ec_id' => $agreement->ec_id,
-            'method' => $tmp->method,
+            'agreement_id' => data_get($agreement, 'id'),
+            'student_id' => data_get($agreement, 'student_id'),
+            'branch_id' => data_get($agreement, 'branch_id'),
+            'cm_id' => data_get($agreement, 'cm_id'),
+            'ec_id' => data_get($agreement, 'ec_id'),
+            'method' => data_get($tmp, 'method'),
             'must_charge' => $mustCharge,
             'amount' => $chargeAmount,
             'total' => $totalCharged + $chargeAmount,
             'debt' => max(0, $debtAfter),
-            'charge_date' => $tmp->charge_date,
-            'note' => $tmp->note,
+            'charge_date' => data_get($tmp, 'charge_date'),
+            'note' => data_get($tmp, 'note'),
             'created_at' => date('Y-m-d H:i:s'),
             'creator_id' => $actorId,
             'type' => 1,
@@ -128,18 +128,18 @@ class ChargeApprovalService
 
         $this->updateAgreementAfterCharge($agreement, $tmp, $chargeAmount, $debtAfter, $actorId);
 
-        (new ReportsController())->updateSalaryMonthAll($agreement->id);
-        u::addLogAgreements($agreement->id);
-        ChargesController::processContractsByAgreement($agreement->id);
+        (new ReportsController())->updateSalaryMonthAll(data_get($agreement, 'id'));
+        u::addLogAgreements(data_get($agreement, 'id'));
+        ChargesController::processContractsByAgreement(data_get($agreement, 'id'));
 
         return $this->result(1, 'OK');
     }
 
     private function updateAgreementAfterCharge($agreement, $tmp, int $chargeAmount, int $debtAfter, int $actorId): void
     {
-        $chargeDate = date('Y-m-d', strtotime($tmp->charge_date));
+        $chargeDate = date('Y-m-d', strtotime(data_get($tmp, 'charge_date')));
         $data = [
-            'total_charged' => (int) $agreement->total_charged + $chargeAmount,
+            'total_charged' => (int) data_get($agreement, 'total_charged') + $chargeAmount,
             'last_pay_date' => $chargeDate,
             'updated_at' => date('Y-m-d H:i:s'),
             'updator_id' => $actorId,
@@ -147,27 +147,27 @@ class ChargeApprovalService
 
         if ($debtAfter <= 0) {
             // Thu đủ: count_recharge = 1 nếu đóng đủ sau buổi thứ 8
-            $first8th = $agreement->first_8th_session_date ?? null;
+            $first8th = data_get($agreement, 'first_8th_session_date') ?? null;
             $data += [
                 'status' => 3,
                 'debt_amount' => 0,
                 'full_fee_date' => $chargeDate,
                 'count_recharge' => (!empty($first8th) && $chargeDate > $first8th) ? 1 : 0,
             ];
-            $log = 'Thu đủ phí cho hợp đồng - ' . $agreement->code;
+            $log = 'Thu đủ phí cho hợp đồng - ' . data_get($agreement, 'code');
         } else {
             $data += ['status' => 2, 'debt_amount' => $debtAfter];
-            $log = 'Đặt cọc ' . u::formatCurrency($chargeAmount) . ' cho hợp đồng - ' . $agreement->code;
+            $log = 'Đặt cọc ' . u::formatCurrency($chargeAmount) . ' cho hợp đồng - ' . data_get($agreement, 'code');
         }
 
-        u::updateSimpleRow($data, ['id' => $agreement->id], 'agreements');
-        LogStudents::logAdd($agreement->student_id, $log, $actorId);
+        u::updateSimpleRow($data, ['id' => data_get($agreement, 'id')], 'agreements');
+        LogStudents::logAdd(data_get($agreement, 'student_id'), $log, $actorId);
     }
 
     private function approveReserveCharge($tmp, int $actorId): array
     {
-        $reserve = u::getObject(['id' => $tmp->agreement_id], 'reserves');
-        $chargeAmount = (int) $tmp->charge_amount;
+        $reserve = u::getObject(['id' => data_get($tmp, 'agreement_id')], 'reserves');
+        $chargeAmount = (int) data_get($tmp, 'charge_amount');
         $newTotal = (int) data_get($reserve, 'total_charged') + $chargeAmount;
         $debtAmount = (int) data_get($reserve, 'must_charge') - $newTotal;
 
@@ -175,13 +175,13 @@ class ChargeApprovalService
             'agreement_id' => data_get($reserve, 'id'),
             'student_id' => data_get($reserve, 'student_id'),
             'branch_id' => data_get($reserve, 'branch_id'),
-            'method' => $tmp->method,
+            'method' => data_get($tmp, 'method'),
             'must_charge' => data_get($reserve, 'must_charge'),
             'amount' => $chargeAmount,
             'total' => $newTotal,
             'debt' => $debtAmount,
-            'charge_date' => $tmp->charge_date,
-            'note' => $tmp->note,
+            'charge_date' => data_get($tmp, 'charge_date'),
+            'note' => data_get($tmp, 'note'),
             'created_at' => date('Y-m-d H:i:s'),
             'creator_id' => $actorId,
             'type' => 2,

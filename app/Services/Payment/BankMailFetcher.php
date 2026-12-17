@@ -6,6 +6,7 @@ use App\Providers\UtilityServiceProvider as u;
 use App\Services\Payment\Gmail\GmailClient;
 use App\Services\Payment\Parsers\MbbankEmailParser;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Đọc email MBBank trong Gmail → lưu bank_transactions → tự đối soát
@@ -28,9 +29,8 @@ class BankMailFetcher
      */
     public function run(bool $dryRun = false, ?callable $log = null): array
     {
-        $stats = ['fetched' => 0, 'stored' => 0, 'matched' => 0, 'review' => 0, 'skipped' => 0];
-        $query = $this->query();
-        $ids = $this->gmail->listMessageIds($query, config('payment.gmail.max_messages', 50));
+        $stats = ['fetched' => 0, 'stored' => 0, 'matched' => 0, 'review' => 0, 'skipped' => 0, 'errors' => 0];
+        $ids = $this->gmail->listMessageIds($this->query(), (int) config('payment.gmail.max_messages', 200));
 
         // Gmail trả mới nhất trước → xử lý theo thứ tự cũ → mới
         foreach (array_reverse($ids) as $messageId) {
@@ -38,27 +38,67 @@ class BankMailFetcher
                 continue;
             }
             $stats['fetched']++;
-            $mail = $this->gmail->getMessage($messageId);
-            $row = $this->buildRow($mail);
-
-            if ($dryRun) {
-                $log && $log(json_encode(array_diff_key($row, ['raw' => 1]), JSON_UNESCAPED_UNICODE));
-                continue;
+            try {
+                $this->handleMessage($messageId, $dryRun, $stats, $log);
+            } catch (Throwable $e) {
+                // 1 email lỗi không được làm dừng cả lượt
+                $stats['errors']++;
+                Log::error('[bank-reconcile] email ' . $messageId . ': ' . $e->getMessage());
             }
-            $txnId = $this->reconcile->store($row);
-            if (!$txnId) {
-                $stats['skipped']++;
-                continue;
-            }
-            $stats['stored']++;
-            if ((int) $row['status'] === BankReconcileService::STATUS_NEW) {
-                $result = $this->reconcile->autoReconcile($txnId);
-                $stats[$result['status'] === 1 ? 'matched' : 'review']++;
-                Log::info('[bank-reconcile] txn #' . $txnId . ': ' . $result['message']);
-            }
+        }
+        if (!$dryRun) {
+            $this->sweepStuck($stats);
         }
 
         return $stats;
+    }
+
+    private function handleMessage(string $messageId, bool $dryRun, array &$stats, ?callable $log): void
+    {
+        $row = $this->buildRow($this->gmail->getMessage($messageId));
+        if ($dryRun) {
+            $log && $log(json_encode(array_diff_key($row, ['raw' => 1]), JSON_UNESCAPED_UNICODE));
+            return;
+        }
+        $txnId = $this->reconcile->store($row);
+        if (!$txnId) {
+            $stats['skipped']++;
+            return;
+        }
+        $stats['stored']++;
+        if ((int) $row['status'] === BankReconcileService::STATUS_NEW) {
+            $this->reconcileOne($txnId, $stats);
+        }
+    }
+
+    /**
+     * Giao dịch còn "Mới" (lần trước lỗi giữa chừng) → xử lý lại
+     */
+    private function sweepStuck(array &$stats): void
+    {
+        $stuck = u::query("SELECT id FROM bank_transactions WHERE status = 0 AND amount > 0
+            AND created_at < DATE_SUB(NOW(), INTERVAL 1 MINUTE) ORDER BY id LIMIT 50");
+        foreach ($stuck as $row) {
+            $this->reconcileOne((int) $row->id, $stats);
+        }
+    }
+
+    private function reconcileOne(int $txnId, array &$stats): void
+    {
+        try {
+            $result = $this->reconcile->autoReconcile($txnId);
+            $stats[$result['status'] === 1 ? 'matched' : 'review']++;
+            Log::info('[bank-reconcile] txn #' . $txnId . ': ' . $result['message']);
+        } catch (Throwable $e) {
+            // Lỗi khi tạo/duyệt phiếu (đã rollback) → chuyển đối soát để KT xử lý, không lặp lại vô hạn
+            $stats['errors']++;
+            u::updateSimpleRow([
+                'status' => BankReconcileService::STATUS_REVIEW,
+                'match_note' => mb_substr('Lỗi hệ thống khi tự xử lý: ' . $e->getMessage(), 0, 500),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ], ['id' => $txnId], 'bank_transactions');
+            Log::error('[bank-reconcile] txn #' . $txnId . ': ' . $e->getMessage());
+        }
     }
 
     private function query(): string

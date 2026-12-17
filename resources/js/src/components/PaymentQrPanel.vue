@@ -124,6 +124,14 @@ export default {
       }
       axios.get(this.infoUrl, { params: this.amountParam, headers: this.headers() }).then(res => {
         const data = res.data.data || {}
+        if (!data.agreement) {
+          // Link sai / hợp đồng không tồn tại → báo lỗi, không hiển thị "đã thanh toán đủ"
+          this.loaded = false
+          this.transfer = null
+          this.revokeQr()
+          this.error = res.data.message || 'Không tìm thấy thông tin thanh toán.'
+          return
+        }
         this.loaded = true
         this.debt = data.agreement ? Number(data.agreement.debt) : 0
         this.transfer = data.transfer

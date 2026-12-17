@@ -48,7 +48,10 @@ class BankTransactionsController extends Controller
                 LEFT JOIN tmp_payments AS tp ON tp.id = bt.tmp_payment_id
             WHERE $where ORDER BY bt.id DESC LIMIT " . (($page - 1) * $limit) . ", $limit", $bindings);
 
-        $summary = DB::select('SELECT status, COUNT(*) AS total FROM bank_transactions GROUP BY status');
+        $summary = DB::select('SELECT bt.status, COUNT(*) AS total FROM bank_transactions AS bt
+            LEFT JOIN agreements AS a ON a.id = bt.agreement_id
+            WHERE bt.agreement_id IS NULL OR a.branch_id IN (' . Auth::user()->getBranchesHasUser() . ')
+            GROUP BY bt.status');
 
         return response()->json((object) [
             'status' => 1,
@@ -80,7 +83,7 @@ class BankTransactionsController extends Controller
                 s.lms_code, s.gud_mobile1, (SELECT name FROM branches WHERE id = a.branch_id) AS branch_name,
                 (SELECT transfer_code FROM agreement_payment_links WHERE agreement_id = a.id) AS transfer_code
             FROM agreements AS a LEFT JOIN students AS s ON s.id = a.student_id
-            WHERE a.debt_amount > 0 AND a.branch_id IN (" . Auth::user()->getBranchesHasUser() . ")
+            WHERE a.status > 0 AND a.debt_amount > 0 AND a.branch_id IN (" . Auth::user()->getBranchesHasUser() . ")
                 AND (a.code LIKE ? OR s.name LIKE ? OR s.lms_code LIKE ? OR s.gud_mobile1 LIKE ?)
             ORDER BY a.id DESC LIMIT 20", [$keyword, $keyword, $keyword, $keyword]);
 
@@ -165,7 +168,8 @@ class BankTransactionsController extends Controller
 
     private function filters(Request $request): array
     {
-        $where = '1';
+        // Giao dịch đã gắn hợp đồng: chỉ thấy chi nhánh mình quản lý; chưa gắn: ai có quyền đối soát cũng thấy
+        $where = '(bt.agreement_id IS NULL OR a.branch_id IN (' . Auth::user()->getBranchesHasUser() . '))';
         $bindings = [];
         if ($request->filled('status')) {
             $where .= ' AND bt.status = ?';

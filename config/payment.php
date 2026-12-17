@@ -30,7 +30,7 @@ return [
         'redirect_uri' => env('PAYMENT_GMAIL_REDIRECT_URI', 'http://localhost'),
         // Số ngày quét lại (đã xử lý thì bỏ qua theo message_id)
         'lookback_days' => (int) env('PAYMENT_GMAIL_LOOKBACK_DAYS', 3),
-        'max_messages' => 50,
+        'max_messages' => 200,
     ],
 
     // MBBank: địa chỉ gửi + domain DKIM hợp lệ (chống email giả mạo)

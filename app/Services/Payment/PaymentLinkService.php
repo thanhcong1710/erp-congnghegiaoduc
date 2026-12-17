@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use App\Providers\UtilityServiceProvider as u;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,14 +20,23 @@ class PaymentLinkService
             return $link;
         }
 
-        u::insertSimpleRow([
-            'agreement_id' => $agreementId,
-            'token' => Str::random(40),
-            'transfer_code' => $this->generateTransferCode(),
-            'creator_id' => $actorId,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ], 'agreement_payment_links');
+        try {
+            u::insertSimpleRow([
+                'agreement_id' => $agreementId,
+                'token' => Str::random(40),
+                'transfer_code' => $this->generateTransferCode(),
+                'creator_id' => $actorId,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ], 'agreement_payment_links');
+        } catch (QueryException $e) {
+            // 2 request tạo link cùng lúc → unique agreement_id chặn bản thứ 2, dùng lại bản đã tạo
+            $link = u::getObject(['agreement_id' => $agreementId], 'agreement_payment_links');
+            if (!$link) {
+                throw $e;
+            }
+            return $link;
+        }
 
         return u::getObject(['agreement_id' => $agreementId], 'agreement_payment_links');
     }
@@ -100,6 +110,10 @@ class PaymentLinkService
      */
     public function validateAmount(int $amount, $agreement): ?string
     {
+        // status = 0: hợp đồng không còn hiệu lực (code cũ đều lọc status > 0)
+        if ((int) $agreement->status <= 0) {
+            return 'Hợp đồng không còn hiệu lực, không thể thanh toán.';
+        }
         if ((int) $agreement->debt <= 0) {
             return 'Hợp đồng đã thanh toán đủ, không còn công nợ.';
         }
