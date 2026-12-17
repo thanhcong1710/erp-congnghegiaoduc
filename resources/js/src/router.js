@@ -116,6 +116,15 @@ const router = new Router({
           }
         },
         {
+          // Trang thanh toán học phí – link riêng gửi học viên, không cần đăng nhập
+          path: '/pay/:token',
+          name: 'public-payment',
+          component: () => import('@/views/pages/payment/PublicPayment.vue'),
+          meta: {
+            rule: 'editor'
+          }
+        },
+        {
           // Bảng Sales Live trình chiếu TV – link có key, không cần đăng nhập
           path: '/sales-live/:key',
           name: 'sales-live',

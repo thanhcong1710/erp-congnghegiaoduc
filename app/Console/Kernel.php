@@ -58,6 +58,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('autoWithdraw:process')->dailyAt('2:30')->withoutOverlapping();
         $schedule->command('snapshot:agreement-revenue')->dailyAt('23:45')->withoutOverlapping();
         $schedule->command('erp:update-agreements-data')->dailyAt('23:50')->withoutOverlapping();
+        // Đọc email MBBank → đối soát → tạo/duyệt phiếu thu (bật bằng PAYMENT_FETCH_ENABLED)
+        $schedule->command('bank:fetch-transactions')->everyMinute()->when((bool) config('payment.fetch_enabled'))->withoutOverlapping(10);
         // AI chấm sẵn bài Writing ban đêm (Batch API, chỉ chạy khi HOMEWORK_AI_BATCH=true)
         $batchEnabled = function () {
             return (bool) config('homework.ai.batch_enabled');

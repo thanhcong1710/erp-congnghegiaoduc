@@ -32,6 +32,11 @@ Route::group(['middleware' => 'api'], function ($router) {
         Route::post('presign', 'Homework\StudentPortalController@presignUpload');
         Route::post('submit-media', 'Homework\StudentPortalController@submitMedia');
     });
+    // Trang thanh toán học phí của học viên – link riêng, không cần đăng nhập
+    Route::prefix('pay-public/{token}')->middleware('throttle:60,1')->group(function () {
+        Route::get('/', 'Payment\PublicPaymentController@show');
+        Route::get('qr', 'Payment\PublicPaymentController@qr');
+    });
     // Bảng Sales Live trình chiếu TV (link có key, không cần đăng nhập)
     Route::get('sales-live/{key}', 'SalesLiveController@show')->middleware('throttle:30,1');
     Route::group(['middleware' => 'jwt.auth'], function ($router) {
@@ -176,6 +181,9 @@ Route::group(['middleware' => 'api'], function ($router) {
             Route::post('agreements/transfer-excess', 'ContractsController@transferExcess');
             Route::post('agreements/refund-excess', 'ContractsController@refundExcess');
             Route::post('agreements/change-contract-product', 'ContractsController@changeContractProduct');
+            // Link + QR chuyển khoản thanh toán hợp đồng
+            Route::get('agreements/{agreement_id}/payment-link', 'Payment\PaymentLinksController@show')->where('agreement_id', '[0-9]+');
+            Route::get('agreements/{agreement_id}/payment-qr', 'Payment\PaymentLinksController@qr')->where('agreement_id', '[0-9]+');
             Route::post('class-info', 'ClassInfoController@getClassInfo');
             Route::post('accounting/charges/list', 'ChargesController@list');
             Route::post('accounting/waitcharges/list', 'ChargesController@waitchargesList');
@@ -185,6 +193,17 @@ Route::group(['middleware' => 'api'], function ($router) {
             Route::post('accounting/waitcharge-approve/list', 'ChargesController@waitchargeApproveList');
             Route::get('accounting/waitcharge-approve/{id}', 'ChargesController@getWaitchargeApproveInfo');
             Route::post('accounting/waitcharge-approve/update', 'ChargesController@approve');
+            // Đối soát giao dịch ngân hàng (MBBank qua Gmail) ↔ phiếu thu
+            Route::prefix('accounting/bank-transactions')->group(function () {
+                Route::post('list', 'Payment\BankTransactionsController@list');
+                Route::post('search-agreements', 'Payment\BankTransactionsController@searchAgreements');
+                Route::get('pending-charges/{agreement_id}', 'Payment\BankTransactionsController@pendingCharges')->where('agreement_id', '[0-9]+');
+                Route::post('add-manual', 'Payment\BankTransactionsController@addManual');
+                Route::get('{id}', 'Payment\BankTransactionsController@show')->where('id', '[0-9]+');
+                Route::post('{id}/assign', 'Payment\BankTransactionsController@assign')->where('id', '[0-9]+');
+                Route::post('{id}/ignore', 'Payment\BankTransactionsController@ignore')->where('id', '[0-9]+');
+                Route::post('{id}/retry', 'Payment\BankTransactionsController@retry')->where('id', '[0-9]+');
+            });
             Route::get('accounting/waitcharge-print/{id}', 'ChargesController@printWaitcharge');
             Route::post('enrolments/load-classes', 'EnrolmentsController@loadClasses');
             Route::get('enrolments/info-class/{class_id}', 'EnrolmentsController@getClassInfo');

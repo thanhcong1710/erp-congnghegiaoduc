@@ -414,6 +414,11 @@
         axios.p(`/api/lms/accounting/charges/update`, formData)
         .then((response) => {
           this.$vs.loading.close();
+          if (response.data.status != 1) {
+            this.$vs.notify({ title: 'Lỗi', text: response.data.message, color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' })
+            this.loadDetail();
+            return;
+          }
           this.$vs.notify({
             title: 'Thành Công',
             text: response.data.message,
@@ -445,6 +450,11 @@
         axios.p(`/api/lms/accounting/waitcharge-approve/update`,data)
         .then((response) => {
           this.$vs.loading.close();
+          if (response.data.status != 1) {
+            this.$vs.notify({ title: 'Lỗi', text: response.data.message, color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' })
+            this.loadDetail();
+            return;
+          }
           this.$vs.notify({
             title: 'Thành Công',
             text: response.data.message,

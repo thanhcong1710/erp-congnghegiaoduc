@@ -117,6 +117,15 @@
       </div>
       <vs-divider/>
       <div  v-if="payment.status==0">
+      <!-- Cảnh báo thu trùng với giao dịch CK đã tự động ghi nhận -->
+      <vs-alert v-if="bankWarnings.length" active color="danger" class="mb-4" icon-pack="feather" icon="icon-alert-triangle">
+        Hợp đồng đã có giao dịch chuyển khoản <b>cùng số tiền</b> được hệ thống tự động ghi nhận:
+        <div v-for="w in bankWarnings" :key="w.id">
+          • {{ w.transacted_at }} – {{ w.amount | formatMoney }} – {{ w.content }}
+          <span v-if="w.tmp_payment_id">(phiếu thu #{{ w.tmp_payment_id }})</span>
+        </div>
+        Kiểm tra kỹ trước khi duyệt để tránh thu trùng; nếu trùng hãy <b>Từ chối</b> phiếu này.
+      </vs-alert>
       <h5 class="w-full mb-3"><i class="fa-brands fa-cc-amazon-pay"></i> Thông tin thu phí</h5>
         <div class="vx-row">
           <div class="vx-col md:w-1/5 w-full mb-4">
@@ -465,6 +474,7 @@
     },
     data() {
       return {
+        bankWarnings: [],
         datepickerOptions: {
           closed: true,
           value: "",
@@ -624,6 +634,7 @@
           this.$vs.loading.close();
           this.payment = response.data.payment_info
           this.agreement_info = response.data.agreement_info
+          this.bankWarnings = response.data.bank_warnings || []
           this.amount = this.payment.charge_amount
           // Load discount đã lưu
           this.discountAmount = this.agreement_info.discount_amount || 0
@@ -726,6 +737,11 @@
         axios.p(`/api/lms/accounting/charges/update`, formData)
         .then((response) => {
           this.$vs.loading.close();
+          if (response.data.status != 1) {
+            this.$vs.notify({ title: 'Lỗi', text: response.data.message, color: 'danger', iconPack: 'feather', icon: 'icon-alert-circle' })
+            this.loadDetail();
+            return;
+          }
           this.$vs.notify({
             title: 'Thành Công',
             text: response.data.message,
@@ -821,6 +837,15 @@
         axios.p(`/api/lms/accounting/waitcharge-approve/update`, data)
         .then((response) => {
           this.$vs.loading.close();
+          if (response.data.status != 1) {
+            // Không cân bằng / phiếu đã được xử lý (có thể đã duyệt tự động từ giao dịch ngân hàng)
+            this.alert.color  = 'danger'
+            this.alert.body   = '⚠️ ' + response.data.message
+            this.alert.active = true
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
+            this.loadDetail();
+            return;
+          }
           this.$vs.notify({
             title: 'Thành Công',
             text: response.data.message,

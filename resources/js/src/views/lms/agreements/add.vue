@@ -942,7 +942,7 @@
                   iconPack: 'feather',
                   icon: 'icon-check'
                 })
-                this.$router.push('/lms/agreements')
+                this.$router.push(`/lms/agreements/${agreementId}/detail?pay=1`)
              }
           } else {
             this.$vs.loading.close();
