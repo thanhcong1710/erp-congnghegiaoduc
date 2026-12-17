@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Hrm;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\HrmAttendance;
+use App\Models\HrmDepartment;
 use App\Models\HrmEmployeeProfile;
 use App\Models\HrmLeaveRequest;
 use App\Models\HrmShift;
 use App\Models\HrmShiftAssignment;
 use App\Models\HrmOnlineRegistration;
+use App\Services\Hrm\AttendanceExcelService;
 use App\Services\Hrm\HrmScopeService;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class AttendanceController extends Controller
 {
@@ -401,28 +405,7 @@ class AttendanceController extends Controller
             $current->addDay();
         }
 
-        $currentUser = Auth::user();
-        $query = HrmEmployeeProfile::with(['user', 'department', 'shift'])
-            ->where('work_status', 'working');
-
-        // Phân quyền dữ liệu theo phạm vi (Admin xem ALL, Trưởng phòng/Lead xem cấp dưới & phòng ban, Nhân viên xem chính mình)
-        $query = HrmScopeService::applyProfileScope($query, $currentUser);
-
-        // Lọc theo Team (Phòng ban)
-        if ($request->filled('department_id')) {
-            $query->where('department_id', $request->department_id);
-        }
-
-        // Lọc theo Ca làm việc
-        if ($request->filled('shift_id')) {
-            if ($request->shift_id === 'unassigned') {
-                $query->whereNull('shift_id');
-            } else {
-                $query->where('shift_id', $request->shift_id);
-            }
-        }
-
-        $employees = $query->orderBy('full_name', 'asc')->get();
+        $employees = $this->queryMonthlyEmployees($request);
 
         $empIds = $employees->pluck('id')->filter()->all();
         $userIds = $employees->pluck('user_id')->filter()->all();
@@ -616,6 +599,240 @@ class AttendanceController extends Controller
         $isPermanentOnline = ($profile->shift && mb_stripos($profile->shift->name, 'online') !== false);
         $allShifts = HrmShift::where('status', 1)->get()->keyBy('id');
 
+        $days = $this->buildMonthlyDays(
+            $profile, $startDate, $endDate, $attendances, $assignments,
+            $approvedLeaves, $approvedOnlineRegs, $allShifts
+        );
+
+        // Tính các chỉ số tổng hợp
+        $workedDays = collect($days)->whereIn('attendance_status', ['present', 'leave_approved_half', 'unexcused_absent_half', 'online_half'])->sum('work_units');
+        $onlineDays = collect($days)->where('attendance_status', 'online')->count() + (collect($days)->where('attendance_status', 'online_half')->count() * 0.5);
+        if ($isPermanentOnline) {
+            $onlineDays = $standardWorkDays;
+        }
+        $lateFined = collect($days)->where('attendance_status', 'late_fined')->count();
+        $leaveDays = collect($days)->where('attendance_status', 'leave_approved')->count() + (collect($days)->where('attendance_status', 'leave_approved_half')->count() * 0.5);
+        $absentDays = collect($days)->where('attendance_status', 'unexcused_absent')->count() + (collect($days)->where('attendance_status', 'unexcused_absent_half')->count() * 0.5);
+        $lateSubmitted = collect($days)->where('attendance_status', 'late_submitted')->count();
+
+        return response()->json([
+            'status' => 1,
+            'profile' => [
+                'id' => $profile->id,
+                'full_name' => $profile->full_name ?: ($profile->user ? $profile->user->name : 'N/A'),
+                'employee_code' => $profile->employee_code,
+                'phone' => $profile->phone,
+                'team_name' => $profile->department ? $profile->department->name : 'N/A',
+                'position' => $profile->position ? $profile->position->name : null,
+                'shift_name' => $profile->shift ? $profile->shift->name : null,
+            ],
+            'month' => $month,
+            'year' => $year,
+            'summary' => [
+                'standard_days' => $standardWorkDays,
+                'worked_days' => $workedDays,
+                'online_days' => $onlineDays,
+                'late_fined_count' => $lateFined,
+                'leave_approved_days' => $leaveDays,
+                'unexcused_absent_days' => $absentDays,
+                'late_submitted_count' => $lateSubmitted,
+            ],
+            'days' => $days,
+        ]);
+    }
+
+    /**
+     * Chi tiết chấm công từng ngày của TẤT CẢ nhân sự trong tháng (phục vụ xuất Excel chi tiết)
+     * Dùng chung bộ lọc Team / Ca với bảng tổng hợp, có thể truyền employee_profile_ids để giới hạn
+     */
+    public function getMonthlyDetailAll(Request $request)
+    {
+        $request->validate([
+            'month' => 'required|numeric',
+            'year' => 'required|numeric',
+        ]);
+        return response()->json(['status' => 1, 'message' => 'OK', 'data' => $this->collectMonthlyDetailAll($request)]);
+    }
+
+    /**
+     * Xuất Excel tổng hợp công tháng (có định dạng)
+     */
+    public function exportMonthlySummary(Request $request, AttendanceExcelService $excel)
+    {
+        $request->validate(['month' => 'required|numeric', 'year' => 'required|numeric']);
+        $payload = $this->getMonthlySummary($request)->getData(true);
+        $book = $excel->buildSummary($payload['data'], (int) $request->month, (int) $request->year,
+            (int) $payload['standard_days'], $this->describeFilters($request));
+
+        return $this->downloadExcel($book, "Tong_Hop_Cham_Cong_T{$request->month}_{$request->year}.xlsx");
+    }
+
+    /**
+     * Xuất Excel chi tiết từng ngày của tất cả nhân sự (sheet bảng công + sheet danh sách)
+     */
+    public function exportMonthlyDetailAll(Request $request, AttendanceExcelService $excel)
+    {
+        $request->validate(['month' => 'required|numeric', 'year' => 'required|numeric']);
+        $book = $excel->buildDetailAll($this->collectMonthlyDetailAll($request), (int) $request->month,
+            (int) $request->year, $this->describeFilters($request));
+
+        return $this->downloadExcel($book, "Chi_Tiet_Cham_Cong_T{$request->month}_{$request->year}.xlsx");
+    }
+
+    /**
+     * Xuất Excel chi tiết chấm công của 1 nhân sự
+     */
+    public function exportEmployeeDetail(Request $request, AttendanceExcelService $excel)
+    {
+        $response = $this->getMonthlyDetail($request);
+        $payload = $response->getData(true);
+        if (($payload['status'] ?? 0) != 1) {
+            return $response;
+        }
+        $code = $payload['profile']['employee_code'] ?: $payload['profile']['id'];
+
+        return $this->downloadExcel($excel->buildEmployeeDetail($payload),
+            "Chi_Tiet_Cham_Cong_{$code}_T{$payload['month']}_{$payload['year']}.xlsx");
+    }
+
+    /**
+     * Mô tả bộ lọc đang áp dụng để in lên đầu file Excel
+     */
+    private function describeFilters(Request $request): string
+    {
+        $team = $request->filled('department_id')
+            ? (HrmDepartment::find((int) $request->department_id)->name ?? 'N/A') : 'Tất cả team';
+        if (!$request->filled('shift_id')) {
+            $shift = 'Tất cả ca';
+        } elseif ($request->shift_id === 'unassigned') {
+            $shift = 'Chưa có ca';
+        } else {
+            $shift = HrmShift::find((int) $request->shift_id)->name ?? 'N/A';
+        }
+        $text = "Team: {$team}  •  Ca: {$shift}";
+        if (is_array($request->employee_profile_ids)) {
+            $text .= '  •  Lọc ' . count($request->employee_profile_ids) . ' nhân sự';
+        }
+
+        return $text;
+    }
+
+    private function downloadExcel(Spreadsheet $book, string $filename)
+    {
+        return response()->streamDownload(function () use ($book) {
+            (new Xlsx($book))->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'max-age=0',
+        ]);
+    }
+
+    /**
+     * Dữ liệu chi tiết từng ngày của danh sách nhân sự theo bộ lọc
+     */
+    private function collectMonthlyDetailAll(Request $request)
+    {
+        $startDate = Carbon::createFromDate((int) $request->year, (int) $request->month, 1)->startOfMonth()->format('Y-m-d');
+        $endDate = Carbon::createFromDate((int) $request->year, (int) $request->month, 1)->endOfMonth()->format('Y-m-d');
+
+        $employees = $this->queryMonthlyEmployees($request);
+        $data = $this->fetchMonthlyRelations($employees, $startDate, $endDate);
+        $allShifts = HrmShift::where('status', 1)->get()->keyBy('id');
+
+        $result = [];
+        foreach ($employees as $emp) {
+            $byDate = function ($item) {
+                return Carbon::parse($item->date)->format('Y-m-d');
+            };
+            $days = $this->buildMonthlyDays(
+                $emp, $startDate, $endDate,
+                $this->pickForProfile($data['attendances'], $emp)->keyBy($byDate),
+                $this->pickForProfile($data['assignments'], $emp)->keyBy($byDate),
+                $this->pickForProfile($data['leaves'], $emp),
+                $this->pickForProfile($data['online_regs'], $emp)->keyBy($byDate),
+                $allShifts
+            );
+            $result[] = [
+                'employee_profile_id' => $emp->id,
+                'employee_code' => $emp->employee_code,
+                'name' => $emp->full_name ?: ($emp->user ? $emp->user->name : 'N/A'),
+                'team_name' => $emp->department ? $emp->department->name : 'N/A',
+                'shift_name' => $emp->shift ? $emp->shift->name : 'Chưa xếp ca',
+                'days' => $days,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Danh sách nhân sự đang làm việc theo phạm vi quyền + bộ lọc Team / Ca / danh sách id
+     */
+    private function queryMonthlyEmployees(Request $request)
+    {
+        $query = HrmEmployeeProfile::with(['user', 'department', 'shift'])->where('work_status', 'working');
+        $query = HrmScopeService::applyProfileScope($query, Auth::user());
+
+        if ($request->filled('department_id')) {
+            $query->where('department_id', (int) $request->department_id);
+        }
+        if ($request->filled('shift_id')) {
+            if ($request->shift_id === 'unassigned') {
+                $query->whereNull('shift_id');
+            } else {
+                $query->where('shift_id', (int) $request->shift_id);
+            }
+        }
+        if (is_array($request->employee_profile_ids)) {
+            $query->whereIn('id', array_map('intval', $request->employee_profile_ids));
+        }
+
+        return $query->orderBy('full_name', 'asc')->get();
+    }
+
+    /**
+     * Lấy 1 lần toàn bộ chấm công / phân ca / đơn nghỉ đã duyệt / đăng ký online đã duyệt của danh sách nhân sự
+     */
+    private function fetchMonthlyRelations($employees, $startDate, $endDate)
+    {
+        $empIds = $employees->pluck('id')->filter()->all();
+        $userIds = $employees->pluck('user_id')->filter()->all();
+        $belongsTo = function ($q) use ($empIds, $userIds) {
+            $q->whereIn('employee_id', $empIds ?: [0]);
+            if (!empty($userIds)) {
+                $q->orWhereIn('user_id', $userIds);
+            }
+        };
+
+        return [
+            'attendances' => HrmAttendance::with('shift')->whereBetween('date', [$startDate, $endDate])->where($belongsTo)->get(),
+            'assignments' => HrmShiftAssignment::with('shift')->whereBetween('date', [$startDate, $endDate])->where($belongsTo)->get(),
+            'leaves' => HrmLeaveRequest::where('status', 1)->where('start_date', '<=', $endDate)
+                ->where('end_date', '>=', $startDate)->where($belongsTo)->get(),
+            'online_regs' => HrmOnlineRegistration::whereBetween('date', [$startDate, $endDate])
+                ->where('status', 1)->where($belongsTo)->get(),
+        ];
+    }
+
+    /**
+     * Lọc các bản ghi thuộc về 1 nhân sự (khớp employee_id hoặc user_id)
+     */
+    private function pickForProfile($items, $profile)
+    {
+        return $items->filter(function ($item) use ($profile) {
+            return $item->employee_id == $profile->id || ($profile->user_id && $item->user_id == $profile->user_id);
+        })->values();
+    }
+
+    /**
+     * Dựng danh sách từng ngày trong tháng của 1 nhân sự (trạng thái, ca, giờ vào/ra, số công)
+     * Các collection attendances/assignments/onlineRegs phải keyBy theo ngày Y-m-d
+     */
+    private function buildMonthlyDays($profile, $startDate, $endDate, $attendances, $assignments, $approvedLeaves, $approvedOnlineRegs, $allShifts)
+    {
+        $isPermanentOnline = ($profile->shift && mb_stripos($profile->shift->name, 'online') !== false);
+        $end = Carbon::parse($endDate);
+
         $dayNames = [
             0 => 'Chủ nhật',
             1 => 'Thứ 2',
@@ -739,41 +956,7 @@ class AttendanceController extends Controller
             $curr->addDay();
         }
 
-        // Tính các chỉ số tổng hợp
-        $workedDays = collect($days)->whereIn('attendance_status', ['present', 'leave_approved_half', 'unexcused_absent_half', 'online_half'])->sum('work_units');
-        $onlineDays = collect($days)->where('attendance_status', 'online')->count() + (collect($days)->where('attendance_status', 'online_half')->count() * 0.5);
-        if ($isPermanentOnline) {
-            $onlineDays = $standardWorkDays;
-        }
-        $lateFined = collect($days)->where('attendance_status', 'late_fined')->count();
-        $leaveDays = collect($days)->where('attendance_status', 'leave_approved')->count() + (collect($days)->where('attendance_status', 'leave_approved_half')->count() * 0.5);
-        $absentDays = collect($days)->where('attendance_status', 'unexcused_absent')->count() + (collect($days)->where('attendance_status', 'unexcused_absent_half')->count() * 0.5);
-        $lateSubmitted = collect($days)->where('attendance_status', 'late_submitted')->count();
-
-        return response()->json([
-            'status' => 1,
-            'profile' => [
-                'id' => $profile->id,
-                'full_name' => $profile->full_name ?: ($profile->user ? $profile->user->name : 'N/A'),
-                'employee_code' => $profile->employee_code,
-                'phone' => $profile->phone,
-                'team_name' => $profile->department ? $profile->department->name : 'N/A',
-                'position' => $profile->position ? $profile->position->name : null,
-                'shift_name' => $profile->shift ? $profile->shift->name : null,
-            ],
-            'month' => $month,
-            'year' => $year,
-            'summary' => [
-                'standard_days' => $standardWorkDays,
-                'worked_days' => $workedDays,
-                'online_days' => $onlineDays,
-                'late_fined_count' => $lateFined,
-                'leave_approved_days' => $leaveDays,
-                'unexcused_absent_days' => $absentDays,
-                'late_submitted_count' => $lateSubmitted,
-            ],
-            'days' => $days,
-        ]);
+        return $days;
     }
 
     /**

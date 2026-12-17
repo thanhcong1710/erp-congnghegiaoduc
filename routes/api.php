@@ -547,6 +547,10 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('update-status', 'Hrm\AttendanceController@updateAttendanceStatus');
                 Route::post('monthly-summary', 'Hrm\AttendanceController@getMonthlySummary');
                 Route::post('monthly-detail', 'Hrm\AttendanceController@getMonthlyDetail');
+                Route::post('monthly-detail-all', 'Hrm\AttendanceController@getMonthlyDetailAll');
+                Route::post('export/monthly-summary', 'Hrm\AttendanceController@exportMonthlySummary');
+                Route::post('export/monthly-detail-all', 'Hrm\AttendanceController@exportMonthlyDetailAll');
+                Route::post('export/employee-detail', 'Hrm\AttendanceController@exportEmployeeDetail');
                 Route::post('quick-search', 'Hrm\AttendanceController@quickSearchSummary');
                 Route::post('check-in', 'Hrm\AttendanceController@checkIn');
                 Route::post('check-out/{id}', 'Hrm\AttendanceController@checkOut');

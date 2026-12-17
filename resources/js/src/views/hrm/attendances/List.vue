@@ -770,22 +770,31 @@
                 />
               </div>
             </div>
-            <div class="flex items-center flex-wrap mb-2">
-              <div class="text-sm font-semibold text-primary mr-3 mb-1 sm:mb-0">
+            <div class="att-export-bar mb-2">
+              <span class="att-std-chip" title="Số ngày công chuẩn trong tháng, tính từ Thứ 2 đến Thứ 6">
                 <i class="fa-solid fa-circle-info mr-1"></i> Công chuẩn:
-                <strong class="text-base text-gray-900">{{
-                  standardDays
-                }}</strong>
-                công (T2 - T6)
+                <strong>{{ standardDays }}</strong> công (T2 - T6)
+              </span>
+              <div class="att-export-group">
+                <button
+                  type="button"
+                  class="att-export-btn is-summary"
+                  title="Mỗi nhân sự 1 dòng: công chuẩn, đã làm, online, đi muộn, nghỉ phép..."
+                  @click="exportMonthlyExcel"
+                >
+                  <i class="fa-solid fa-file-excel"></i>
+                  <span>Xuất Excel Tổng Hợp</span>
+                </button>
+                <button
+                  type="button"
+                  class="att-export-btn is-detail"
+                  title="Mỗi nhân sự x mỗi ngày trong tháng 1 dòng: ca, trạng thái, check-in/out, số công, ghi chú"
+                  @click="exportMonthlyDetailAllExcel"
+                >
+                  <i class="fa-solid fa-calendar-days"></i>
+                  <span>Xuất Excel Chi Tiết Ngày</span>
+                </button>
               </div>
-              <vs-button
-                color="success"
-                type="filled"
-                class="p-2.5 sm:p-3 font-semibold shadow-md flex items-center"
-                @click="exportMonthlyExcel"
-              >
-                <i class="fa-solid fa-file-excel mr-1.5 text-base"></i> Xuất Excel
-              </vs-button>
             </div>
           </div>
 
@@ -938,6 +947,7 @@
 
 <script>
 import axios from '../../../http/axios.js';
+import rawAxios from 'axios';
 import moment from 'moment';
 
 export default {
@@ -1232,97 +1242,77 @@ export default {
         this.$vs.notify({ title: 'Lỗi', text: msg, color: 'danger' });
       });
     },
+    // Tham số bộ lọc tab Tổng hợp công tháng (kèm danh sách id khi đang lọc theo từ khóa)
+    buildMonthlyExportParams() {
+      const params = {
+        month: this.selectedMonth,
+        year: this.selectedYear,
+        department_id: this.selectedMonthlyDepartment || null,
+        shift_id: this.selectedMonthlyShift || null
+      };
+      if (this.monthlySearchKeyword) {
+        params.employee_profile_ids = this.filteredMonthlySummary.map(r => r.employee_profile_id);
+      }
+      return params;
+    },
+    // Gọi API xuất Excel (backend dựng file có định dạng) và tải file về máy
+    downloadAttendanceExcel(url, params, fallbackName) {
+      this.$vs.loading();
+      rawAxios.post(url, params, {
+        responseType: 'blob',
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+      }).then(res => {
+        const disposition = res.headers['content-disposition'] || '';
+        const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+        const filename = match ? decodeURIComponent(match[1]) : fallbackName;
+        const link = document.createElement('a');
+        link.href = window.URL.createObjectURL(new Blob([res.data]));
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(link.href);
+        this.$vs.loading.close();
+        this.$vs.notify({ title: 'Thành công', text: 'Xuất file Excel thành công', color: 'success' });
+      }).catch(async err => {
+        this.$vs.loading.close();
+        let msg = err.message || 'Lỗi không xác định';
+        // Lỗi trả về dạng blob JSON -> đọc message
+        if (err.response && err.response.data instanceof Blob) {
+          try {
+            msg = JSON.parse(await err.response.data.text()).message || msg;
+          } catch (e) { /* giữ msg mặc định */ }
+        }
+        this.$vs.notify({ title: 'Lỗi', text: 'Không thể xuất file: ' + msg, color: 'danger' });
+      });
+    },
     exportMonthlyExcel() {
       if (!this.filteredMonthlySummary || !this.filteredMonthlySummary.length) {
         this.$vs.notify({ title: 'Thông báo', text: 'Không có dữ liệu để xuất Excel', color: 'warning' });
         return;
       }
-      this.$vs.loading();
-      import('@/vendor/Export2Excel').then(excel => {
-        const tHeader = [
-          'STT',
-          'Mã nhân sự',
-          'Họ và tên',
-          'Team / Phòng ban',
-          'Ca làm việc',
-          'Công chuẩn (T2-T6)',
-          'Đã làm (công)',
-          'Làm Online (ngày)',
-          'Đi muộn (lần)',
-          'Nghỉ phép (ngày)',
-          'Vắng k phép (ngày)',
-          'Gửi muộn (lần)'
-        ];
-        const data = this.filteredMonthlySummary.map((item, index) => [
-          index + 1,
-          item.employee_code || '',
-          item.name || '',
-          item.team_name || '',
-          item.shift_name || 'Chưa xếp ca',
-          item.standard_days || 0,
-          item.worked_days || 0,
-          item.online_days || 0,
-          item.late_fined_count || 0,
-          item.leave_approved_days || 0,
-          item.unexcused_absent_days || 0,
-          item.late_submitted_count || 0
-        ]);
-        excel.export_json_to_excel({
-          header: tHeader,
-          data,
-          filename: `Tong_Hop_Cham_Cong_Thang_${this.selectedMonth}_${this.selectedYear}`,
-          autoWidth: true,
-          bookType: 'xlsx'
-        });
-        this.$vs.loading.close();
-        this.$vs.notify({ title: 'Thành công', text: 'Xuất file Excel thành công', color: 'success' });
-      }).catch(err => {
-        this.$vs.loading.close();
-        this.$vs.notify({ title: 'Lỗi', text: 'Không thể xuất file: ' + (err.message || err), color: 'danger' });
-      });
+      this.downloadAttendanceExcel('/api/hrm/attendances/export/monthly-summary', this.buildMonthlyExportParams(),
+        `Tong_Hop_Cham_Cong_T${this.selectedMonth}_${this.selectedYear}.xlsx`);
     },
-    exportEmployeeDetailExcel() {
-      if (!this.employeeDetailData || !this.employeeDetailData.days || !this.employeeDetailData.days.length) {
+    // Xuất chi tiết từng ngày của tất cả nhân sự đang hiển thị (sheet Bảng công + sheet Chi tiết theo ngày)
+    exportMonthlyDetailAllExcel() {
+      if (!this.filteredMonthlySummary || !this.filteredMonthlySummary.length) {
+        this.$vs.notify({ title: 'Thông báo', text: 'Không có dữ liệu để xuất Excel', color: 'warning' });
         return;
       }
-      this.$vs.loading();
-      import('@/vendor/Export2Excel').then(excel => {
-        const emp = this.employeeDetailData.profile;
-        const tHeader = [
-          'STT',
-          'Ngày',
-          'Thứ',
-          'Ca làm việc',
-          'Trạng thái điểm danh',
-          'Check-in',
-          'Check-out',
-          'Số công',
-          'Ghi chú'
-        ];
-        const data = this.employeeDetailData.days.map((d, idx) => [
-          idx + 1,
-          this.formatDateDMY(d.date),
-          d.day_name,
-          d.shift_name || '',
-          this.getStatusText(d.attendance_status),
-          d.check_in || '',
-          d.check_out || '',
-          d.work_units,
-          d.note || ''
-        ]);
-        excel.export_json_to_excel({
-          header: tHeader,
-          data,
-          filename: `Chi_Tiet_Cham_Cong_${emp.employee_code || emp.id}_Thang_${this.selectedMonth}_${this.selectedYear}`,
-          autoWidth: true,
-          bookType: 'xlsx'
-        });
-        this.$vs.loading.close();
-        this.$vs.notify({ title: 'Thành công', text: 'Xuất file Excel chi tiết thành công', color: 'success' });
-      }).catch(err => {
-        this.$vs.loading.close();
-        this.$vs.notify({ title: 'Lỗi', text: 'Không thể xuất file: ' + (err.message || err), color: 'danger' });
-      });
+      this.downloadAttendanceExcel('/api/hrm/attendances/export/monthly-detail-all', this.buildMonthlyExportParams(),
+        `Chi_Tiet_Cham_Cong_T${this.selectedMonth}_${this.selectedYear}.xlsx`);
+    },
+    exportEmployeeDetailExcel() {
+      if (!this.employeeDetailData || !this.employeeDetailData.profile) {
+        return;
+      }
+      const emp = this.employeeDetailData.profile;
+      this.downloadAttendanceExcel('/api/hrm/attendances/export/employee-detail', {
+        employee_profile_id: emp.id,
+        month: this.employeeDetailData.month,
+        year: this.employeeDetailData.year
+      }, `Chi_Tiet_Cham_Cong_${emp.employee_code || emp.id}_T${this.employeeDetailData.month}_${this.employeeDetailData.year}.xlsx`);
     },
     handleQuickSearch() {
       if (!this.quickSearchKeyword) {
@@ -1553,6 +1543,80 @@ export default {
 }
 .att-btn-export:hover {
   background: #059669;
+}
+
+/* Thanh xuất Excel tab Tổng hợp công tháng */
+.att-export-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.att-std-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(var(--vs-primary), 0.08);
+  color: rgb(var(--vs-primary));
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.att-std-chip strong {
+  color: #111827;
+  font-size: 15px;
+}
+.att-export-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.att-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.att-export-btn i {
+  font-size: 15px;
+}
+.att-export-btn.is-summary {
+  background: #10b981;
+  color: #ffffff;
+  border: 1px solid #10b981;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+}
+.att-export-btn.is-summary:hover {
+  background: #059669;
+  border-color: #059669;
+}
+.att-export-btn.is-detail {
+  background: #ffffff;
+  color: #047857;
+  border: 1px solid #10b981;
+}
+.att-export-btn.is-detail:hover {
+  background: #ecfdf5;
+}
+@media (max-width: 600px) {
+  .att-export-bar,
+  .att-export-group {
+    width: 100%;
+  }
+  .att-export-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0 10px;
+  }
 }
 
 /* KPI Row */
