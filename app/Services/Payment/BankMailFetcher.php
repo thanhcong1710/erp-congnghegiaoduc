@@ -127,8 +127,10 @@ class BankMailFetcher
         }
         $data = $this->parser->parse($mail);
         if (!$data) {
-            return array_merge($row, ['status' => BankReconcileService::STATUS_REVIEW,
-                'match_note' => 'Không đọc được số tiền trong email, cần kiểm tra thủ công.']);
+            $looksLikeTxn = preg_match('/(biến động|số dư|giao dịch|ghi có|\\bGD\\b|\\bSD\\b|balance|transaction)/iu', $mail['subject'] . ' ' . $mail['text']);
+            return array_merge($row, $looksLikeTxn
+                ? ['status' => BankReconcileService::STATUS_REVIEW, 'match_note' => 'Email giống thông báo giao dịch nhưng không đọc được số tiền – kiểm tra email gốc, thêm giao dịch tay nếu cần.']
+                : ['status' => BankReconcileService::STATUS_IGNORED, 'match_note' => 'Không phải email thông báo giao dịch.']);
         }
 
         $row = array_merge($row, [

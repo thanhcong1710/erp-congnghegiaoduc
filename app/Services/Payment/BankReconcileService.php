@@ -53,12 +53,14 @@ class BankReconcileService
     /**
      * Tự động khớp theo mã CK trong nội dung (cron)
      */
-    public function autoReconcile(int $txnId, bool $retry = false): array
+    public function autoReconcile(int $txnId, bool $retry = false, ?int $actorId = null): array
     {
+        // actorId: KT bấm "Chạy lại"/"Thêm GD tay" → ghi nhận đúng người thao tác; cron → user hệ thống
+        $actorId = $actorId ?: (int) config('payment.system_user_id');
         // retry: KT bấm "Chạy lại tự khớp" sau khi đã xử lý nguyên nhân (vd duyệt/từ chối phiếu thủ công)
         $allowed = $retry ? [self::STATUS_NEW, self::STATUS_REVIEW] : [self::STATUS_NEW];
 
-        return $this->withLockedTxn($txnId, $allowed, function ($txn) {
+        return $this->withLockedTxn($txnId, $allowed, function ($txn) use ($actorId) {
             if ($dup = $this->findSuspectedDuplicate($txn)) {
                 return $this->review($txn, 'Nghi trùng với giao dịch #' . $dup->id . ' (cùng số tiền, nội dung, thời gian). Kiểm tra sao kê trước khi xử lý.');
             }
@@ -68,7 +70,7 @@ class BankReconcileService
             }
             $approve = (bool) config('payment.auto_approve');
 
-            return $this->process($txn, (int) $link->agreement_id, null, (int) config('payment.system_user_id'), $approve, true);
+            return $this->process($txn, (int) $link->agreement_id, null, $actorId, $approve, true);
         });
     }
 
@@ -109,6 +111,11 @@ class BankReconcileService
      */
     private function process($txn, int $agreementId, ?int $tmpPaymentId, int $actorId, bool $approve, bool $strict): array
     {
+        $approved = DB::selectOne('SELECT id, agreement_id FROM tmp_payments WHERE bank_transaction_id = ? AND status = 1 LIMIT 1', [$txn->id]);
+        if ($approved) {
+            return $this->finish($txn, (int) $approved->agreement_id, (int) $approved->id,
+                'Giao dịch đã được ghi nhận vào phiếu thu #' . $approved->id . ' (đã duyệt).');
+        }
         $agreement = $this->links->agreementSummary($agreementId);
         if (!$agreement) {
             return $this->review($txn, 'Hợp đồng không tồn tại.');
@@ -170,7 +177,8 @@ class BankReconcileService
             }
             return 'Phiếu thu #' . $tmpPaymentId . ' không còn chờ duyệt hoặc đã gắn với giao dịch ngân hàng khác.';
         }
-        if (!$pending) {
+        if (!$pending || !$strict) {
+            // Kế toán chủ động chọn tạo phiếu mới (màn đối soát đã cảnh báo phiếu chờ duyệt cùng số tiền)
             return null;
         }
         $sameAmount = array_values(array_filter($pending, function ($p) use ($txn) {
@@ -179,12 +187,9 @@ class BankReconcileService
         if (count($sameAmount) === 1) {
             return $sameAmount[0];
         }
-        if ($strict) {
-            // Có phiếu thủ công chờ duyệt nhưng không xác định được phiếu nào → để KT quyết định
-            $ids = implode(', #', array_column($pending, 'id'));
-            return 'Hợp đồng đang có phiếu thu chờ duyệt (#' . $ids . ') không khớp duy nhất với giao dịch.';
-        }
-        return null;
+        // Có phiếu thủ công chờ duyệt nhưng không xác định được phiếu nào → để KT quyết định
+        $ids = implode(', #', array_column($pending, 'id'));
+        return 'Hợp đồng đang có phiếu thu chờ duyệt (#' . $ids . ') không khớp duy nhất với giao dịch.';
     }
 
     private function createCharge($txn, $agreement, int $actorId): int

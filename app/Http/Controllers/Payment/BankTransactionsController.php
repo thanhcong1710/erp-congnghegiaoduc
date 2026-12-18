@@ -133,7 +133,7 @@ class BankTransactionsController extends Controller
         if (!$this->canHandle()) {
             return $this->denied();
         }
-        return response()->json((object) $this->reconcile->autoReconcile((int) $id, true));
+        return response()->json((object) $this->reconcile->autoReconcile((int) $id, true, (int) Auth::user()->id));
     }
 
     /**
@@ -161,7 +161,7 @@ class BankTransactionsController extends Controller
         if (!$txnId) {
             return response()->json((object) ['status' => 0, 'message' => 'Mã giao dịch ngân hàng này đã có trong hệ thống.']);
         }
-        $result = $this->reconcile->autoReconcile($txnId);
+        $result = $this->reconcile->autoReconcile($txnId, false, (int) Auth::user()->id);
 
         return response()->json((object) ['status' => 1, 'message' => 'Đã thêm giao dịch. ' . $result['message'], 'data' => ['id' => $txnId]]);
     }

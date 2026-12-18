@@ -80,8 +80,10 @@
               <td class="td vs-table--td text-center list-action">
                 <vs-button size="small" type="border" class="mb-1" title="Xem email gốc" @click="openRaw(item)"><i class="fa fa-envelope"></i></vs-button>
                 <template v-if="item.status == 0 || item.status == 2">
-                  <vs-button size="small" color="success" class="mb-1" title="Gán vào hợp đồng" @click="openAssign(item)"><i class="fa fa-link"></i></vs-button>
-                  <vs-button size="small" color="warning" class="mb-1" title="Chạy lại tự khớp" @click="retry(item)"><i class="fa fa-redo"></i></vs-button>
+                  <template v-if="item.amount > 0">
+                    <vs-button size="small" color="success" class="mb-1" title="Gán vào hợp đồng" @click="openAssign(item)"><i class="fa fa-link"></i></vs-button>
+                    <vs-button size="small" color="warning" class="mb-1" title="Chạy lại tự khớp" @click="retry(item)"><i class="fa fa-redo"></i></vs-button>
+                  </template>
                   <vs-button size="small" color="dark" class="mb-1" title="Bỏ qua" @click="openIgnore(item)"><i class="fa fa-ban"></i></vs-button>
                 </template>
               </td>

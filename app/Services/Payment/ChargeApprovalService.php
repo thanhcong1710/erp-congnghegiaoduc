@@ -54,7 +54,7 @@ class ChargeApprovalService
     {
         return DB::transaction(function () use ($tmpPaymentId, $status, $actorId) {
             // Không cho từ chối phiếu đã duyệt (đã ghi payments) – tránh lệch dữ liệu
-            $tmp = DB::selectOne('SELECT id, status FROM tmp_payments WHERE id = ? FOR UPDATE', [$tmpPaymentId]);
+            $tmp = DB::selectOne('SELECT * FROM tmp_payments WHERE id = ? FOR UPDATE', [$tmpPaymentId]);
             if (!$tmp || (int) data_get($tmp, 'status') !== 0) {
                 return $this->result(0, 'Phiếu thu đã được xử lý trước đó.', 422);
             }
@@ -64,6 +64,13 @@ class ChargeApprovalService
                 'approver_id' => $actorId,
                 'approved_at' => date('Y-m-d H:i:s'),
             ], ['id' => $tmpPaymentId], 'tmp_payments');
+
+            // Phiếu gắn với giao dịch ngân hàng bị từ chối → đưa giao dịch về "Cần đối soát" để tiền không bị bỏ sót
+            if ($txnId = (int) data_get($tmp, 'bank_transaction_id')) {
+                DB::update("UPDATE bank_transactions SET status = 2, updated_at = NOW(),
+                        match_note = CONCAT('Phiếu thu #', ?, ' đã bị từ chối – cần đối soát lại.')
+                    WHERE id = ? AND status = 1", [$tmpPaymentId, $txnId]);
+            }
 
             return $this->result(1, 'Từ chối duyệt phiếu thu thành công.');
         });
