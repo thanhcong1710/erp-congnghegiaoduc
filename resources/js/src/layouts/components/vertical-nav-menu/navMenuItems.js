@@ -513,5 +513,13 @@ export default [
     slug: 'ai-admin',
     permission: 'ai_admin',
   },
+  {
+    // Luôn để cuối, không gắn permission → mọi vai trò đều thấy; trang công khai mở tab mới
+    url: '/huong-dan',
+    name: 'Hướng dẫn sử dụng',
+    icon: 'BookOpenIcon',
+    slug: 'user-guide',
+    target: '_blank',
+  },
 ]
 
