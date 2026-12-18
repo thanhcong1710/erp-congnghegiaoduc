@@ -6,8 +6,11 @@ use App\User;
 use App\Http\Controllers\Controller;
 use App\Models\LogStudents;
 use App\Providers\UtilityServiceProvider as u;
+use App\Services\Payment\ChargeApprovalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ChargesController extends Controller
 {
@@ -184,6 +187,15 @@ class ChargesController extends Controller
 
     public function update(Request $request)
     {
+        // Chỉ sửa phiếu đang chờ duyệt (phiếu có thể vừa được duyệt tự động từ giao dịch ngân hàng)
+        $current = u::getObject(array('id' => (int) data_get($request, 'id')), 'tmp_payments');
+        if (!$current || (int) $current->status !== 0) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Phiếu thu đã được xử lý (duyệt/từ chối), không thể cập nhật.'
+            ]);
+        }
+
         // Handle existing attachments - prioritize from request
         if ($request->has('existing_attachments')) {
             $existing_attachments = json_decode($request->existing_attachments, true) ?: [];
@@ -250,174 +262,13 @@ class ChargesController extends Controller
 
     public function approve(Request $request)
     {
-        $tmp_payment = u::getObject(array('id' => $request->id), 'tmp_payments');
-        if (data_get($request, 'status') == 1) {
-            if (data_get($tmp_payment, 'type') == 1) {
-                $agreement_info = u::getObject(array('id' => data_get($tmp_payment, 'agreement_id')), 'agreements');
+        $service = new ChargeApprovalService();
+        $result = (int) data_get($request, 'status') === 1
+            ? $service->approve((int) $request->id, (int) Auth::user()->id)
+            : $service->reject((int) $request->id, (int) data_get($request, 'status'), (int) Auth::user()->id);
 
-                $must_charge = (int) data_get($agreement_info, 'must_charge');
-                $total_charged = (int) data_get($agreement_info, 'total_charged');
-                $charge_amount = (int) data_get($tmp_payment, 'charge_amount');
-                $discount_amount = (int) data_get($agreement_info, 'discount_amount');
-                $received_amount = (int) data_get($agreement_info, 'received_amount', 0);
-                $transferred_amount = (int) data_get($agreement_info, 'transferred_amount', 0);
-
-                // ---- Validate cân bằng ----
-                // effective = tiền thực tế đã có: total_charged + received_amount - transferred_amount
-                // must_charge = effective + charge_amount + debt_after + discount_amount
-                $current_effective = $total_charged + $received_amount - $transferred_amount;
-                $debt_after = $must_charge - $current_effective - $charge_amount - $discount_amount;
-                $balance = $current_effective + $charge_amount + max(0, $debt_after) + $discount_amount;
-                if ($balance !== $must_charge) {
-                    return response()->json([
-                        'status' => 0,
-                        'message' => 'Số liệu không cân bằng: '
-                            . 'Đã thu ' . number_format($current_effective)
-                            . ' + Thu ' . number_format($charge_amount)
-                            . ' + Giảm trừ ' . number_format($discount_amount)
-                            . ' + Công nợ ' . number_format(max(0, $debt_after))
-                            . ' = ' . number_format($balance)
-                            . ' ≠ Phải đóng ' . number_format($must_charge)
-                    ], 422);
-                }
-
-                // ---- Ghi payments ----
-                u::insertSimpleRow(array(
-                    'agreement_id' => data_get($agreement_info, 'id'),
-                    'student_id' => data_get($agreement_info, 'student_id'),
-                    'branch_id' => data_get($agreement_info, 'branch_id'),
-                    'cm_id' => data_get($agreement_info, 'cm_id'),
-                    'ec_id' => data_get($agreement_info, 'ec_id'),
-                    'method' => data_get($tmp_payment, 'method'),
-                    'must_charge' => $must_charge,
-                    'amount' => $charge_amount,
-                    'total' => $total_charged + $charge_amount,
-                    'debt' => max(0, $debt_after),
-                    'charge_date' => data_get($tmp_payment, 'charge_date'),
-                    'note' => data_get($tmp_payment, 'note'),
-                    'created_at' => date('Y-m-d H:i:s'),
-                    'creator_id' => Auth::user()->id,
-                    'type' => 1
-                ), 'payments');
-
-                // ---- Cập nhật agreements ----
-                $new_total_charged = $total_charged + $charge_amount;
-                $charge_date = date('Y-m-d', strtotime(data_get($tmp_payment, 'charge_date')));
-                if ($debt_after <= 0) {
-                    $count_recharge = (int) data_get($agreement_info, 'count_recharge');
-                    $first_8th = data_get($agreement_info, 'first_8th_session_date');
-                    if (!empty($first_8th)) {
-                        if ($charge_date <= $first_8th) {
-                            $count_recharge = 0;
-                        } else {
-                            $count_recharge = 1;
-                        }
-                    } else {
-                        $count_recharge = 0;
-                    }
-
-                    u::updateSimpleRow(array(
-                        'status' => 3,
-                        'total_charged' => $new_total_charged,
-                        'debt_amount' => 0,
-                        'full_fee_date' => $charge_date,
-                        'last_pay_date' => $charge_date,
-                        'count_recharge' => $count_recharge,
-                        'updated_at' => date('Y-m-d H:i:s'),
-                        'updator_id' => Auth::user()->id
-                    ), array('id' => data_get($agreement_info, 'id')), 'agreements');
-                    LogStudents::logAdd(data_get($agreement_info, 'student_id'), 'Thu đủ phí cho hợp đồng - ' . data_get($agreement_info, 'code'), Auth::user()->id);
-                } else {
-                    u::updateSimpleRow(array(
-                        'status' => 2,
-                        'total_charged' => $new_total_charged,
-                        'debt_amount' => $debt_after,
-                        'last_pay_date' => $charge_date,
-                        'updated_at' => date('Y-m-d H:i:s'),
-                        'updator_id' => Auth::user()->id,
-                    ), array('id' => data_get($agreement_info, 'id')), 'agreements');
-                    LogStudents::logAdd(data_get($agreement_info, 'student_id'), 'Đặt cọc ' . u::formatCurrency($charge_amount) . ' cho hợp đồng - ' . data_get($agreement_info, 'code'), Auth::user()->id);
-                }
-                $report = new ReportsController();
-                $report->updateSalaryMonthAll(data_get($agreement_info, 'id'));
-                    
-                u::addLogAgreements(data_get($agreement_info, 'id'));
-                $this->processContractsByAgreement(data_get($agreement_info, 'id'));
-
-            } else {
-                $reserve_info = u::getObject(array('id' => data_get($tmp_payment, 'agreement_id')), 'reserves');
-                u::insertSimpleRow(array(
-                    'agreement_id' => data_get($reserve_info, 'id'),
-                    'student_id' => data_get($reserve_info, 'student_id'),
-                    'branch_id' => data_get($reserve_info, 'branch_id'),
-                    'method' => data_get($tmp_payment, 'method'),
-                    'must_charge' => data_get($reserve_info, 'must_charge'),
-                    'amount' => data_get($tmp_payment, 'charge_amount'),
-                    'total' => (int) data_get($reserve_info, 'total_charged') + (int) data_get($tmp_payment, 'charge_amount'),
-                    'debt' => (int) data_get($reserve_info, 'must_charge') - (int) data_get($reserve_info, 'total_charged') - (int) data_get($tmp_payment, 'charge_amount'),
-                    'charge_date' => data_get($tmp_payment, 'charge_date'),
-                    'note' => data_get($tmp_payment, 'note'),
-                    'created_at' => date('Y-m-d H:i:s'),
-                    'creator_id' => Auth::user()->id,
-                    'type' => 2
-                ), 'payments');
-
-                $debt_amount = (int) data_get($reserve_info, 'must_charge') - (int) data_get($reserve_info, 'total_charged') - (int) data_get($tmp_payment, 'charge_amount');
-                if ($debt_amount == 0) {
-                    u::updateSimpleRow(array(
-                        'status' => 6,
-                        'total_charged' => (int) data_get($reserve_info, 'total_charged') + (int) data_get($tmp_payment, 'charge_amount'),
-                        'debt_amount' => 0,
-                        'updated_at' => date('Y-m-d H:i:s'),
-                        'updator_id' => Auth::user()->id,
-                    ), array('id' => data_get($reserve_info, 'id')), 'reserves');
-                    LogStudents::logAdd(data_get($reserve_info, 'student_id'), 'Thu đủ phí bảo lưu ', Auth::user()->id);
-                    if (data_get($reserve_info, 'start_date') > date('Y-m-d')) {
-                        u::insertSimpleRow(array(
-                            'student_id' => data_get($reserve_info, 'student_id'),
-                            'data_id' => data_get($reserve_info, 'id'),
-                            'type' => 1,
-                            'status' => 1,
-                            'created_at' => date('Y-m-d H:i:s'),
-                            'processed_at' => data_get($reserve_info, 'start_date')
-                        ), 'student_waitting_process');
-                    } else {
-                        $reservesController = new ReservesController();
-                        $reservesController->processReserve(data_get($reserve_info, 'id'));
-                    }
-                } else {
-                    u::updateSimpleRow(array(
-                        'total_charged' => (int) data_get($reserve_info, 'total_charged') + (int) data_get($tmp_payment, 'charge_amount'),
-                        'debt_amount' => $debt_amount,
-                        'updated_at' => date('Y-m-d H:i:s'),
-                        'updator_id' => Auth::user()->id,
-                    ), array('id' => data_get($reserve_info, 'id')), 'reserves');
-                    LogStudents::logAdd(data_get($reserve_info, 'student_id'), 'Thu phí bảo lưu ', Auth::user()->id);
-                }
-            }
-
-            u::updateSimpleRow(array(
-                'status' => 1,
-                'approver_id' => Auth::user()->id,
-                'approved_at' => date('Y-m-d H:i:s'),
-            ), array('id' => data_get($tmp_payment, 'id')), 'tmp_payments');
-            $result = array(
-                'status' => 1,
-                'message' => 'Duyệt phiếu thu thành công.'
-            );
-        } else {
-            u::updateSimpleRow(array(
-                'status' => data_get($request, 'status'),
-                'approver_id' => Auth::user()->id,
-                'approved_at' => date('Y-m-d H:i:s'),
-            ), array('id' => data_get($request, 'id')), 'tmp_payments');
-            $result = array(
-                'status' => 1,
-                'message' => 'Từ chối duyệt phiếu thu thành công.'
-            );
-        }
-
-        return response()->json($result);
+        // Luôn HTTP 200 + status 0|1 (axios.p ở FE không reject khi lỗi HTTP → tránh treo loading)
+        return response()->json(['status' => $result['status'], 'message' => $result['message']]);
     }
 
     public static function processContractsByAgreement($agreement_id)
@@ -910,7 +761,27 @@ class ChargesController extends Controller
 
         return response()->json([
             'payment_info' => $paymentInfo,
-            'agreement_info' => $agreementInfo
+            'agreement_info' => $agreementInfo,
+            'bank_warnings' => $this->bankDuplicateWarnings($paymentInfo),
+        ]);
+    }
+
+    /**
+     * Cảnh báo thu trùng: hợp đồng đã có giao dịch CK tự động cùng số tiền trong 30 ngày
+     * (phiếu đang xem là phiếu thủ công chờ duyệt, chưa gắn giao dịch ngân hàng)
+     */
+    private function bankDuplicateWarnings($paymentInfo)
+    {
+        if (!$paymentInfo || (int) $paymentInfo->type !== 1 || (int) $paymentInfo->status !== 0
+            || !empty($paymentInfo->bank_transaction_id)
+            || !Schema::hasTable('bank_transactions')) {
+            return [];
+        }
+        return DB::select("SELECT bt.id, bt.amount, bt.transacted_at, bt.bank_ref, bt.content, bt.tmp_payment_id
+            FROM bank_transactions AS bt
+            WHERE bt.agreement_id = ? AND bt.status = 1 AND bt.amount = ?
+                AND bt.transacted_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)", [
+            (int) $paymentInfo->agreement_id, (int) $paymentInfo->charge_amount
         ]);
     }
 
@@ -1052,7 +923,7 @@ class ChargesController extends Controller
         ]);
     }
 
-    private function checkComboOverdue8thSession($agreement_info, $charge_date = null)
+    public function checkComboOverdue8thSession($agreement_info, $charge_date = null)
     {
         if (!$agreement_info) {
             return null;

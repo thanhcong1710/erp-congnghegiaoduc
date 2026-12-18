@@ -220,6 +220,12 @@ export default [
             name: 'Duyệt đóng phí',
             slug: 'lms-waitcharge-approve',
             permission: 'lms_waitcharge_approve',
+          },
+          {
+            url: '/lms/bank-transactions',
+            name: 'Đối soát ngân hàng',
+            slug: 'lms-bank-transactions',
+            permission: 'lms_waitcharge_approve',
           }
         ],
       },

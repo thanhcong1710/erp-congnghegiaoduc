@@ -185,6 +185,21 @@ export default {
         },
       },
       {
+        // Đối soát giao dịch ngân hàng (MBBank) ↔ phiếu thu
+        path: "/lms/bank-transactions",
+        name: "lms-bank-transactions",
+        component: () => import("@/views/lms/accounting/bankTransactions.vue"),
+        meta: {
+          breadcrumb: [
+            { title: "Home", url: "/" },
+            { title: "Đối soát ngân hàng", active: true },
+          ],
+          pageTitle: "Đối soát giao dịch ngân hàng",
+          rule: "editor",
+          permission: "lms_waitcharge_approve",
+        },
+      },
+      {
         path: "/lms/waitcharge-approve-reserve/:id/detail",
         name: "lms-waitcharge-approve-reserve-detail",
         component: () =>

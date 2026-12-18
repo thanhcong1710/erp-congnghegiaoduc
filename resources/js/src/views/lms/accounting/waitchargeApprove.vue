@@ -102,6 +102,7 @@
                   <p>Số tiền: <strong>{{ item.charge_amount | formatMoney }}</strong></p>
                   <p>Ngày đóng: {{ item.charge_date }}</p>
                   <p>Người tạo: {{ item.creator_name }}</p>
+                  <vs-chip v-if="item.source === 'auto_bank'" color="success" class="mt-1">Tự động (CK ngân hàng)</vs-chip>
                 </td>
                 <td class="td vs-table--td text-center">
                   <p>{{item.status==1 ? 'Đã duyệt' : ( item.status==2 ? 'Từ chối duyệt' : 'Chưa duyệt')}}</p>

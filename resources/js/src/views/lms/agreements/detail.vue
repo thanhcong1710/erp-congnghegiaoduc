@@ -306,11 +306,20 @@
           <router-link class="btn btn-danger" :to="`/lms/agreements`">
             <vs-button color="dark" type="border" class="mb-2 mr-3" >Hủy</vs-button>
           </router-link>
+          <vs-button class="mb-2 mr-3" color="warning" icon-pack="fa-solid" icon="fa-qrcode" @click="showPayment = true">Thanh toán QR</vs-button>
           <router-link class="btn btn-success" :to="`/lms/agreements/${agreement.id}/edit`">
             <vs-button class="mb-2" color="success">Cập nhật thông tin</vs-button>
           </router-link>
         </div>
       </div>
+
+      <!-- Popup QR chuyển khoản: copy text / ảnh QR gửi Zalo -->
+      <vs-popup title="Thanh toán chuyển khoản QR" :active.sync="showPayment">
+        <payment-qr-panel v-if="showPayment"
+          :info-url="`/api/lms/agreements/${$route.params.id}/payment-link`"
+          :qr-url="`/api/lms/agreements/${$route.params.id}/payment-qr`"
+          with-auth />
+      </vs-popup>
       <vs-divider/>
       <div class="vx-col w-full item-last">
           <h5 class="w-full mb-3"><i class="fa-solid fa-file-contract mr-1"></i> Thông tin hợp đồng</h5>
@@ -366,15 +375,18 @@
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
+  import PaymentQrPanel from '../../../components/PaymentQrPanel.vue'
   
   export default {
     components: {
       datepicker,
       "vue-select": select,
-      search
+      search,
+      PaymentQrPanel
     },
     data() {
       return {
+        showPayment: false,
         datepickerOptions: {
           closed: true,
           value: "",
@@ -488,6 +500,8 @@
         this.html.products.list = response.data
       })
       this.loadDetail();
+      // Vừa tạo hợp đồng (chưa nhập phiếu thu) → mở sẵn QR thanh toán
+      if (this.$route.query.pay == 1) this.showPayment = true;
     },
     methods: {
       loadDetail(){
