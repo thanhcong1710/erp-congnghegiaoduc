@@ -101,7 +101,7 @@
             </div>
             <div class="warn-box">⚠️ <b>Giữ nguyên nội dung chuyển khoản</b> <span class="mono">{{ transfer.content }}</span> để hệ thống tự xác nhận thanh toán.</div>
             <button class="btn btn-primary w-full mt-3" @click="copy(transfer.share_text, 'thông tin')">
-              {{ copied === 'thông tin' ? '✓ Đã copy thông tin chuyển khoản' : '📋 Copy toàn bộ thông tin chuyển khoản' }}
+              {{ copied === 'thông tin' ? '✓ Đã copy' : '📋 Copy thông tin chuyển khoản' }}
             </button>
           </div>
         </section>
@@ -222,36 +222,36 @@ export default {
 </script>
 
 <style scoped>
-.pay-page { min-height: 100vh; background: linear-gradient(180deg, #eaf0f8 0, #f5f7fb 260px); color: #1f2937; }
+.pay-page { font-size: 16px; line-height: 1.5; min-height: 100vh; background: linear-gradient(180deg, #eaf0f8 0, #f5f7fb 260px); color: #1f2937; }
 .topbar { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .05); }
 .topbar-inner { max-width: 880px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; }
 .logo { height: 34px; }
-.secure { font-size: .9rem; font-weight: 600; color: #1e4a7b; }
+.secure { font-size: 15px; font-weight: 600; color: #1e4a7b; }
 .pay-main { max-width: 880px; margin: 0 auto; padding: 16px; }
 .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(30, 74, 123, .07); margin-bottom: 14px; }
 .center { text-align: center; }
 .py-xl { padding-top: 40px; padding-bottom: 40px; }
 .muted { color: #6b7280; }
-.small { font-size: .9rem; }
-.tiny { font-size: .8rem; }
+.small { font-size: 15px; }
+.tiny { font-size: 13px; }
 .block { display: block; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; }
-.big-icon { font-size: 2.6rem; margin-bottom: 8px; }
-h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
-h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; }
+.big-icon { font-size: 42px; margin-bottom: 8px; }
+h2 { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
 
 /* Tóm tắt công nợ */
 .student-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .avatar { width: 44px; height: 44px; border-radius: 50%; background: #1e4a7b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
-.student-name { font-size: 1.15rem; font-weight: 700; }
+.student-name { font-size: 20px; font-weight: 700; }
 .debt-box { background: #fff5f5; border: 1px solid #fde2e2; border-radius: 12px; padding: 14px 16px; }
 .debt-box.paid { background: #effaf3; border-color: #c9eed6; }
-.debt-label { font-size: .85rem; color: #6b7280; }
-.debt-value { font-size: 1.9rem; font-weight: 800; color: #e04848; line-height: 1.2; margin: 2px 0 10px; }
-.debt-box.paid .debt-value { color: #1f9d55; font-size: 1.4rem; }
+.debt-label { font-size: 15px; color: #6b7280; }
+.debt-value { font-size: 34px; font-weight: 800; color: #e04848; line-height: 1.2; margin: 2px 0 10px; }
+.debt-box.paid .debt-value { color: #1f9d55; font-size: 24px; }
 .progress { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
 .progress-bar { height: 100%; background: linear-gradient(90deg, #28c76f, #48da89); transition: width .6s; }
-.progress-text { display: flex; justify-content: space-between; font-size: .8rem; color: #6b7280; margin-top: 6px; }
+.progress-text { display: flex; justify-content: space-between; font-size: 14px; color: #6b7280; margin-top: 6px; }
 .received { margin-top: 12px; background: #effaf3; color: #1f9d55; border-radius: 10px; padding: 10px 12px; font-weight: 600; }
 
 /* QR + thông tin */
@@ -260,17 +260,17 @@ h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; }
 .qr-frame { border: 2px solid #e8eef6; border-radius: 16px; padding: 10px; background: #fff; }
 .qr-img { width: 100%; display: block; border-radius: 8px; }
 .qr-placeholder { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
-.qr-hint { text-align: center; margin: 10px 0; font-size: .9rem; }
+.qr-hint { text-align: center; margin: 10px 0; font-size: 16px; }
 .info-col { flex: 1; min-width: 0; }
 .info-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed #eceff3; }
-.info-label { width: 110px; flex-shrink: 0; color: #6b7280; font-size: .9rem; }
-.info-value { flex: 1; min-width: 0; font-weight: 600; word-break: break-word; }
+.info-label { width: 120px; flex-shrink: 0; color: #6b7280; font-size: 15px; }
+.info-value { font-size: 17px; flex: 1; min-width: 0; font-weight: 600; word-break: break-word; }
 .info-row.highlight { background: #fff8ec; border: 1px solid #ffe2b8; border-radius: 10px; padding: 10px; margin-top: 6px; }
-.content-code { color: #d9480f; font-size: 1.15rem; font-weight: 800; }
-.copy { border: 1px solid #c7d3e3; background: #fff; color: #1e4a7b; border-radius: 8px; padding: 4px 12px; font-size: .85rem; font-weight: 600; cursor: pointer; flex-shrink: 0; min-width: 58px; }
+.content-code { color: #d9480f; font-size: 21px; font-weight: 800; }
+.copy { border: 1px solid #c7d3e3; background: #fff; color: #1e4a7b; border-radius: 8px; padding: 6px 14px; font-size: 15px; font-weight: 600; cursor: pointer; flex-shrink: 0; min-width: 58px; }
 .copy.strong { background: #1e4a7b; color: #fff; border-color: #1e4a7b; }
-.warn-box { margin-top: 12px; background: #fffbea; border-radius: 10px; padding: 10px 12px; font-size: .88rem; color: #8a5a00; }
-.btn { border-radius: 10px; padding: 11px 14px; font-weight: 600; cursor: pointer; font-size: .95rem; }
+.warn-box { margin-top: 12px; background: #fffbea; border-radius: 10px; padding: 10px 12px; font-size: 15px; color: #8a5a00; }
+.btn { border-radius: 10px; padding: 11px 14px; font-weight: 600; cursor: pointer; font-size: 17px; }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn-primary { background: #1e4a7b; color: #fff; border: none; }
 .btn-outline { background: #fff; color: #1e4a7b; border: 1px solid #1e4a7b; }
@@ -279,9 +279,9 @@ h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; }
 .mt-3 { margin-top: 12px; }
 
 /* Các bước */
-.steps .step { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-.steps .step span { width: 26px; height: 26px; border-radius: 50%; background: #e8eef6; color: #1e4a7b; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: .85rem; }
-.footer-note { text-align: center; color: #9ca3af; font-size: .85rem; margin: 8px 0 24px; }
+.steps .step { font-size: 17px; display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.steps .step span { width: 26px; height: 26px; border-radius: 50%; background: #e8eef6; color: #1e4a7b; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; }
+.footer-note { text-align: center; color: #6b7280; font-size: 15px; margin: 8px 0 24px; }
 
 .spinner { width: 28px; height: 28px; border: 3px solid #e5e7eb; border-top-color: #1e4a7b; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 10px; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -293,7 +293,8 @@ h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; }
   .card { padding: 16px; border-radius: 14px; }
   .pay-card { flex-direction: column; gap: 16px; }
   .qr-col { width: 100%; max-width: 300px; margin: 0 auto; }
-  .debt-value { font-size: 1.6rem; }
-  .info-label { width: 92px; }
+  .debt-value { font-size: 30px; }
+  .info-label { width: 100px; font-size: 14px; }
+  .info-value { font-size: 16px; }
 }
 </style>
