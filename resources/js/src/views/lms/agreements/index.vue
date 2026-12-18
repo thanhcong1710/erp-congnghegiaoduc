@@ -129,6 +129,8 @@
                       <vs-button size="small" color="success" ><i class="fa-solid fa-pen-to-square"></i></vs-button>
                     </router-link>
                     <vs-button size="small" style="background: rgb(19 128 213) !important"><i class="fa-solid fa-print"></i></vs-button>
+                    <!-- Chưa đóng đủ phí → mở QR thanh toán -->
+                    <vs-button size="small" color="warning" v-if="item.debt_amount > 0" title="Thanh toán QR" @click="openPayment(item)"><i class="fa-solid fa-qrcode"></i></vs-button>
                     <vs-button size="small" color="danger" v-if="item.total_charged == 0" @click="confirmDelete(item)"><i class="fa-solid fa-trash"></i></vs-button>
                 </td>
               </tr>
@@ -157,6 +159,8 @@
               v-model="pagination.cpage" @change="changePage()"/>
       </div>
     </vx-card>
+
+    <payment-qr-popup :active.sync="payment.active" :agreement-id="payment.agreementId" />
   </div>
 
 </template>
@@ -168,15 +172,18 @@
   import Multiselect from "vue-multiselect";
   import DatePicker from "vue2-datepicker";
   import u from '../../../until/helper.js'
+  import PaymentQrPopup from '../../../components/PaymentQrPopup.vue'
 
   export default {
     components: { 
       vSelect,
       Multiselect,
-      DatePicker
+      DatePicker,
+      PaymentQrPopup
     },
     data() {
       return {
+        payment: { active: false, agreementId: null },
         branch_list: [],
         team_list: [],
         ec_list: [],
@@ -260,6 +267,9 @@
       this.getData();
     },
     methods: {
+      openPayment(item) {
+        this.payment = { active: true, agreementId: item.agreement_id }
+      },
       reset() {
         this.searchData.keyword = ""
         this.searchData.arr_branch= ""

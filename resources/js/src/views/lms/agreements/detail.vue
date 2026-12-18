@@ -313,13 +313,8 @@
         </div>
       </div>
 
-      <!-- Popup QR chuyển khoản: copy text / ảnh QR gửi Zalo -->
-      <vs-popup title="Thanh toán chuyển khoản QR" :active.sync="showPayment">
-        <payment-qr-panel v-if="showPayment"
-          :info-url="`/api/lms/agreements/${$route.params.id}/payment-link`"
-          :qr-url="`/api/lms/agreements/${$route.params.id}/payment-qr`"
-          with-auth />
-      </vs-popup>
+      <!-- Popup QR chuyển khoản: copy link / ảnh QR / tin nhắn gửi Zalo -->
+      <payment-qr-popup :active.sync="showPayment" :agreement-id="$route.params.id" />
       <vs-divider/>
       <div class="vx-col w-full item-last">
           <h5 class="w-full mb-3"><i class="fa-solid fa-file-contract mr-1"></i> Thông tin hợp đồng</h5>
@@ -375,14 +370,14 @@
   import datepicker from "vue2-datepicker";
   import moment from 'moment';
   import search from '../../../components/StudentSearch'
-  import PaymentQrPanel from '../../../components/PaymentQrPanel.vue'
+  import PaymentQrPopup from '../../../components/PaymentQrPopup.vue'
   
   export default {
     components: {
       datepicker,
       "vue-select": select,
       search,
-      PaymentQrPanel
+      PaymentQrPopup
     },
     data() {
       return {
