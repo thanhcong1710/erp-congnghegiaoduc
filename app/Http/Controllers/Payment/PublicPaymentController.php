@@ -28,7 +28,10 @@ class PublicPaymentController extends Controller
         if (!$link) {
             return response()->json((object) ['status' => 0, 'message' => 'Link thanh toán không hợp lệ.']);
         }
-        u::updateSimpleRow(['last_accessed_at' => date('Y-m-d H:i:s')], ['id' => $link->id], 'agreement_payment_links');
+        // Lần tự làm mới (poll) của trang không ghi lại thời điểm truy cập
+        if (!$request->has('poll')) {
+            u::updateSimpleRow(['last_accessed_at' => date('Y-m-d H:i:s')], ['id' => $link->id], 'agreement_payment_links');
+        }
 
         $error = $this->links->validatePayable($agreement);
 
