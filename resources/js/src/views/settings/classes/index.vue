@@ -191,6 +191,15 @@
                 @change="selectDate"
               />
             </div>
+            <div class="vx-col md:w-1/2 w-full mb-4" v-if="config.is_edit && config.last_date">
+              <label>Ngày học buổi cuối</label>
+              <input
+                class="vs-inputx vs-input--input normal"
+                type="text"
+                :value="config.last_date | formatDateViewDay"
+                disabled
+              />
+            </div>
             <div class="vx-col md:w-1/2 w-full mb-4">
               <label>Tổng số buổi học</label>
               <input

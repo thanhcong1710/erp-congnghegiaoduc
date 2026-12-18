@@ -48,6 +48,7 @@ Route::group(['middleware' => 'api'], function ($router) {
             Route::get('methods', 'SystemController@getMethods');
             Route::get('/provinces/{province_id}/districts', 'SystemController@getDistrictsByProvice');
             Route::get('branches-has-user', 'SystemController@getBranchesHasUser');
+            Route::get('search-classes', 'SystemController@searchClasses');
             Route::get('products', 'SystemController@getProducts');
             Route::get('programs', 'SystemController@getPrograms');
             Route::get('subjects', 'SystemController@getSubjects');

@@ -25,6 +25,8 @@
 
         <!-- <i18n /> -->
 
+        <class-quick-search v-if="windowWidth >= 768" />
+
         <!-- <search-bar /> -->
 
         <!-- <notification-drop-down /> -->
@@ -41,6 +43,7 @@
 import Bookmarks            from './components/Bookmarks.vue'
 import I18n                 from './components/I18n.vue'
 import SearchBar            from './components/SearchBar.vue'
+import ClassQuickSearch     from './components/ClassQuickSearch.vue'
 import NotificationDropDown from './components/NotificationDropDown.vue'
 import ProfileDropDown      from './components/ProfileDropDown.vue'
 
@@ -56,6 +59,7 @@ export default {
     Bookmarks,
     I18n,
     SearchBar,
+    ClassQuickSearch,
     NotificationDropDown,
     ProfileDropDown
   },

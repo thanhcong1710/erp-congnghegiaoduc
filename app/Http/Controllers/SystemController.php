@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Providers\UtilityServiceProvider as u;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class SystemController extends Controller
@@ -22,6 +23,51 @@ class SystemController extends Controller
         $cond = " AND id IN (" . Auth::user()->getBranchesHasUser() . ")";
         $data = u::query("SELECT *, 0 AS selected, id AS `value`  FROM branches WHERE status = 1 $cond");
         return response()->json($data);
+    }
+
+    /**
+     * Tra cứu nhanh lớp học trên navbar: ngày khai giảng, ngày học buổi cuối, trạng thái
+     */
+    public function searchClasses(Request $request)
+    {
+        $keyword = trim((string) $request->keyword);
+        if (mb_strlen($keyword) < 2) {
+            return response()->json((object)['status' => 1, 'message' => '', 'data' => []]);
+        }
+        $branchIds = Auth::user()->getBranchesHasUser();
+        $like = '%' . addcslashes($keyword, '%_\\') . '%';
+        $data = DB::select("SELECT c.id, c.cls_name, c.code, c.status, b.name AS branch_name, p.name AS product_name,
+                c.cls_startdate, COALESCE(ls.last_date, c.cls_enddate) AS last_date, c.max_students,
+                (SELECT COUNT(id) FROM contracts WHERE class_id = c.id) AS total_students
+            FROM classes AS c
+                LEFT JOIN branches AS b ON b.id = c.branch_id
+                LEFT JOIN products AS p ON p.id = c.product_id
+                LEFT JOIN (SELECT class_id, MAX(class_date) AS last_date FROM schedules WHERE status = 1 GROUP BY class_id) AS ls
+                    ON ls.class_id = c.id
+            WHERE c.branch_id IN ($branchIds) AND (c.cls_name LIKE ? OR c.code LIKE ?)
+            ORDER BY (c.cls_name = ?) DESC, c.cls_startdate DESC
+            LIMIT 20", [$like, $like, $keyword]);
+
+        $today = date('Y-m-d');
+        foreach ($data as $item) {
+            $item->status_label = $this->classStatusLabel($item, $today);
+        }
+        return response()->json((object)['status' => 1, 'message' => '', 'data' => $data]);
+    }
+
+    private function classStatusLabel($class, $today)
+    {
+        // Ngày buổi cuối lấy theo lịch học thực tế (đã tính dời lịch/nghỉ lễ)
+        if ((int) $class->status === 0) {
+            return 'Không hoạt động';
+        }
+        if (!$class->cls_startdate && !$class->last_date) {
+            return 'Chưa có lịch';
+        }
+        if ($class->last_date && $class->last_date < $today) {
+            return 'Đã kết thúc';
+        }
+        return $class->cls_startdate > $today ? 'Sắp khai giảng' : 'Đang học';
     }
 
     public function getRoles(Request $request)

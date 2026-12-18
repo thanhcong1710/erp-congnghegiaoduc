@@ -27,6 +27,7 @@ class ClassesController extends Controller
             $cond .= " AND c.status = 1 AND c.cls_enddate < CURDATE() ";
         }
 
+        // Lớp đã kết thúc: hiện luôn ngày khai giảng (KG) và ngày học buổi cuối (theo lịch thực tế)
         $query = "SELECT CONCAT(999, c.id) AS id, 
             c.id AS item_id, 
             'class' AS item_type, 
@@ -36,8 +37,13 @@ class ClassesController extends Controller
                     CONCAT('<b style=\"color:red\">', (SELECT COUNT(id) FROM contracts WHERE class_id = c.id ), '</b>/', c.max_students),
                     CONCAT('<b>', (SELECT COUNT(id) FROM contracts WHERE class_id = c.id ), '</b>/', c.max_students)
                 ), 
-                ' <i class=\"fa-regular fa-calendar mx-1 text-primary\"></i>', c.cls_startdate, 
+                ' <i class=\"fa-regular fa-calendar mx-1 text-primary\"></i>', 
+                IF(COALESCE(ls.last_date, c.cls_enddate) < CURDATE(),
+                    CONCAT('KG: <b>', DATE_FORMAT(c.cls_startdate, '%d/%m/%Y'), '</b> → Buổi cuối: <b style=\"color:#ea5455\">', DATE_FORMAT(COALESCE(ls.last_date, c.cls_enddate), '%d/%m/%Y'), '</b>'),
+                    c.cls_startdate), 
             ')') AS `text`, 
+            c.cls_startdate, 
+            COALESCE(ls.last_date, c.cls_enddate) AS last_date, 
             0 AS parent_id, 
             IF(c.cm_id > 0, 
                 IF(c.status = 0, 
@@ -45,6 +51,13 @@ class ClassesController extends Controller
                     IF((SELECT COUNT(u.id) FROM users u LEFT JOIN sessions s ON u.id = s.teacher_id WHERE u.status > 0 AND s.class_id = c.id) > 0, 'fa-solid fa-file-lines fa-fw', 'fa-solid fa-triangle-exclamation fa-fw')), 'fa-solid fa-user-xmark fa-fw') AS icon, 
             c.status 
         FROM classes AS c 
+            LEFT JOIN (
+                SELECT sc.class_id, MAX(sc.class_date) AS last_date 
+                FROM schedules AS sc 
+                    INNER JOIN classes AS c ON c.id = sc.class_id 
+                WHERE sc.status = 1 AND $cond 
+                GROUP BY sc.class_id
+            ) AS ls ON ls.class_id = c.id 
         WHERE $cond 
         ORDER BY REGEXP_REPLACE(c.cls_name, '[0-9]+$', '') DESC, CAST(REGEXP_REPLACE(c.cls_name, '^[^0-9]+', '') AS UNSIGNED) DESC ";
         $class = u::query($query);
@@ -279,9 +292,10 @@ class ClassesController extends Controller
     }
 
     public function infoConfig(Request $request, $class_id){
+        $class_id = (int) $class_id;
         $class_info = u::first("SELECT cl.* FROM classes AS cl WHERE cl.id = $class_id");
         $session_info = u::first("SELECT s.shift_id, s.room_id FROM `sessions` AS s WHERE s.class_id = $class_id AND s.status=1 LIMIT 1");
-        $schedule_num = u::first("SELECT count(id) AS total FROM schedules WHERE class_id = $class_id");
+        $schedule_num = u::first("SELECT count(id) AS total, MAX(IF(status = 1, class_date, NULL)) AS last_date FROM schedules WHERE class_id = $class_id");
         $subjects = u::query("SELECT s.*, sc.session, sc.stt FROM subject_has_class AS sc LEFT JOIN subjects AS s ON s.id=sc.subject_id WHERE sc.class_id = $class_id ORDER BY sc.stt");
         $arr_day = explode(',',data_get($class_info, 'class_day'));
         $data = [
@@ -313,6 +327,8 @@ class ClassesController extends Controller
                 'day_8' => in_array(8,$arr_day) ? true : false,
             ],
             'session' => $schedule_num->total,
+            // Ngày học buổi cuối (theo lịch thực tế, fallback ngày kết thúc lớp)
+            'last_date' => data_get($schedule_num, 'last_date') ?: data_get($class_info, 'cls_enddate'),
             'subjects' => $subjects,
             'type_fee'=> data_get($class_info,'type_fee'),
         ];
