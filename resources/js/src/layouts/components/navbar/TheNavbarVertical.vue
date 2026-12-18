@@ -21,11 +21,11 @@
 
         <!-- <bookmarks :navbarColor="navbarColor" v-if="windowWidth >= 992" /> -->
 
+        <class-quick-search v-if="windowWidth >= 768" />
+
         <vs-spacer />
 
         <!-- <i18n /> -->
-
-        <class-quick-search v-if="windowWidth >= 768" />
 
         <!-- <search-bar /> -->
 

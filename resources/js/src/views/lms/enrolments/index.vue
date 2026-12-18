@@ -508,14 +508,16 @@
       }
     },
     created() {
-      axios.g(`/api/system/branches-has-user`)
+      const loadBranches = axios.g(`/api/system/branches-has-user`)
         .then(response => {
         this.html.branches.list = response.data
       })
-       axios.g(`/api/system/products`)
+      const loadProducts = axios.g(`/api/system/products`)
         .then(response => {
         this.html.products.list = response.data
       })
+      // Mở từ ô tra cứu lớp trên navbar → tự chọn lớp sau khi có danh sách trung tâm/khóa học
+      Promise.all([loadBranches, loadProducts]).then(() => this.openClassFromQuery())
       axios.g(`/api/system/users?role_id=69`)
         .then(response => {
         this.ec_managers = response.data || []
@@ -552,7 +554,25 @@
         return this.classes.filter(c => c.cls_name && c.cls_name.toLowerCase().includes(kw));
       }
     },
+    watch: {
+      '$route.query.class_id'() {
+        this.openClassFromQuery()
+      }
+    },
     methods: {
+      openClassFromQuery() {
+        const { class_id, branch_id, product_id } = this.$route.query
+        if (!class_id) return
+        this.html.branches.item = this.html.branches.list.find(item => item.id == branch_id) || ''
+        this.html.products.item = this.html.products.list.find(item => item.id == product_id) || ''
+        this.enrol.branch_id = this.html.branches.item ? this.html.branches.item.id : ''
+        this.enrol.product_id = this.html.products.item ? this.html.products.item.id : ''
+        // Hiện tất cả trạng thái để lớp đã kết thúc vẫn có trong cây
+        this.html.class_status.item = this.html.class_status.list[0]
+        this.class_search_keyword = ''
+        this.loadClasses()
+        this.loadDataClassSelected(class_id)
+      },
       saveBranch(data = null){
         if (data && typeof data === 'object') {
           const branch_id = data.id

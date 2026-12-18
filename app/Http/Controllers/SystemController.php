@@ -36,7 +36,7 @@ class SystemController extends Controller
         }
         $branchIds = Auth::user()->getBranchesHasUser();
         $like = '%' . addcslashes($keyword, '%_\\') . '%';
-        $data = DB::select("SELECT c.id, c.cls_name, c.code, c.status, b.name AS branch_name, p.name AS product_name,
+        $data = DB::select("SELECT c.id, c.cls_name, c.code, c.status, c.branch_id, c.product_id, b.name AS branch_name, p.name AS product_name,
                 c.cls_startdate, COALESCE(ls.last_date, c.cls_enddate) AS last_date, c.max_students,
                 (SELECT COUNT(id) FROM contracts WHERE class_id = c.id) AS total_students
             FROM classes AS c
