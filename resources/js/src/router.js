@@ -116,6 +116,15 @@ const router = new Router({
           }
         },
         {
+          // Hướng dẫn sử dụng – công khai, không cần đăng nhập, mọi vai trò
+          path: '/huong-dan/:topic?',
+          name: 'user-guide',
+          component: () => import('@/views/pages/guide/UserGuide.vue'),
+          meta: {
+            rule: 'editor'
+          }
+        },
+        {
           // Trang thanh toán học phí – link riêng gửi học viên, không cần đăng nhập
           path: '/pay/:token',
           name: 'public-payment',

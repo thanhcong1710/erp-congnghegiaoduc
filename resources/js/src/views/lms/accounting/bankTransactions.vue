@@ -30,6 +30,9 @@
           <vs-button class="mr-2" @click="search"><i class="fa fa-search"></i> Tìm kiếm</vs-button>
           <vs-button color="success" type="border" @click="openManual"><i class="fa fa-plus"></i> Thêm GD tay</vs-button>
         </div>
+        <div class="vx-col w-full mb-2 text-right">
+          <a href="/huong-dan/thanh-toan-qr#ke-toan" target="_blank"><i class="fa fa-book"></i> Hướng dẫn xử lý đối soát</a>
+        </div>
       </div>
 
       <div class="vs-component vs-con-table stripe vs-table-primary">
