@@ -23,7 +23,7 @@ class PaymentLinksController extends Controller
     }
 
     /**
-     * Thông tin thanh toán; amount bỏ trống = thanh toán toàn bộ công nợ
+     * Thông tin thanh toán (QR không kèm số tiền, học viên tự nhập)
      */
     public function show(Request $request, $agreementId)
     {
@@ -33,15 +33,14 @@ class PaymentLinksController extends Controller
         }
 
         $link = $this->links->getOrCreate((int) $agreementId, (int) Auth::user()->id);
-        $amount = $request->filled('amount') ? (int) $request->amount : (int) $agreement->debt;
-        $error = $this->links->validateAmount($amount, $agreement);
+        $error = $this->links->validatePayable($agreement);
 
         return response()->json((object) [
             'status' => $error ? 0 : 1,
             'message' => $error ?: '',
             'data' => [
                 'agreement' => $agreement,
-                'transfer' => $error ? null : $this->links->transferInfo($link, $agreement, $amount),
+                'transfer' => $error ? null : $this->links->transferInfo($link, $agreement),
             ],
         ]);
     }
@@ -52,12 +51,11 @@ class PaymentLinksController extends Controller
         if (!$agreement) {
             return response()->json((object) ['status' => 0, 'message' => 'Hợp đồng không tồn tại.'], 404);
         }
-        $amount = $request->filled('amount') ? (int) $request->amount : (int) $agreement->debt;
-        if ($error = $this->links->validateAmount($amount, $agreement)) {
+        if ($error = $this->links->validatePayable($agreement)) {
             return response()->json((object) ['status' => 0, 'message' => $error], 422);
         }
 
         $link = $this->links->getOrCreate((int) $agreementId, (int) Auth::user()->id);
-        return $this->qrImageResponse($this->links->transferInfo($link, $agreement, $amount)['qr_url']);
+        return $this->qrImageResponse($this->links->transferInfo($link, $agreement)['qr_url']);
     }
 }

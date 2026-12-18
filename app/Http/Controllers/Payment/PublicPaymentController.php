@@ -30,8 +30,7 @@ class PublicPaymentController extends Controller
         }
         u::updateSimpleRow(['last_accessed_at' => date('Y-m-d H:i:s')], ['id' => $link->id], 'agreement_payment_links');
 
-        $amount = $request->filled('amount') ? (int) $request->amount : (int) $agreement->debt;
-        $error = $this->links->validateAmount($amount, $agreement);
+        $error = $this->links->validatePayable($agreement);
 
         return response()->json((object) [
             'status' => 1,
@@ -46,7 +45,7 @@ class PublicPaymentController extends Controller
                     'must_charge' => (int) $agreement->must_charge,
                     'debt' => (int) $agreement->debt,
                 ],
-                'transfer' => $error ? null : $this->links->transferInfo($link, $agreement, $amount),
+                'transfer' => $error ? null : $this->links->transferInfo($link, $agreement),
             ],
         ]);
     }
@@ -57,12 +56,11 @@ class PublicPaymentController extends Controller
         if (!$link) {
             return response()->json((object) ['status' => 0, 'message' => 'Link thanh toán không hợp lệ.'], 404);
         }
-        $amount = $request->filled('amount') ? (int) $request->amount : (int) $agreement->debt;
-        if ($error = $this->links->validateAmount($amount, $agreement)) {
+        if ($error = $this->links->validatePayable($agreement)) {
             return response()->json((object) ['status' => 0, 'message' => $error], 422);
         }
 
-        return $this->qrImageResponse($this->links->transferInfo($link, $agreement, $amount)['qr_url']);
+        return $this->qrImageResponse($this->links->transferInfo($link, $agreement)['qr_url']);
     }
 
     private function resolve($token): array

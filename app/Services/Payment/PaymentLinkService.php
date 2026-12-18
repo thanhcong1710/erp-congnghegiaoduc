@@ -84,7 +84,10 @@ class PaymentLinkService
     /**
      * Thông tin chuyển khoản + URL ảnh QR + đoạn text để copy gửi Zalo
      */
-    public function transferInfo($link, $agreement, int $amount): array
+    /**
+     * QR không gắn sẵn số tiền: học viên tự nhập, hệ thống xác định đặt cọc / đủ phí theo số tiền thực nhận
+     */
+    public function transferInfo($link, $agreement): array
     {
         $bank = $this->bankAccountFor($agreement->branch_id);
         $publicUrl = rtrim(config('payment.public_url'), '/') . '/pay/' . $link->token;
@@ -95,10 +98,10 @@ class PaymentLinkService
                 'account_no' => $bank->account_no,
                 'account_name' => $bank->account_name,
             ] : null,
-            'amount' => $amount,
+            'debt' => (int) $agreement->debt,
             'content' => $link->transfer_code,
             'public_url' => $publicUrl,
-            'qr_url' => $bank ? $this->vietQrUrl($bank, $amount, $link->transfer_code) : null,
+            'qr_url' => $bank ? $this->vietQrUrl($bank, $link->transfer_code) : null,
         ];
         $info['share_text'] = $this->shareText($info, $agreement);
 
@@ -108,7 +111,10 @@ class PaymentLinkService
     /**
      * Số tiền hợp lệ: 0 < amount <= công nợ (không giới hạn mức cọc tối thiểu)
      */
-    public function validateAmount(int $amount, $agreement): ?string
+    /**
+     * Hợp đồng còn nhận thanh toán: còn hiệu lực và còn công nợ
+     */
+    public function validatePayable($agreement): ?string
     {
         // status = 0: hợp đồng không còn hiệu lực (code cũ đều lọc status > 0)
         if ((int) $agreement->status <= 0) {
@@ -116,6 +122,17 @@ class PaymentLinkService
         }
         if ((int) $agreement->debt <= 0) {
             return 'Hợp đồng đã thanh toán đủ, không còn công nợ.';
+        }
+        return null;
+    }
+
+    /**
+     * Số tiền thực nhận hợp lệ: 0 < amount <= công nợ (dùng khi đối soát giao dịch)
+     */
+    public function validateAmount(int $amount, $agreement): ?string
+    {
+        if ($error = $this->validatePayable($agreement)) {
+            return $error;
         }
         if ($amount <= 0) {
             return 'Số tiền thanh toán phải lớn hơn 0.';
@@ -126,14 +143,14 @@ class PaymentLinkService
         return null;
     }
 
-    public function vietQrUrl($bank, int $amount, string $content): string
+    public function vietQrUrl($bank, string $content): string
     {
+        // Không truyền amount → app ngân hàng để học viên tự nhập số tiền
         return sprintf(
-            'https://img.vietqr.io/image/%s-%s-%s.png?amount=%d&addInfo=%s&accountName=%s',
+            'https://img.vietqr.io/image/%s-%s-%s.png?addInfo=%s&accountName=%s',
             rawurlencode($bank->bank_code),
             rawurlencode($bank->account_no),
             config('payment.vietqr_template', 'compact2'),
-            $amount,
             rawurlencode($content),
             rawurlencode($bank->account_name)
         );
@@ -148,7 +165,7 @@ class PaymentLinkService
             $lines[] = 'Số tài khoản: ' . $info['bank']['account_no'];
             $lines[] = 'Chủ tài khoản: ' . $info['bank']['account_name'];
         }
-        $lines[] = 'Số tiền: ' . number_format($info['amount'], 0, ',', '.') . 'đ';
+        $lines[] = 'Số tiền còn phải đóng: ' . number_format($info['debt'], 0, ',', '.') . 'đ (có thể chuyển toàn bộ hoặc một phần)';
         $lines[] = 'Nội dung CK: ' . $info['content'] . ' (vui lòng giữ nguyên)';
         $lines[] = 'Quét QR / thanh toán tại: ' . $info['public_url'];
 

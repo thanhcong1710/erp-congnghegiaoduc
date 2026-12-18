@@ -27,7 +27,8 @@
       </div>
       <ul>
         <li>Mỗi hợp đồng có <b>một mã chuyển khoản riêng</b> (dạng <code>CHAMxxxxxxxx</code>) và <b>một link thanh toán riêng</b>. Link không hết hạn.</li>
-        <li>Có thể chuyển <b>toàn bộ</b> số tiền còn nợ hoặc <b>đặt cọc / trả một phần</b> bất kỳ số tiền nào (không vượt quá công nợ).</li>
+        <li>Mã QR <b>không gắn sẵn số tiền</b>: học viên tự nhập số tiền khi chuyển, có thể chuyển <b>toàn bộ</b> hoặc <b>một phần</b> (không vượt quá công nợ).
+          Hệ thống tự xác định <b>đặt cọc</b> hay <b>đã đủ phí</b> theo số tiền thực nhận.</li>
         <li>Luồng thu phí thủ công (tạo phiếu thu → kế toán duyệt) <b>vẫn dùng bình thường</b> song song.</li>
       </ul>
     </section>
@@ -40,22 +41,18 @@
       <ol>
         <li>Tạo hợp đồng như bình thường. Nếu <b>không</b> nhập phiếu thu ngay, sau khi lưu hệ thống tự mở trang chi tiết hợp đồng kèm cửa sổ <b>"Thanh toán chuyển khoản QR"</b>.</li>
         <li>Với hợp đồng đã có: vào <b>LMS → Danh sách nhập học</b> → mở chi tiết hợp đồng → bấm nút <span class="btn-like warn">Thanh toán QR</span>.</li>
-        <li>Chọn:
-          <ul>
-            <li><b>Thanh toán toàn bộ</b>: số tiền = công nợ còn lại của hợp đồng.</li>
-            <li><b>Đặt cọc / trả một phần</b>: nhập số tiền học viên muốn chuyển.</li>
-          </ul>
-        </li>
+        <li>Cửa sổ hiển thị mã QR, số tài khoản, <b>số tiền còn phải đóng</b> và nội dung chuyển khoản. <b>Không cần chọn</b> đặt cọc hay đóng đủ –
+          báo học viên số tiền cần chuyển, hệ thống tự ghi nhận theo số tiền thực nhận.</li>
       </ol>
 
       <h3>2.2. Gửi cho học viên qua Zalo</h3>
       <table class="tbl">
         <tr><th>Nút</th><th>Tác dụng</th></tr>
-        <tr><td><span class="btn-like">Copy nội dung CK</span></td><td>Copy đoạn tin gồm ngân hàng, số tài khoản, số tiền, nội dung chuyển khoản và link thanh toán → dán vào Zalo.</td></tr>
+        <tr><td><span class="btn-like">Copy nội dung CK</span></td><td>Copy đoạn tin gồm ngân hàng, số tài khoản, số tiền còn phải đóng, nội dung chuyển khoản và link thanh toán → dán vào Zalo.</td></tr>
         <tr><td><span class="btn-like ok">Copy ảnh QR</span></td><td>Copy ảnh mã QR → mở Zalo (máy tính / web) và nhấn <kbd>Ctrl</kbd>+<kbd>V</kbd> để gửi.</td></tr>
         <tr><td><span class="btn-like warn">Chia sẻ (Zalo...)</span></td><td>Trên điện thoại: mở danh sách ứng dụng, chọn Zalo để gửi kèm ảnh QR.</td></tr>
         <tr><td><span class="btn-like line">Tải ảnh QR</span></td><td>Lưu ảnh QR về máy.</td></tr>
-        <tr><td><span class="btn-like line">Copy link thanh toán</span></td><td>Link để học viên tự mở trang thanh toán, tự chọn số tiền và quét QR.</td></tr>
+        <tr><td><span class="btn-like line">Copy link thanh toán</span></td><td>Link để học viên tự mở trang thanh toán, xem số tiền còn phải đóng và quét QR.</td></tr>
       </table>
 
       <div class="note warn">
@@ -76,8 +73,8 @@
       <h2>3. Dành cho Học viên / Phụ huynh</h2>
       <ol>
         <li>Mở link thanh toán trung tâm gửi qua Zalo (không cần đăng nhập). Trang hiển thị tên học viên, học phí và <b>số tiền còn phải đóng</b>.</li>
-        <li>Chọn <b>Thanh toán toàn bộ</b> hoặc <b>Đặt cọc / trả một phần</b> (nhập số tiền).</li>
-        <li>Mở ứng dụng ngân hàng → <b>Quét mã QR</b>. Số tài khoản, số tiền và nội dung được điền sẵn.</li>
+        <li>Mở ứng dụng ngân hàng → <b>Quét mã QR</b>. Số tài khoản và nội dung chuyển khoản được điền sẵn.</li>
+        <li><b>Nhập số tiền</b> muốn đóng: toàn bộ số còn phải đóng hoặc một phần (đặt cọc).</li>
         <li><b>Không sửa nội dung chuyển khoản</b>, xác nhận chuyển.</li>
         <li>Sau khi chuyển thành công, hệ thống tự xác nhận trong vài phút. Có thể mở lại link để xem số tiền còn lại.</li>
       </ol>
@@ -138,7 +135,9 @@
       <details><summary>Học viên chuyển 2 lần cho cùng một hợp đồng được không?</summary>
         <p>Được. Mỗi lần chuyển được ghi nhận thành một phiếu thu; khi tổng tiền đủ, hợp đồng chuyển sang trạng thái thu đủ phí.</p></details>
       <details><summary>Mã QR có hết hạn không?</summary>
-        <p>Không. Mã QR / link dùng được đến khi hợp đồng hết công nợ. Số tiền "Thanh toán toàn bộ" luôn bằng công nợ hiện tại.</p></details>
+        <p>Không. Mã QR / link dùng được đến khi hợp đồng hết công nợ. Trang thanh toán luôn hiển thị số tiền còn phải đóng mới nhất.</p></details>
+      <details><summary>Làm sao biết học viên đặt cọc hay đóng đủ?</summary>
+        <p>Hệ thống tự xác định theo số tiền thực nhận: nhỏ hơn công nợ → ghi nhận đặt cọc; bằng công nợ → hợp đồng thu đủ phí; lớn hơn công nợ → chuyển kế toán đối soát.</p></details>
       <details><summary>Sau bao lâu thì hệ thống ghi nhận tiền?</summary>
         <p>Thường trong vài phút sau khi ngân hàng gửi thông báo. Nếu quá lâu, kế toán kiểm tra màn Đối soát ngân hàng hoặc dùng "Thêm GD tay".</p></details>
       <details><summary>Học viên quên ghi nội dung chuyển khoản thì sao?</summary>

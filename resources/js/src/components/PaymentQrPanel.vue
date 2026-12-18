@@ -6,17 +6,6 @@
     </div>
 
     <template v-else>
-      <!-- Chọn thanh toán toàn bộ hoặc đặt cọc -->
-      <div class="flex flex-wrap items-center mb-3">
-        <vs-radio v-model="mode" vs-value="full" class="mr-6 mb-2">Thanh toán toàn bộ ({{ debt | money }})</vs-radio>
-        <vs-radio v-model="mode" vs-value="deposit" class="mb-2">Đặt cọc / trả một phần</vs-radio>
-      </div>
-      <div v-if="mode === 'deposit'" class="mb-3">
-        <label>Số tiền muốn chuyển (tối đa {{ debt | money }})</label>
-        <input class="vs-inputx vs-input--input normal" inputmode="numeric" :value="depositText"
-          @input="onDepositInput($event.target.value)" placeholder="Nhập số tiền" />
-      </div>
-
       <div v-if="error" class="text-danger mb-3">{{ error }}</div>
 
       <div v-if="transfer" class="vx-row">
@@ -35,9 +24,9 @@
             </tr>
             <tr v-if="transfer.bank"><td>Chủ tài khoản</td><td>{{ transfer.bank.account_name }}</td></tr>
             <tr>
-              <td>Số tiền</td>
-              <td><b class="text-primary">{{ transfer.amount | money }}</b>
-                <i class="fa-regular fa-copy cursor-pointer ml-1" @click="copyText(String(transfer.amount), 'số tiền')"></i></td>
+              <td>Còn phải đóng</td>
+              <td><b class="text-primary">{{ transfer.debt | money }}</b>
+                <i class="fa-regular fa-copy cursor-pointer ml-1" @click="copyText(String(transfer.debt), 'số tiền')"></i></td>
             </tr>
             <tr>
               <td>Nội dung CK</td>
@@ -45,7 +34,8 @@
                 <i class="fa-regular fa-copy cursor-pointer ml-1" @click="copyText(transfer.content, 'nội dung chuyển khoản')"></i></td>
             </tr>
           </table>
-          <div class="text-sm text-warning mt-2">Vui lòng giữ nguyên nội dung chuyển khoản để hệ thống tự xác nhận thanh toán.</div>
+          <div class="text-sm mt-2">Học viên tự nhập số tiền khi chuyển (toàn bộ hoặc một phần). Hệ thống tự ghi nhận đặt cọc / đủ phí theo số tiền thực nhận.</div>
+          <div class="text-sm text-warning mt-1">Vui lòng giữ nguyên nội dung chuyển khoản để hệ thống tự xác nhận thanh toán.</div>
 
           <!-- Chia sẻ qua Zalo: copy text / copy ảnh / share trên điện thoại -->
           <div class="flex flex-wrap mt-4">
@@ -77,30 +67,20 @@ export default {
   },
   data () {
     return {
-      mode: 'full',
-      depositAmount: 0,
       debt: 0,
       loaded: false,
       transfer: null,
       error: '',
       qrBlob: null,
-      qrObjectUrl: '',
-      timer: null
+      qrObjectUrl: ''
     }
   },
   computed: {
-    depositText () {
-      return this.depositAmount ? Number(this.depositAmount).toLocaleString('vi-VN') : ''
-    },
     canShareFiles () {
       return typeof navigator !== 'undefined' && !!navigator.share && !!navigator.canShare
-    },
-    amountParam () {
-      return this.mode === 'deposit' ? { amount: this.depositAmount } : {}
     }
   },
   watch: {
-    mode () { this.load() },
     infoUrl () { this.load() }
   },
   mounted () { this.load() },
@@ -109,20 +89,9 @@ export default {
     headers () {
       return this.withAuth ? { Authorization: `Bearer ${localStorage.getItem('accessToken')}` } : {}
     },
-    onDepositInput (value) {
-      // Chỉ giữ chữ số, tự định dạng hàng nghìn
-      this.depositAmount = parseInt(String(value).replace(/\D/g, ''), 10) || 0
-      clearTimeout(this.timer)
-      this.timer = setTimeout(this.load, 600)
-    },
     load () {
       this.error = ''
-      if (this.mode === 'deposit' && !this.depositAmount) {
-        this.transfer = null
-        this.revokeQr()
-        return
-      }
-      axios.get(this.infoUrl, { params: this.amountParam, headers: this.headers() }).then(res => {
+      axios.get(this.infoUrl, { headers: this.headers() }).then(res => {
         const data = res.data.data || {}
         if (!data.agreement) {
           // Link sai / hợp đồng không tồn tại → báo lỗi, không hiển thị "đã thanh toán đủ"
@@ -143,7 +112,7 @@ export default {
     },
     loadQr () {
       this.revokeQr()
-      axios.get(this.qrUrl, { params: this.amountParam, headers: this.headers(), responseType: 'blob' }).then(res => {
+      axios.get(this.qrUrl, { headers: this.headers(), responseType: 'blob' }).then(res => {
         this.qrBlob = res.data
         this.qrObjectUrl = URL.createObjectURL(res.data)
       }).catch(() => { this.error = 'Không tạo được ảnh QR, vui lòng thử lại.' })
@@ -192,7 +161,7 @@ export default {
     download () {
       const a = document.createElement('a')
       a.href = this.qrObjectUrl
-      a.download = `QR_${this.transfer.content}_${this.transfer.amount}.png`
+      a.download = `QR_${this.transfer.content}.png`
       a.click()
     }
   }
