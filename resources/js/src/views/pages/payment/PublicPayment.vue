@@ -156,7 +156,7 @@ export default {
     document.title = 'Thanh toán học phí – CHAM TOEIC'
     this.load(true)
     // Tự làm mới để học viên thấy ngay khi hệ thống nhận được tiền
-    this.pollTimer = setInterval(() => { if (!document.hidden && !this.isPaid) this.load(false) }, 20000)
+    this.pollTimer = setInterval(() => { if (!document.hidden && !this.isPaid) this.load(false) }, 10000)
   },
   beforeDestroy () {
     clearInterval(this.pollTimer)
