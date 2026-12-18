@@ -130,17 +130,7 @@ class HolidayScheduleService
             }
 
             // 3. Đánh lại số thứ tự buổi học (subject_stt, class_stt) và cập nhật ngày kết thúc lớp (cls_enddate)
-            $newEndDate = $this->reindexClassSchedules((int) $class->id);
-
-            if ($newEndDate && $newEndDate !== $class->cls_enddate) {
-                DB::table('classes')
-                    ->where('id', $class->id)
-                    ->update([
-                        'cls_enddate' => $newEndDate,
-                        'updated_at'  => $now,
-                        'updator_id'  => $actorId,
-                    ]);
-            }
+            (new ClassScheduleSyncService())->syncClass((int) $class->id, $actorId);
 
             // 4. Cập nhật lại ngày buổi học thứ 8 của các hợp đồng thuộc lớp (nếu có)
             u::updateAgreementsFirst8thSessionDateForClass((int) $class->id);
@@ -247,90 +237,5 @@ class HolidayScheduleService
         }
 
         return false;
-    }
-
-    /**
-     * Đánh lại subject_stt (và subject_id, class_stt nếu lớp có nhiều môn) theo thứ tự class_date tăng dần.
-     * Trả về ngày học cuối cùng (Y-m-d) sau khi cập nhật.
-     *
-     * @param int $classId
-     * @return string|null
-     */
-    protected function reindexClassSchedules(int $classId): ?string
-    {
-        $schedules = DB::table('schedules')
-            ->where('class_id', $classId)
-            ->where('status', 1)
-            ->orderBy('class_date', 'asc')
-            ->orderBy('id', 'asc')
-            ->get(['id', 'class_date', 'subject_id', 'subject_stt', 'class_stt']);
-
-        if ($schedules->isEmpty()) {
-            return null;
-        }
-
-        $subjects = DB::table('subject_has_class')
-            ->where('class_id', $classId)
-            ->orderBy('stt', 'asc')
-            ->get(['subject_id', 'session']);
-
-        if ($subjects->count() > 1) {
-            $subjectPlan = [];
-            $totalSchedules = $schedules->count();
-
-            while (count($subjectPlan) < $totalSchedules) {
-                $addedInCycle = 0;
-                foreach ($subjects as $subject) {
-                    $sessions = (int) $subject->session;
-                    for ($i = 0; $i < $sessions && count($subjectPlan) < $totalSchedules; $i++) {
-                        $subjectPlan[] = (int) $subject->subject_id;
-                        $addedInCycle++;
-                    }
-                }
-                if ($addedInCycle === 0) {
-                    break;
-                }
-            }
-
-            $prevSubjectId = null;
-            $subjectStt = 0;
-            $classStt = 0;
-
-            foreach ($schedules as $idx => $schedule) {
-                $classStt++;
-                $targetSubjectId = isset($subjectPlan[$idx]) ? $subjectPlan[$idx] : $schedule->subject_id;
-                if ($prevSubjectId !== $targetSubjectId) {
-                    $prevSubjectId = $targetSubjectId;
-                    $subjectStt = 0;
-                }
-                $subjectStt++;
-
-                if (
-                    (int) $schedule->subject_id !== (int) $targetSubjectId ||
-                    (int) $schedule->subject_stt !== $subjectStt ||
-                    (int) $schedule->class_stt !== $classStt
-                ) {
-                    DB::table('schedules')
-                        ->where('id', $schedule->id)
-                        ->update([
-                            'subject_id'  => $targetSubjectId,
-                            'subject_stt' => $subjectStt,
-                            'class_stt'   => $classStt,
-                        ]);
-                }
-            }
-        } else {
-            $stt = 0;
-            foreach ($schedules as $schedule) {
-                $stt++;
-                if ((int) $schedule->subject_stt !== $stt) {
-                    DB::table('schedules')
-                        ->where('id', $schedule->id)
-                        ->update(['subject_stt' => $stt]);
-                }
-            }
-        }
-
-        return $schedules->last()->class_date;
     }
 }

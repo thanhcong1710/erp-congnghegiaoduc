@@ -135,6 +135,9 @@ class AddMissingScheduleClass extends Command
                     }
                 }
             }
+            // Đánh lại STT buổi (cả lớp 1 môn) + cập nhật cls_enddate theo buổi cuối
+            (new \App\Services\ClassScheduleSyncService())->syncClass((int) $class_id);
+            u::updateAgreementsFirst8thSessionDateForClass((int) $class_id);
             echo $class_id . "/";
         }
     }

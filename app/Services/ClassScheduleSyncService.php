@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Đồng bộ lịch học của lớp: đánh lại số thứ tự buổi (subject_stt, class_stt)
+ * và cập nhật classes.cls_enddate = ngày học cuối cùng.
+ */
+class ClassScheduleSyncService
+{
+    /**
+     * Đánh lại STT buổi học + cập nhật ngày kết thúc lớp.
+     * Trả về ngày học cuối cùng (Y-m-d) hoặc null nếu lớp không có lịch.
+     */
+    public function syncClass(int $classId, ?int $actorId = null): ?string
+    {
+        $lastDate = $this->reindexClassSchedules($classId);
+        if ($lastDate) {
+            $this->updateClassEndDate($classId, $lastDate, $actorId);
+        }
+
+        return $lastDate;
+    }
+
+    /**
+     * Cập nhật cls_enddate nếu khác ngày học cuối cùng.
+     */
+    public function updateClassEndDate(int $classId, string $lastDate, ?int $actorId = null): bool
+    {
+        return DB::table('classes')
+            ->where('id', $classId)
+            ->where(function ($query) use ($lastDate) {
+                $query->whereNull('cls_enddate')->orWhere('cls_enddate', '<>', $lastDate);
+            })
+            ->update([
+                'cls_enddate' => $lastDate,
+                'updated_at'  => date('Y-m-d H:i:s'),
+                'updator_id'  => $actorId,
+            ]) > 0;
+    }
+
+    /**
+     * Đánh lại subject_stt (và subject_id, class_stt nếu lớp có nhiều môn) theo class_date tăng dần.
+     * Trả về ngày học cuối cùng (Y-m-d) sau khi cập nhật.
+     */
+    public function reindexClassSchedules(int $classId): ?string
+    {
+        $schedules = DB::table('schedules')
+            ->where('class_id', $classId)
+            ->where('status', 1)
+            ->orderBy('class_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->get(['id', 'class_date', 'subject_id', 'subject_stt', 'class_stt']);
+
+        if ($schedules->isEmpty()) {
+            return null;
+        }
+
+        $subjects = DB::table('subject_has_class')
+            ->where('class_id', $classId)
+            ->orderBy('stt', 'asc')
+            ->get(['subject_id', 'session']);
+
+        if ($subjects->count() > 1) {
+            $this->reindexMultiSubject($schedules, $subjects);
+        } else {
+            $this->reindexSingleSubject($schedules);
+        }
+
+        return $schedules->last()->class_date;
+    }
+
+    /**
+     * Lớp 1 môn: subject_stt chạy 1..N.
+     */
+    protected function reindexSingleSubject($schedules): void
+    {
+        $stt = 0;
+        foreach ($schedules as $schedule) {
+            $stt++;
+            if ((int) $schedule->subject_stt !== $stt) {
+                DB::table('schedules')->where('id', $schedule->id)->update(['subject_stt' => $stt]);
+            }
+        }
+    }
+
+    /**
+     * Lớp nhiều môn: phân môn theo subject_has_class (lặp vòng), subject_stt reset khi đổi môn.
+     */
+    protected function reindexMultiSubject($schedules, $subjects): void
+    {
+        $subjectPlan = $this->buildSubjectPlan($subjects, $schedules->count());
+        $prevSubjectId = null;
+        $subjectStt = 0;
+        $classStt = 0;
+
+        foreach ($schedules as $idx => $schedule) {
+            $classStt++;
+            $targetSubjectId = $subjectPlan[$idx] ?? (int) $schedule->subject_id;
+            if ($prevSubjectId !== $targetSubjectId) {
+                $prevSubjectId = $targetSubjectId;
+                $subjectStt = 0;
+            }
+            $subjectStt++;
+
+            if (
+                (int) $schedule->subject_id !== $targetSubjectId ||
+                (int) $schedule->subject_stt !== $subjectStt ||
+                (int) $schedule->class_stt !== $classStt
+            ) {
+                DB::table('schedules')->where('id', $schedule->id)->update([
+                    'subject_id'  => $targetSubjectId,
+                    'subject_stt' => $subjectStt,
+                    'class_stt'   => $classStt,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Danh sách subject_id theo thứ tự buổi, đủ $total phần tử.
+     */
+    protected function buildSubjectPlan($subjects, int $total): array
+    {
+        $plan = [];
+        while (count($plan) < $total) {
+            $addedInCycle = 0;
+            foreach ($subjects as $subject) {
+                for ($i = 0; $i < (int) $subject->session && count($plan) < $total; $i++) {
+                    $plan[] = (int) $subject->subject_id;
+                    $addedInCycle++;
+                }
+            }
+            if ($addedInCycle === 0) {
+                break;
+            }
+        }
+
+        return $plan;
+    }
+}

@@ -822,6 +822,10 @@
         })
           .then((response) => {
             this.$vs.loading.close()
+            if (response.data && response.data.status === 0) {
+              this.$vs.notify({ title: 'Lỗi', text: response.data.message, color: 'danger', position: 'top-right' })
+              return
+            }
             this.modal_session.show= false
             this.getDataSessions();
           })

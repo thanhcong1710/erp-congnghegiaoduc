@@ -361,12 +361,27 @@ class ClassesController extends Controller
 
     public function updateSchedule(Request $request)
     {
-        $id = isset($request->id) ? $request->id : 0;
+        $id = (int) data_get($request, 'id');
         $class_date = data_get($request, 'class_date');
-        if ($class_date) {
-            $class_date = date('Y-m-d', strtotime($class_date));
+        $class_date = $class_date ? date('Y-m-d', strtotime($class_date)) : null;
+        $schedule = $id ? u::first("SELECT id, class_id FROM schedules WHERE id = $id") : null;
+        if (!$schedule || !$class_date) {
+            return response()->json((object)['status' => 0, 'message' => 'Dữ liệu buổi học không hợp lệ']);
         }
-        u::updateSimpleRow(['class_date'=>$class_date],['id'=>$id], 'schedules');
-        return response()->json('ok');
+        $class_id = (int) $schedule->class_id;
+
+        // Chặn trùng ngày với buổi học khác của cùng lớp
+        $duplicate = u::first("SELECT id FROM schedules WHERE class_id = $class_id AND status = 1 AND id <> $id AND class_date = '$class_date'");
+        if ($duplicate) {
+            return response()->json((object)['status' => 0, 'message' => 'Lớp đã có buổi học vào ngày ' . date('d/m/Y', strtotime($class_date))]);
+        }
+
+        u::updateSimpleRow(['class_date' => $class_date, 'updated_at' => date('Y-m-d H:i:s'), 'updator_id' => Auth::user()->id], ['id' => $id], 'schedules');
+
+        // Đánh lại STT buổi + cập nhật ngày kết thúc lớp, ngày buổi thứ 8 của hợp đồng
+        (new \App\Services\ClassScheduleSyncService())->syncClass($class_id, Auth::user()->id);
+        u::updateAgreementsFirst8thSessionDateForClass($class_id);
+
+        return response()->json((object)['status' => 1, 'message' => 'Cập nhật ngày học thành công']);
     }
 }
