@@ -45,25 +45,47 @@ export function autoPrintIfRequested(vm, delay = 800) {
   }
 }
 
-// Mỗi .ev-sheet = đúng 1 trang A4 khi in.
-// Trước khi in: đo chiều cao thật của từng tờ, tờ nào dài hơn vùng in (A4 trừ lề 10mm trên/dưới)
-// thì thu nhỏ (zoom) vừa 1 trang → không bị đẩy khối sang trang trắng, không mất header.
+// Mỗi .ev-sheet = đúng 1 trang A4 khi in (@page margin 0 → không in header/footer trình duyệt).
+// Trước khi in: tờ nào cao hơn 1 trang thì thu nhỏ (zoom) VÀ nới rộng tương ứng (width = 210mm / zoom)
+// → sau khi thu nhỏ vẫn phủ kín chiều ngang A4, không trống bên phải, không bị đẩy khối sang trang sau.
 const MM = 96 / 25.4
-const PRINT_H = 276 * MM
+const PAGE_W_MM = 210
+const PRINT_H = 292 * MM
 
 export function installPrintFit(vm) {
   const sheets = () => (vm.$el && vm.$el.querySelectorAll ? Array.from(vm.$el.querySelectorAll('.ev-sheet')) : [])
+  const reset = el => {
+    el.style.removeProperty('zoom')
+    el.style.removeProperty('width')
+    el.style.removeProperty('min-height')
+  }
+  // Đo chiều cao tự nhiên (chưa zoom) của tờ khi rộng wMm
+  const measure = (el, wMm) => {
+    el.style.setProperty('width', wMm + 'mm', 'important')
+    el.style.setProperty('min-height', '0', 'important')
+    return el.scrollHeight
+  }
   const before = () => {
     sheets().forEach(el => {
-      el.style.zoom = ''
-      const prevMin = el.style.minHeight
-      el.style.minHeight = '0'
-      const h = el.scrollHeight
-      el.style.minHeight = prevMin
-      if (h > PRINT_H) el.style.zoom = Math.max(0.8, PRINT_H / h).toFixed(3)
+      reset(el)
+      const h0 = measure(el, PAGE_W_MM)
+      if (h0 <= PRINT_H) { reset(el); return }
+      // z0 chắc chắn vừa (nới rộng chỉ làm tờ thấp đi); thử nâng zoom thêm vài bước cho chữ to nhất có thể
+      let z = PRINT_H / h0
+      for (let i = 0; i < 4; i++) {
+        const h = measure(el, PAGE_W_MM / z)
+        const next = Math.min(1, PRINT_H / h)
+        if (next - z < 0.005) break
+        const hNext = measure(el, PAGE_W_MM / next)
+        if (hNext * next <= PRINT_H) z = next
+        else break
+      }
+      el.style.setProperty('width', (PAGE_W_MM / z).toFixed(2) + 'mm', 'important')
+      el.style.setProperty('min-height', (297 / z - 1).toFixed(2) + 'mm', 'important')
+      el.style.zoom = z.toFixed(4)
     })
   }
-  const after = () => sheets().forEach(el => { el.style.zoom = '' })
+  const after = () => sheets().forEach(reset)
   window.addEventListener('beforeprint', before)
   window.addEventListener('afterprint', after)
   vm.$once('hook:beforeDestroy', () => {

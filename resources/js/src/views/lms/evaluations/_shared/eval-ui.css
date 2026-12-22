@@ -568,7 +568,7 @@
   .the-navbar-vertical, .the-navbar-horizontal, .the-footer, .the-customizer,
   .vx-tour, #content-overlay, .content-area__header, .router-header,
   .vs-sidebar, .vs-sidebar--background, #btnVNavMenuMinToggler,
-  .scroll-to-top, .print-hide, .ev-rtoolbar, .ev-modnav {
+  .scroll-to-top, .vue-back-to-top, .btn-back-to-top, .print-hide, .ev-rtoolbar, .ev-modnav {
     display: none !important;
   }
   html, body {
@@ -587,7 +587,7 @@
   .ev-doc { width: 210mm !important; margin: 0 !important; }
   .ev-sheet {
     width: 210mm !important;
-    min-height: 276mm !important;
+    min-height: 296mm !important;
     margin: 0 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
@@ -601,6 +601,6 @@
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
-  /* Lề trên/dưới 10mm: tờ nào lỡ tràn trang cũng không dính mép giấy */
-  @page { size: A4 portrait; margin: 10mm 0; }
+  /* Lề 0: không in ngày giờ/URL của trình duyệt; khoảng cách lề đã nằm trong padding của tờ */
+  @page { size: A4 portrait; margin: 0; }
 }
