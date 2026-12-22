@@ -26,8 +26,8 @@
           <header class="dg-head">
             <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
             <div class="dg-head__titles">
-              <p class="dg-head__super">IG.BH DIAGNOSTIC TEST · PHẦN 1</p>
-              <h1 class="dg-head__title">Đánh giá kiến thức cơ bản</h1>
+              <p class="dg-head__super">ĐÁNH GIÁ ĐẦU KỲ</p>
+              <h1 class="dg-head__title">Kiến thức cơ bản</h1>
             </div>
             <div class="dg-head__level">
               <span>Level gán</span>
@@ -50,7 +50,7 @@
                 <div class="ev-info-cell__val">{{ fmtDate(general.date_of_birth || general.stu_birth_dt) }}</div>
               </div>
               <div class="ev-info-cell span-2">
-                <div class="ev-info-cell__label">Bài khảo sát</div>
+                <div class="ev-info-cell__label">Trình độ kiểm tra</div>
                 <div class="ev-info-cell__val">{{ general.test_nm || '—' }}</div>
               </div>
               <div class="ev-info-cell">
@@ -63,29 +63,11 @@
               </div>
             </div>
 
-            <div class="dg-kpis ev-avoid-break">
-              <div class="dg-kpi">
-                <span>Kiến thức cơ bản</span>
-                <strong>{{ general.subject_total }}<small> / {{ currMaxTotal }}</small></strong>
-                <em>{{ totalCurrCorrect }}/{{ curriculum.length }} câu đúng</em>
-              </div>
-              <div class="dg-kpi">
-                <span>Tư duy toán học</span>
-                <strong>{{ general.thinking_total }}<small> / {{ thinkingMaxTotal }}</small></strong>
-                <em>Xếp loại: {{ thinkingLevel ? thinkingLevel.label : '—' }}</em>
-              </div>
-              <div class="dg-kpi is-main">
-                <span>Tổng điểm</span>
-                <strong>{{ general.total_score }}<small> / {{ currMaxTotal + thinkingMaxTotal }}</small></strong>
-                <em>Level gán: {{ general.assigned_level || '—' }}</em>
-              </div>
-            </div>
-
-            <h2 class="dg-sec">Kết quả theo từng câu hỏi</h2>
+            <h2 class="dg-sec">Kết quả đánh giá theo câu hỏi riêng biệt</h2>
             <table class="dg-table dg-qtable ev-avoid-break">
               <thead>
                 <tr>
-                  <th class="dg-rowhead">Câu</th>
+                  <th class="dg-rowhead">Mục</th>
                   <th v-for="q in curriculum" :key="q.question_no">{{ q.question_no }}</th>
                 </tr>
               </thead>
@@ -109,11 +91,11 @@
               </tbody>
             </table>
 
+            <h2 class="dg-sec">Đánh giá theo đơn vị riêng biệt</h2>
             <div class="dg-row ev-avoid-break">
               <div class="dg-col">
-                <h2 class="dg-sec">Đánh giá theo đơn vị kiến thức</h2>
                 <table class="dg-table">
-                  <thead><tr><th class="is-l">Đơn vị</th><th style="width: 24%;">Số câu đúng</th><th style="width: 18%;">Tỷ lệ</th></tr></thead>
+                  <thead><tr><th class="is-l">Phân loại</th><th style="width: 24%;">Số câu đúng</th><th style="width: 18%;">Tỷ lệ</th></tr></thead>
                   <tbody>
                     <tr v-for="(unit, uKey) in unitStats" :key="uKey">
                       <td class="is-l">{{ uKey }}</td>
@@ -131,36 +113,15 @@
                 </table>
               </div>
               <div class="dg-col dg-chartcell">
-                <canvas ref="currRadarCanvas" data-w="360" data-h="240"></canvas>
+                <canvas ref="currRadarCanvas" data-w="360" data-h="220"></canvas>
               </div>
             </div>
 
-            <div v-if="generalComment" class="ev-avoid-break">
-              <h2 class="dg-sec">Nhận xét kiến thức cơ bản</h2>
-              <div class="dg-comment" v-html="generalComment"></div>
-            </div>
-          </div>
-          <footer class="ev-sheet__foot"><span>STEMKEY · IG.BH Diagnostic</span><span>{{ general.stu_nm }} · Trang 1/3</span></footer>
-        </section>
-
-        <!-- ================= TRANG 2: TƯ DUY TOÁN HỌC ================= -->
-        <section class="ev-sheet">
-          <header class="dg-head is-slim">
-            <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
-            <div class="dg-head__titles">
-              <p class="dg-head__super">{{ general.stu_nm }} · {{ general.test_nm }}</p>
-              <h1 class="dg-head__title">Phân tích kiến thức &amp; tư duy toán học</h1>
-            </div>
-            <div class="dg-head__level"><span>Điểm tư duy</span><strong>{{ general.thinking_total }}/{{ thinkingMaxTotal }}</strong></div>
-          </header>
-
-          <div class="ev-sheet__body">
-            <div class="dg-part">Phần 1 · Kiến thức cơ bản (tiếp)</div>
+            <h2 class="dg-sec">So sánh năng lực giải quyết vấn đề theo cấp độ</h2>
             <div class="dg-row ev-avoid-break">
               <div class="dg-col">
-                <h2 class="dg-sec">Theo cấp độ câu hỏi</h2>
                 <table class="dg-table">
-                  <thead><tr><th class="is-l">Cấp độ</th><th>Số câu đúng</th><th>Tỷ lệ</th></tr></thead>
+                  <thead><tr><th class="is-l">Phân loại</th><th style="width: 24%;">Số câu đúng</th><th style="width: 18%;">Tỷ lệ</th></tr></thead>
                   <tbody>
                     <tr v-for="stat in currDiffStats" :key="stat.label">
                       <td class="is-l">{{ stat.label }}</td>
@@ -169,12 +130,17 @@
                     </tr>
                   </tbody>
                 </table>
-                <canvas ref="currDiffBarCanvas" data-w="360" data-h="170" class="dg-canvas-mt"></canvas>
               </div>
+              <div class="dg-col dg-chartcell">
+                <canvas ref="currDiffBarCanvas" data-w="360" data-h="160"></canvas>
+              </div>
+            </div>
+
+            <h2 class="dg-sec">So sánh khả năng giải toán có lời văn và không có lời văn</h2>
+            <div class="dg-row ev-avoid-break">
               <div class="dg-col">
-                <h2 class="dg-sec">Toán có lời văn / không lời văn</h2>
                 <table class="dg-table">
-                  <thead><tr><th class="is-l">Dạng bài</th><th>Số câu đúng</th><th>Tỷ lệ</th></tr></thead>
+                  <thead><tr><th class="is-l">Phân loại</th><th style="width: 24%;">Số câu đúng</th><th style="width: 18%;">Tỷ lệ</th></tr></thead>
                   <tbody>
                     <tr v-for="stat in currTypeStats" :key="stat.label">
                       <td class="is-l">{{ stat.label }}</td>
@@ -183,19 +149,41 @@
                     </tr>
                   </tbody>
                 </table>
-                <canvas ref="currTypeBarCanvas" data-w="360" data-h="170" class="dg-canvas-mt"></canvas>
+              </div>
+              <div class="dg-col dg-chartcell">
+                <canvas ref="currTypeBarCanvas" data-w="360" data-h="160"></canvas>
               </div>
             </div>
 
-            <div class="dg-part">Phần 2 · Năng lực tư duy toán học</div>
-            <h2 class="dg-sec">Kết quả tư duy theo từng câu hỏi</h2>
+            <div class="ev-avoid-break">
+              <h2 class="dg-sec">Kết quả đánh giá kiến thức cơ bản</h2>
+              <div class="dg-comment" v-if="generalComment" v-html="generalComment"></div>
+              <div class="dg-comment dg-muted" v-else>Chưa có nhận xét.</div>
+            </div>
+          </div>
+          <footer class="ev-sheet__foot"><span>STEMKEY · Đánh giá đầu kỳ</span><span>{{ general.stu_nm }} · Trang 1/2</span></footer>
+        </section>
+
+        <!-- ================= TRANG 2: ĐÁNH GIÁ NĂNG LỰC TƯ DUY TOÁN HỌC ================= -->
+        <section class="ev-sheet">
+          <header class="dg-head is-slim">
+            <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
+            <div class="dg-head__titles">
+              <p class="dg-head__super">ĐÁNH GIÁ ĐẦU KỲ · {{ general.stu_nm }}</p>
+              <h1 class="dg-head__title">Đánh giá năng lực tư duy toán học</h1>
+            </div>
+            <div class="dg-head__level"><span>Điểm tư duy</span><strong>{{ general.thinking_total }}/{{ thinkingMaxTotal }}</strong></div>
+          </header>
+
+          <div class="ev-sheet__body">
+            <h2 class="dg-sec">Kết quả đánh giá theo câu hỏi riêng biệt</h2>
             <table class="dg-table dg-qtable ev-avoid-break">
               <thead>
                 <tr>
-                  <th rowspan="2" class="dg-rowhead">Câu</th>
+                  <th rowspan="2" class="dg-rowhead">Mục</th>
                   <th colspan="7">Năng lực tư duy cơ bản</th>
                   <th colspan="2">Tư duy nâng cao</th>
-                  <th>Sáng tạo</th>
+                  <th>Ý tưởng sáng tạo giải quyết vấn đề</th>
                   <th rowspan="2">Tổng</th>
                 </tr>
                 <tr>
@@ -209,80 +197,70 @@
                   <td class="dg-strong">{{ thinkingMaxTotal }}</td>
                 </tr>
                 <tr>
-                  <td class="dg-rowhead">Điểm đạt</td>
+                  <td class="dg-rowhead">Điểm thực tế</td>
                   <td v-for="q in thinking" :key="'ts' + q.question_no" class="dg-strong">{{ q.assigned_score }}</td>
                   <td class="dg-red">{{ general.thinking_total }}</td>
                 </tr>
               </tbody>
             </table>
 
-            <h2 class="dg-sec">Đánh giá theo lĩnh vực tư duy</h2>
-            <div class="ev-avoid-break">
-              <div>
+            <h2 class="dg-sec">Đánh giá theo lĩnh vực</h2>
+            <div class="dg-row ev-avoid-break">
+              <div class="dg-col is-wide">
                 <table class="dg-table">
                   <thead>
-                    <tr><th class="is-l" style="width: 30%;">Lĩnh vực</th><th class="is-l">Nội dung đánh giá</th><th>Câu</th><th>Đạt / Chuẩn</th><th>Tỷ lệ</th></tr>
+                    <tr><th class="is-l" style="width: 24%;">Phân loại</th><th class="is-l">Nội dung đánh giá</th><th>Câu</th><th>Điểm chuẩn</th><th>Điểm thực tế</th><th>Tỷ lệ</th></tr>
                   </thead>
                   <tbody>
                     <tr v-for="(stat, idx) in thkAreaStats" :key="idx">
                       <td class="is-l dg-strong">{{ stat.label }}</td>
                       <td class="is-l dg-desc">{{ stat.desc }}</td>
                       <td>{{ stat.q_nums.join(', ') }}</td>
-                      <td><strong class="dg-red">{{ stat.score }}</strong><span class="dg-muted">/{{ stat.max }}</span></td>
+                      <td>{{ stat.max }}</td>
+                      <td class="dg-red">{{ stat.score }}</td>
                       <td><span class="dg-pct" :class="pctClass(stat.pct)">{{ stat.pct }}%</span></td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-            </div>
-
-          </div>
-          <footer class="ev-sheet__foot"><span>STEMKEY · IG.BH Diagnostic</span><span>{{ general.stu_nm }} · Trang 2/3</span></footer>
-        </section>
-
-        <!-- ================= TRANG 3 ================= -->
-        <section class="ev-sheet">
-          <header class="dg-head is-slim">
-            <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
-            <div class="dg-head__titles">
-              <p class="dg-head__super">{{ general.stu_nm }} · {{ general.test_nm }}</p>
-              <h1 class="dg-head__title">Kết luận năng lực tư duy toán học</h1>
-            </div>
-            <div class="dg-head__level"><span>Điểm tư duy</span><strong>{{ general.thinking_total }}/{{ thinkingMaxTotal }}</strong></div>
-          </header>
-
-          <div class="ev-sheet__body">
-            <h2 class="dg-sec">Biểu đồ năng lực theo lĩnh vực</h2>
-            <div class="dg-row ev-avoid-break">
-              <div class="dg-col dg-chartcell">
-                <canvas ref="thkRadarCanvas" data-w="340" data-h="230"></canvas>
-              </div>
               <div class="dg-col">
                 <div class="dg-chartcell">
-                  <canvas ref="thkHorizontalBarCanvas" data-w="340" data-h="96"></canvas>
-                  <div class="dg-caption">Tỉ lệ năng lực giải quyết vấn đề</div>
+                  <canvas ref="thkRadarCanvas" data-w="340" data-h="230"></canvas>
                 </div>
-                <h2 class="dg-sec">Theo cấp độ câu hỏi</h2>
+                <div class="dg-chartcell">
+                  <canvas ref="thkHorizontalBarCanvas" data-w="340" data-h="96"></canvas>
+                  <div class="dg-caption">Ý tưởng sáng tạo giải quyết vấn đề</div>
+                </div>
+              </div>
+            </div>
+
+            <h2 class="dg-sec">So sánh năng lực giải quyết vấn đề theo cấp độ</h2>
+            <div class="dg-row ev-avoid-break">
+              <div class="dg-col is-wide">
                 <table class="dg-table">
-                  <thead><tr><th class="is-l">Cấp độ</th><th>Số câu</th><th>Câu</th><th>Đạt / Chuẩn</th><th>Tỷ lệ</th></tr></thead>
+                  <thead><tr><th class="is-l">Phân loại</th><th>Số lượng câu</th><th>Cụ thể</th><th>Điểm chuẩn</th><th>Điểm thực tế</th><th>Tỷ lệ</th></tr></thead>
                   <tbody>
                     <tr v-for="stat in thkDiffStats" :key="stat.label">
                       <td class="is-l">{{ stat.label }}</td>
                       <td>{{ stat.q_nums.length }}</td>
                       <td>{{ stat.q_nums.join(', ') }}</td>
-                      <td><strong class="dg-red">{{ stat.score }}</strong><span class="dg-muted">/{{ stat.max }}</span></td>
+                      <td>{{ stat.max }}</td>
+                      <td class="dg-red">{{ stat.score }}</td>
                       <td><span class="dg-pct" :class="pctClass(stat.pct)">{{ stat.pct }}%</span></td>
                     </tr>
                   </tbody>
                 </table>
               </div>
+              <div class="dg-col dg-chartcell">
+                <canvas ref="thkDiffBarCanvas" data-w="340" data-h="160"></canvas>
+              </div>
             </div>
 
             <div class="ev-avoid-break">
-              <h2 class="dg-sec">Xếp loại năng lực tư duy toán học</h2>
+              <h2 class="dg-sec">Kết quả đánh giá năng lực tư duy toán học</h2>
               <table class="dg-table">
                 <thead>
-                  <tr><th style="width: 14%;">Điểm</th><th style="width: 14%;">Xếp loại</th><th class="is-l">Ghi chú</th></tr>
+                  <tr><th style="width: 14%;">Điểm thực tế</th><th style="width: 14%;">Đánh giá</th><th class="is-l">Ghi chú</th></tr>
                 </thead>
                 <tbody>
                   <tr v-for="(level, idx) in evaluationLevels" :key="idx" :class="{ 'dg-selected': isInRange(general.thinking_total, level.min, level.max) }">
@@ -315,7 +293,7 @@
               </div>
             </div>
           </div>
-          <footer class="ev-sheet__foot"><span>STEMKEY · IG.BH Diagnostic</span><span>{{ general.stu_nm }} · Trang 3/3</span></footer>
+          <footer class="ev-sheet__foot"><span>STEMKEY · Đánh giá đầu kỳ</span><span>{{ general.stu_nm }} · Trang 2/2</span></footer>
         </section>
       </div>
     </div>
@@ -613,7 +591,10 @@ export default {
               this.drawRadarChart(this.$refs.thkRadarCanvas, this.thkAreaStats.map(s => s.label.split('.')[0]), this.thkAreaStats.map(s => s.pct))
             }
             if (this.$refs.thkHorizontalBarCanvas && this.general) {
-              this.drawHorizontalBarChart(this.$refs.thkHorizontalBarCanvas, this.general.thinking_total, this.thinkingMaxTotal)
+              const creative = this.thinking.slice(9)
+              this.drawHorizontalBarChart(this.$refs.thkHorizontalBarCanvas,
+                creative.reduce((a, q) => a + (q.assigned_score || 0), 0),
+                creative.reduce((a, q) => a + (q.max_score || 0), 0))
             }
             if (this.$refs.currDiffBarCanvas) {
               this.drawBarChart(this.$refs.currDiffBarCanvas, this.currDiffStats)
