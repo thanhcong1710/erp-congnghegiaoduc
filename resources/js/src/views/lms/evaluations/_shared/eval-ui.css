@@ -563,7 +563,7 @@
 
 /* ---------- IN ẤN ---------- */
 @media print {
-  header, aside, nav, footer,
+  header:not(.ev-sheet *), aside, nav, footer:not(.ev-sheet *),
   .v-nav-menu, .v-nav-menu-swipe-area, .vx-navbar-wrapper, .the-navbar,
   .the-navbar-vertical, .the-navbar-horizontal, .the-footer, .the-customizer,
   .vx-tour, #content-overlay, .content-area__header, .router-header,

@@ -23,46 +23,9 @@
       <div class="ev-doc">
         <!-- ================= TRANG 1: KIẾN THỨC CƠ BẢN ================= -->
         <section class="ev-sheet">
-          <header class="dg-head">
-            <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
-            <div class="dg-head__titles">
-              <p class="dg-head__super">ĐÁNH GIÁ ĐẦU KỲ</p>
-              <h1 class="dg-head__title">Kiến thức cơ bản</h1>
-            </div>
-            <div class="dg-head__level">
-              <span>Level gán</span>
-              <strong>{{ general.assigned_level || '—' }}</strong>
-            </div>
-          </header>
+          <diagnostic-head :general="general" title="Kiến thức cơ bản" badge-label="Level gán" :badge-value="general.assigned_level" />
 
           <div class="ev-sheet__body">
-            <div class="ev-info-grid">
-              <div class="ev-info-cell span-2">
-                <div class="ev-info-cell__label">Họ và tên học sinh</div>
-                <div class="ev-info-cell__val is-accent">{{ general.stu_nm }}</div>
-              </div>
-              <div class="ev-info-cell">
-                <div class="ev-info-cell__label">Mã học sinh</div>
-                <div class="ev-info-cell__val">{{ general.erp_student_code || general.stu_seq || '—' }}</div>
-              </div>
-              <div class="ev-info-cell">
-                <div class="ev-info-cell__label">Ngày sinh</div>
-                <div class="ev-info-cell__val">{{ fmtDate(general.date_of_birth || general.stu_birth_dt) }}</div>
-              </div>
-              <div class="ev-info-cell span-2">
-                <div class="ev-info-cell__label">Trình độ kiểm tra</div>
-                <div class="ev-info-cell__val">{{ general.test_nm || '—' }}</div>
-              </div>
-              <div class="ev-info-cell">
-                <div class="ev-info-cell__label">Người chấm</div>
-                <div class="ev-info-cell__val">{{ general.reg_name || '—' }}</div>
-              </div>
-              <div class="ev-info-cell">
-                <div class="ev-info-cell__label">Ngày thi</div>
-                <div class="ev-info-cell__val">{{ fmtDate(general.eval_dt) }}</div>
-              </div>
-            </div>
-
             <h2 class="dg-sec">Kết quả đánh giá theo câu hỏi riêng biệt</h2>
             <table class="dg-table dg-qtable ev-avoid-break">
               <thead>
@@ -166,14 +129,7 @@
 
         <!-- ================= TRANG 2: ĐÁNH GIÁ NĂNG LỰC TƯ DUY TOÁN HỌC ================= -->
         <section class="ev-sheet">
-          <header class="dg-head is-slim">
-            <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
-            <div class="dg-head__titles">
-              <p class="dg-head__super">ĐÁNH GIÁ ĐẦU KỲ · {{ general.stu_nm }}</p>
-              <h1 class="dg-head__title">Đánh giá năng lực tư duy toán học</h1>
-            </div>
-            <div class="dg-head__level"><span>Điểm tư duy</span><strong>{{ general.thinking_total }}/{{ thinkingMaxTotal }}</strong></div>
-          </header>
+          <diagnostic-head :general="general" title="Đánh giá năng lực tư duy toán học" badge-label="Điểm tư duy" :badge-value="`${general.thinking_total}/${thinkingMaxTotal}`" />
 
           <div class="ev-sheet__body">
             <h2 class="dg-sec">Kết quả đánh giá theo câu hỏi riêng biệt</h2>
@@ -267,14 +223,7 @@
 
         <!-- ================= TRANG 3: KẾT QUẢ ĐÁNH GIÁ NĂNG LỰC TƯ DUY ================= -->
         <section class="ev-sheet">
-          <header class="dg-head is-slim">
-            <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
-            <div class="dg-head__titles">
-              <p class="dg-head__super">ĐÁNH GIÁ ĐẦU KỲ · {{ general.stu_nm }}</p>
-              <h1 class="dg-head__title">Đánh giá năng lực tư duy toán học</h1>
-            </div>
-            <div class="dg-head__level"><span>Xếp loại</span><strong>{{ thinkingLevel ? thinkingLevel.label : '—' }}</strong></div>
-          </header>
+          <diagnostic-head :general="general" title="Đánh giá năng lực tư duy toán học" badge-label="Xếp loại" :badge-value="thinkingLevel ? thinkingLevel.label : ''" />
 
           <div class="ev-sheet__body">
             <div class="ev-avoid-break">
@@ -325,6 +274,7 @@
 import axios from '@/http/axios.js'
 import '../../_shared/eval-ui.css'
 import { fmtDate, hiDpiCanvas, autoPrintIfRequested, installPrintFit } from '../../_shared/helpers'
+import DiagnosticHead from './DiagnosticHead.vue'
 
 const EVALUATION_LEVELS = [
   { min: 48, max: 60, range: '48~60', label: 'Ưu tú', note: 'Khả năng tư duy và giải quyết vấn đề trong phạm vi đa dạng rất ưu tú và vượt trội so với các bạn cùng lứa tuổi. Nên thử thách nhiều hơn với những bài toán khó cũng như nội dung mới trước chương trình học trên trường.' },
@@ -336,6 +286,7 @@ const EVALUATION_LEVELS = [
 
 export default {
   name: 'IgbhDiagnosticReport',
+  components: { DiagnosticHead },
   data() {
     return {
       resultId: null,
@@ -719,18 +670,26 @@ export default {
         }
       })
       
-      // Bottom Legend
-      const legendY = H - 12
-      const legendW = 112
-      const startX = cx - (datasets.length * legendW) / 2
-      
-      ctx.textAlign = 'left'
+      // Chú thích: Thí sinh trước, cùng thứ tự với biểu đồ cột
+      this.drawLegend(ctx, [datasets[2], datasets[0], datasets[1]], W, H - 12)
+    },
+    // Vẽ chú thích căn giữa, khoảng cách theo độ dài chữ thật (không đè chữ); thiếu chỗ thì thu nhỏ khoảng cách
+    drawLegend(ctx, items, W, y) {
+      const box = 11
+      const textGap = 5
       ctx.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-      datasets.forEach((ds, idx) => {
-         ctx.fillStyle = ds.color
-         ctx.fillRect(startX + idx*legendW, legendY - 6, 11, 11)
-         ctx.fillStyle = '#334155'
-         ctx.fillText(ds.label, startX + idx*legendW + 15, legendY + 3)
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      const widths = items.map(it => box + textGap + ctx.measureText(it.label).width)
+      const sum = widths.reduce((a, b) => a + b, 0)
+      const itemGap = items.length > 1 ? Math.max(6, Math.min(18, (W - 8 - sum) / (items.length - 1))) : 0
+      let x = Math.max(4, (W - sum - itemGap * (items.length - 1)) / 2)
+      items.forEach((it, idx) => {
+        ctx.fillStyle = it.color
+        ctx.fillRect(x, y - box / 2, box, box)
+        ctx.fillStyle = '#334155'
+        ctx.fillText(it.label, x + box + textGap, y + 1)
+        x += widths[idx] + itemGap
       })
     },
     drawBarChart(canvas, stats) {
@@ -820,19 +779,7 @@ export default {
          { label: 'Các thí sinh', color: '#1e3a8a' },
          { label: 'Học sinh STEMKEY', color: '#65a30d' }
        ]
-       const legendY = H - 10
-       const legendW = 112
-       const legendStartX = w/2 - (datasets.length * legendW) / 2
-       
-       ctx.textAlign = 'left'
-       ctx.textBaseline = 'middle'
-       ctx.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-       datasets.forEach((ds, idx) => {
-          ctx.fillStyle = ds.color
-          ctx.fillRect(legendStartX + idx*legendW, legendY - 5, 10, 10)
-          ctx.fillStyle = '#334155'
-          ctx.fillText(ds.label, legendStartX + idx*legendW + 14, legendY + 1)
-       })
+       this.drawLegend(ctx, datasets, w, H - 10)
     },
     drawHorizontalBarChart(canvas, score, maxScore) {
        if (!canvas) return
@@ -900,17 +847,6 @@ export default {
 </script>
 
 <style scoped>
-.dg-head { display: flex; align-items: center; gap: 5mm; background: #1e3a8a; color: #ffffff; padding: 6mm 11mm; }
-.dg-head.is-slim { padding: 4mm 11mm; }
-.dg-head__logo { height: 13mm; background: rgba(255, 255, 255, 0.95); padding: 1.5mm 2.5mm; border-radius: 2mm; }
-.dg-head.is-slim .dg-head__logo { height: 9mm; }
-.dg-head__titles { flex: 1; border-left: 1px solid rgba(255, 255, 255, 0.3); padding-left: 5mm; min-width: 0; }
-.dg-head__super { font-size: 13px; font-weight: 600; letter-spacing: 1.2px; color: rgba(255, 255, 255, 0.75); margin: 0; }
-.dg-head__title { font-size: 20px; font-weight: 800; color: #fde047; margin: 1mm 0 0; text-transform: uppercase; line-height: 1.2; }
-.dg-head.is-slim .dg-head__title { font-size: 17px; }
-.dg-head__level { text-align: center; background: rgba(255, 255, 255, 0.12); border-radius: 2mm; padding: 1.5mm 4mm; white-space: nowrap; }
-.dg-head__level span { display: block; font-size: 13px; color: rgba(255, 255, 255, 0.75); }
-.dg-head__level strong { font-size: 19px; color: #ffffff; }
 
 .dg-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-bottom: 5mm; }
 .dg-kpi { border: 1px solid #dbeafe; background: #f8fbff; border-radius: 2mm; padding: 2.5mm 3.5mm; }
