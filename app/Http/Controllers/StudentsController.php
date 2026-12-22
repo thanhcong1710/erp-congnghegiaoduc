@@ -9,6 +9,7 @@ use App\Providers\UtilityServiceProvider as u;
 use App\Providers\CurlServiceProvider as curl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class StudentsController extends Controller
 {
@@ -72,7 +73,20 @@ class StudentsController extends Controller
             );
             return response()->json($result);
         } else {
-            $exit = u::first("SELECT * FROM crm_students WHERE parent_id= " . (int)$request->parent_id . " AND name LIKE '%" . addslashes($request->name) . "%'");
+            // Chỉ coi là trùng khi tên trùng KHỚP HOÀN TOÀN (bỏ khoảng trắng thừa, không phân biệt hoa thường).
+            // Trước đây dùng LIKE '%tên%' + collation không phân biệt dấu → anh/chị/em có tên nằm trong tên
+            // của HS đã có (vd "Linh Chi" ⊂ "Nguyễn Ngọc Linh Chi") bị báo "đã tồn tại" nhầm.
+            $normName = function ($s) {
+                return mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string)$s)), 'UTF-8');
+            };
+            $newName = $normName($request->name);
+            $exit = false;
+            foreach (DB::select("SELECT name FROM crm_students WHERE parent_id = ?", [(int)$request->parent_id]) as $row) {
+                if ($newName !== '' && $normName($row->name) === $newName) {
+                    $exit = true;
+                    break;
+                }
+            }
             if ($exit) {
                 $result = (object) array(
                     'status' => 0,
