@@ -410,11 +410,11 @@ vertical-align: top;
    GLOBAL PRINT RULES FOR LMS EVALUATION REPORTS
    ============================================================ */
 @media print {
-  /* Hide all ERP layout chrome */
-  header,
+  /* Hide all ERP layout chrome (giữ header/footer bên trong tờ báo cáo .ev-sheet) */
+  header:not(.ev-sheet *),
   aside,
   nav,
-  footer,
+  footer:not(.ev-sheet *),
   .v-nav-menu,
   .v-nav-menu-swipe-area,
   .vx-navbar-wrapper,
