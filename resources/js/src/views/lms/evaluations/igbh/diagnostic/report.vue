@@ -113,7 +113,7 @@
                 </table>
               </div>
               <div class="dg-col dg-chartcell">
-                <canvas ref="currRadarCanvas" data-w="360" data-h="220"></canvas>
+                <canvas ref="currRadarCanvas" data-w="360" data-h="200"></canvas>
               </div>
             </div>
 
@@ -132,7 +132,7 @@
                 </table>
               </div>
               <div class="dg-col dg-chartcell">
-                <canvas ref="currDiffBarCanvas" data-w="360" data-h="160"></canvas>
+                <canvas ref="currDiffBarCanvas" data-w="360" data-h="150"></canvas>
               </div>
             </div>
 
@@ -151,7 +151,7 @@
                 </table>
               </div>
               <div class="dg-col dg-chartcell">
-                <canvas ref="currTypeBarCanvas" data-w="360" data-h="160"></canvas>
+                <canvas ref="currTypeBarCanvas" data-w="360" data-h="150"></canvas>
               </div>
             </div>
 
@@ -161,7 +161,7 @@
               <div class="dg-comment dg-muted" v-else>Chưa có nhận xét.</div>
             </div>
           </div>
-          <footer class="ev-sheet__foot"><span>STEMKEY · Đánh giá đầu kỳ</span><span>{{ general.stu_nm }} · Trang 1/2</span></footer>
+          <footer class="ev-sheet__foot"><span>STEMKEY · Đánh giá đầu kỳ</span><span>{{ general.stu_nm }} · Trang 1/3</span></footer>
         </section>
 
         <!-- ================= TRANG 2: ĐÁNH GIÁ NĂNG LỰC TƯ DUY TOÁN HỌC ================= -->
@@ -177,13 +177,18 @@
 
           <div class="ev-sheet__body">
             <h2 class="dg-sec">Kết quả đánh giá theo câu hỏi riêng biệt</h2>
-            <table class="dg-table dg-qtable ev-avoid-break">
+            <table class="dg-table dg-qtable dg-thktable ev-avoid-break">
+              <colgroup>
+                <col style="width: 13%;" />
+                <col v-for="q in thinking" :key="'tc' + q.question_no" :style="{ width: q.question_no >= 10 ? '14%' : '7%' }" />
+                <col style="width: 10%;" />
+              </colgroup>
               <thead>
                 <tr>
                   <th rowspan="2" class="dg-rowhead">Mục</th>
                   <th colspan="7">Năng lực tư duy cơ bản</th>
                   <th colspan="2">Tư duy nâng cao</th>
-                  <th>Ý tưởng sáng tạo giải quyết vấn đề</th>
+                  <th class="dg-wrap">Ý tưởng sáng tạo giải quyết vấn đề</th>
                   <th rowspan="2">Tổng</th>
                 </tr>
                 <tr>
@@ -205,8 +210,8 @@
             </table>
 
             <h2 class="dg-sec">Đánh giá theo lĩnh vực</h2>
-            <div class="dg-row ev-avoid-break">
-              <div class="dg-col is-wide">
+            <div class="ev-avoid-break">
+              <div>
                 <table class="dg-table">
                   <thead>
                     <tr><th class="is-l" style="width: 24%;">Phân loại</th><th class="is-l">Nội dung đánh giá</th><th>Câu</th><th>Điểm chuẩn</th><th>Điểm thực tế</th><th>Tỷ lệ</th></tr>
@@ -223,11 +228,11 @@
                   </tbody>
                 </table>
               </div>
-              <div class="dg-col">
-                <div class="dg-chartcell">
-                  <canvas ref="thkRadarCanvas" data-w="340" data-h="230"></canvas>
+              <div class="dg-row">
+                <div class="dg-col dg-chartcell">
+                  <canvas ref="thkRadarCanvas" data-w="340" data-h="210"></canvas>
                 </div>
-                <div class="dg-chartcell">
+                <div class="dg-col dg-chartcell dg-chartcell--stretch">
                   <canvas ref="thkHorizontalBarCanvas" data-w="340" data-h="96"></canvas>
                   <div class="dg-caption">Ý tưởng sáng tạo giải quyết vấn đề</div>
                 </div>
@@ -256,6 +261,22 @@
               </div>
             </div>
 
+          </div>
+          <footer class="ev-sheet__foot"><span>STEMKEY · Đánh giá đầu kỳ</span><span>{{ general.stu_nm }} · Trang 2/3</span></footer>
+        </section>
+
+        <!-- ================= TRANG 3: KẾT QUẢ ĐÁNH GIÁ NĂNG LỰC TƯ DUY ================= -->
+        <section class="ev-sheet">
+          <header class="dg-head is-slim">
+            <img src="@assets/images/logo/stemkey-logo.png" alt="STEMKEY" class="dg-head__logo" />
+            <div class="dg-head__titles">
+              <p class="dg-head__super">ĐÁNH GIÁ ĐẦU KỲ · {{ general.stu_nm }}</p>
+              <h1 class="dg-head__title">Đánh giá năng lực tư duy toán học</h1>
+            </div>
+            <div class="dg-head__level"><span>Xếp loại</span><strong>{{ thinkingLevel ? thinkingLevel.label : '—' }}</strong></div>
+          </header>
+
+          <div class="ev-sheet__body">
             <div class="ev-avoid-break">
               <h2 class="dg-sec">Kết quả đánh giá năng lực tư duy toán học</h2>
               <table class="dg-table">
@@ -293,7 +314,7 @@
               </div>
             </div>
           </div>
-          <footer class="ev-sheet__foot"><span>STEMKEY · Đánh giá đầu kỳ</span><span>{{ general.stu_nm }} · Trang 2/2</span></footer>
+          <footer class="ev-sheet__foot"><span>STEMKEY · Đánh giá đầu kỳ</span><span>{{ general.stu_nm }} · Trang 3/3</span></footer>
         </section>
       </div>
     </div>
@@ -910,7 +931,10 @@ export default {
 .dg-table .is-l { text-align: left; }
 .dg-table tbody tr:nth-child(even) { background: #fafbfc; }
 .dg-table tfoot td { background: #f1f5f9; font-weight: 700; }
-.dg-qtable th, .dg-qtable td { padding: 1.4mm 0.5mm; }
+.dg-qtable th, .dg-qtable td { padding: 1.4mm 0.5mm; text-align: center !important; vertical-align: middle; }
+.dg-thktable { table-layout: fixed; }
+.dg-thktable .dg-rowhead { text-align: left !important; }
+.dg-wrap { white-space: normal; line-height: 1.2; }
 .dg-rowhead { background: #f8fafc !important; color: #334155 !important; font-weight: 700; white-space: nowrap; padding: 1.4mm 2mm !important; }
 .dg-strong { font-weight: 700; color: #0f172a; }
 .dg-muted { color: #94a3b8; }
@@ -931,6 +955,7 @@ export default {
 .dg-chartcell { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 2mm; padding: 2mm; margin-bottom: 4.5mm; }
 .dg-chartcell canvas, .dg-canvas-mt { display: block; margin: 0 auto; }
 .dg-canvas-mt { margin-top: -2mm; margin-bottom: 4mm; }
+.dg-chartcell--stretch { align-self: stretch; }
 .dg-caption { font-size: 13px; color: #64748b; margin-top: 1mm; }
 
 .dg-comment {
