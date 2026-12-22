@@ -1262,9 +1262,10 @@ export default {
     },
     selectAll: {
       get: function() {
+        // Chỉ coi là "chọn tất cả" khi MỌI dòng của trang hiện tại đều đã được tick
         return (
           this.parents.length > 0 &&
-          parseInt(this.checked_list.length) === parseInt(this.parents.length)
+          this.parents.every(p => this.checked_list.includes(p.id))
         )
       },
       set: function(val) {
@@ -1292,6 +1293,9 @@ export default {
 
     // Lấy dữ liệu danh sách khách hàng chi tiết (API độc lập)
     getData() {
+      // Tải lại danh sách (tìm kiếm / chuyển trang / đổi số dòng) → bỏ các KH đã tick trước đó,
+      // tránh bàn giao lẫn KH của lần lọc/trang trước (sự cố 22/12/2026: chọn 20 nhưng gửi 40)
+      this.checked_list = []
       const startDate = this.searchData.dateRange && this.searchData.dateRange[0]
         ? `${u.dateToString(this.searchData.dateRange[0])}`
         : ''
@@ -1480,11 +1484,24 @@ export default {
       ownerArr.forEach(o => ids.push(o.id))
 
       const postData = {
-        parents: this.checked_list,
+        parents: [...new Set(this.checked_list)],
         owners: ids
       }
+      const ownerNames = ownerArr.map(o => o.label_name || o.name).join(', ')
 
       this.modal_assign.show = false
+      this.$vs.dialog({
+        type: 'confirm',
+        color: 'danger',
+        title: 'Xác nhận bàn giao',
+        text: `Bàn giao ${postData.parents.length} khách hàng cho: ${ownerNames}?`,
+        acceptText: 'Bàn giao',
+        cancelText: 'Hủy',
+        accept: () => this.submitAssign(postData)
+      })
+    },
+
+    submitAssign(postData) {
       this.$vs.loading()
       axios.p('/api/crm/parents/assign_list', postData)
         .then(res => {

@@ -751,9 +751,10 @@ export default {
     },
     selectAll: {
       get: function() {
+        // Chỉ coi là "chọn tất cả" khi MỌI dòng của trang hiện tại đều đã được tick
         return (
           this.parents.length > 0 &&
-          parseInt(this.checked_list.length) === parseInt(this.parents.length)
+          this.parents.every(p => this.checked_list.includes(p.id))
         )
       },
       set: function(value) {
@@ -808,6 +809,9 @@ export default {
       this.getData()
     },
     getData() {
+      // Tải lại danh sách (tìm kiếm / chuyển trang / đổi số dòng) → bỏ các KH đã tick trước đó,
+      // tránh bàn giao lẫn KH của lần lọc/trang trước (sự cố 22/12/2026: chọn 20 nhưng gửi 40)
+      this.checked_list = []
       const startDate = typeof this.searchData.dateRange != 'undefined' && this.searchData.dateRange != '' && this.searchData.dateRange[0] ? `${u.dateToString(this.searchData.dateRange[0])}` : ''
       const endDate = typeof this.searchData.dateRange != 'undefined' && this.searchData.dateRange != '' && this.searchData.dateRange[1] ? `${u.dateToString(this.searchData.dateRange[1])}` : ''
       
@@ -948,28 +952,40 @@ export default {
           })
         }
         const data = {
-          parents: this.checked_list,
+          parents: [...new Set(this.checked_list)],
           owners: ids,
         }
+        const ownerNames = this.owners.map(o => o.label_name || o.name).join(', ')
         this.modal_assign.show = false
-        this.$vs.loading()
-        axios.p(`/api/crm/parents/assign_list`, data)
-          .then((response) => {
-            this.$vs.loading.close()
-            this.$vs.notify({
-              title: 'Thành Công',
-              text: response.data.message,
-              color: 'success',
-              iconPack: 'feather',
-              icon: 'icon-check'
-            })
-            this.getData()
-            this.checked_list = []
-          })
-          .catch((e) => {
-            this.$vs.loading.close()
-          })
+        this.$vs.dialog({
+          type: 'confirm',
+          color: 'danger',
+          title: 'Xác nhận bàn giao',
+          text: `Bàn giao ${data.parents.length} khách hàng cho: ${ownerNames}?`,
+          acceptText: 'Bàn giao',
+          cancelText: 'Hủy',
+          accept: () => this.submitAssign(data)
+        })
       }
+    },
+    submitAssign(data) {
+      this.$vs.loading()
+      axios.p(`/api/crm/parents/assign_list`, data)
+        .then((response) => {
+          this.$vs.loading.close()
+          this.$vs.notify({
+            title: 'Thành Công',
+            text: response.data.message,
+            color: 'success',
+            iconPack: 'feather',
+            icon: 'icon-check'
+          })
+          this.getData()
+          this.checked_list = []
+        })
+        .catch((e) => {
+          this.$vs.loading.close()
+        })
     },
 
     // Mở nhanh modal thêm chăm sóc ngay trên bảng tổng quan
