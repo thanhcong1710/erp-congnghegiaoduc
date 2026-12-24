@@ -18,6 +18,19 @@ export default {
         }
       },
       {
+        path: '/crm/sale-team',
+        name: 'crm-sale-team',
+        component: () => import('@/views/crm/sale-team/index.vue'),
+        meta: {
+          breadcrumb: [
+            { title: 'Home', url: '/' },
+            { title: 'Đội Sale', active: true }
+          ],
+          pageTitle: 'Đội Sale',
+          rule: 'editor'
+        }
+      },
+      {
         path: '/crm/imports',
         name: 'crm-imports',
         component: () => import('@/views/crm/imports/index.vue'),

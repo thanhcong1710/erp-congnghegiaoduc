@@ -56,6 +56,13 @@ export default [
         permission: ['role_70', 'role_69', 'role_686868', 'role_999999'],
       },
       {
+        url: '/crm/sale-team',
+        name: 'Đội Sale',
+        icon: 'UserPlusIcon',
+        slug: 'crm-sale-team',
+        permission: 'role_69', // Trưởng nhóm KD (theo vai trò đang chọn)
+      },
+      {
         url: '/crm/imports',
         name: 'Import',
         icon: 'ArrowUpCircleIcon',

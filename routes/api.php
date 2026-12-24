@@ -153,6 +153,10 @@ Route::group(['middleware' => 'api'], function ($router) {
             // QL bàn giao data: thống kê data mình tạo đã bàn giao + gợi ý chia đều data mới cho Sale
             Route::post('handovers/data', 'ParentHandoversController@data');
             Route::post('handovers/assign', 'ParentHandoversController@assign');
+            // Đội Sale: Trưởng nhóm KD tạo tài khoản + bật/khoá Sale cấp dưới
+            Route::get('sale-team/list', 'SaleTeamController@list');
+            Route::post('sale-team/add', 'SaleTeamController@add');
+            Route::post('sale-team/status', 'SaleTeamController@updateStatus');
             Route::get('ticket/get_all_data/{parent_id}', 'ParentsController@getAllDataTicketByParent');
             Route::post('ticket/add', 'ParentsController@addTicket');
             Route::post('ticket/update', 'ParentsController@updateTicket');
