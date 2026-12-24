@@ -219,7 +219,6 @@ export default {
       const f = this.form
       const h = this.hrm
       const work = [
-        { key: 'branch_id', label: 'Cơ sở', req: !h.can.all_branches, options: h.branches, empty: h.can.all_branches ? 'Khối văn phòng' : 'Chọn cơ sở' },
         { key: 'department_id', label: 'Phòng ban', options: this.activeOptions(h.departments, f.department_id), empty: 'Chưa chọn' },
         { key: 'job_title_id', label: 'Chức danh', options: this.activeOptions(h.titles, f.job_title_id), empty: 'Chưa chọn' },
         { key: 'employee_type', label: 'Loại nhân sự', req: true, options: h.employee_types },
@@ -236,8 +235,9 @@ export default {
 
       const out = [
         {
-          title: 'Thông tin cá nhân',
+          title: 'Thông tin chung',
           fields: [
+            { key: 'branch_id', label: 'Trung tâm', req: !h.can.all_branches, options: h.branches, empty: h.can.all_branches ? 'Khối văn phòng (không thuộc trung tâm)' : 'Chọn trung tâm' },
             { key: 'full_name', label: 'Họ và tên', req: true },
             { key: 'employee_code', label: 'Mã nhân sự', ph: 'Để trống để tự sinh' },
             { key: 'gender', label: 'Giới tính', options: h.genders, empty: 'Chưa chọn' },

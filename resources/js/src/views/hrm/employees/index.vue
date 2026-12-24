@@ -54,7 +54,7 @@
               <th class="col-stt">#</th>
               <th>Nhân sự</th>
               <th>Liên hệ</th>
-              <th style="min-width: 240px;">Cơ sở</th>
+              <th style="min-width: 240px;">Trung tâm</th>
               <th>Phòng ban / Chức danh</th>
               <th class="is-center">Loại</th>
               <th>Ngày vào làm</th>
@@ -120,7 +120,7 @@
     </div>
 
     <vs-popup class="ev-modal ev-page" title="Tạo hồ sơ từ tài khoản ERP" :active.sync="showImport">
-      <p class="ev-hint" style="margin: 0 0 12px;">Các tài khoản đang hoạt động chưa có hồ sơ. Họ tên, SĐT, email và cơ sở lấy từ tài khoản; mã nhân sự = mã đăng nhập.</p>
+      <p class="ev-hint" style="margin: 0 0 12px;">Các tài khoản đang hoạt động chưa có hồ sơ. Họ tên, SĐT, email và trung tâm lấy từ tài khoản; mã nhân sự = mã đăng nhập.</p>
       <div v-if="!users.length" class="ev-state">Tất cả tài khoản đã có hồ sơ</div>
       <template v-else>
         <label class="hrm-check hrm-check--all">
@@ -176,7 +176,7 @@ export default {
     selects() {
       const branches = this.hrm.can.all_branches ? [...this.hrm.branches, { id: -1, name: 'Khối văn phòng' }] : this.hrm.branches
       return [
-        { key: 'branch_id', label: 'Cơ sở', options: branches },
+        { key: 'branch_id', label: 'Trung tâm', options: branches },
         { key: 'department_id', label: 'Phòng ban', options: this.hrm.departments },
         { key: 'job_title_id', label: 'Chức danh', options: this.hrm.titles },
         { key: 'employee_type', label: 'Loại nhân sự', options: this.hrm.employee_types },

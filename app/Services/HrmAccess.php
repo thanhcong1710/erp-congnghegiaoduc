@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Phân quyền + danh mục hằng của module HRM.
  * - hrm_employees: xem; hrm_manage: thêm/sửa/xoá; hrm_salary: lương, ngân hàng, scan HĐLĐ.
- * - Phạm vi: Admin (999999) xem tất cả; vai trò khác chỉ thấy nhân sự thuộc cơ sở mình được gán.
+ * - Phạm vi: Admin (999999) xem tất cả; vai trò khác chỉ thấy nhân sự thuộc trung tâm mình được gán.
  */
 class HrmAccess
 {
@@ -93,7 +93,7 @@ class HrmAccess
         return Auth::user()->checkRole(999999);
     }
 
-    /** Cơ sở được xem: null = tất cả */
+    /** Trung tâm được xem: null = tất cả */
     public static function branchIds()
     {
         if (self::isAdmin()) return null;
@@ -101,7 +101,7 @@ class HrmAccess
         return $ids ?: [0];
     }
 
-    /** Điều kiện SQL phạm vi cơ sở (chỉ chứa số nguyên đã ép kiểu) */
+    /** Điều kiện SQL phạm vi trung tâm (chỉ chứa số nguyên đã ép kiểu) */
     public static function scopeSql($alias = 'e')
     {
         $ids = self::branchIds();

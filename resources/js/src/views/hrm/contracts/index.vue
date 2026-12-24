@@ -25,7 +25,7 @@
           </div>
         </div>
         <div>
-          <label class="ev-field__label">Cơ sở</label>
+          <label class="ev-field__label">Trung tâm</label>
           <select v-model="filters.branch_id" class="ev-input" @change="reload">
             <option value="">Tất cả</option>
             <option v-for="b in hrm.branches" :key="b.id" :value="b.id">{{ b.name }}</option>
@@ -49,7 +49,7 @@
               <th class="col-stt">#</th>
               <th>Số hợp đồng</th>
               <th>Nhân sự</th>
-              <th style="min-width: 240px;">Cơ sở</th>
+              <th style="min-width: 240px;">Trung tâm</th>
               <th>Loại hợp đồng</th>
               <th>Thời hạn</th>
               <th v-if="hrm.can.salary" class="is-right">Lương</th>

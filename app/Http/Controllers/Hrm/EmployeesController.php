@@ -24,7 +24,7 @@ class EmployeesController extends HrmBaseController
     ];
 
     const HISTORY_LABELS = [
-        'branch' => 'Chuyển cơ sở',
+        'branch' => 'Chuyển trung tâm',
         'department' => 'Chuyển phòng ban',
         'title' => 'Đổi chức danh',
         'employee_type' => 'Đổi loại nhân sự',
@@ -177,11 +177,11 @@ class EmployeesController extends HrmBaseController
 
         foreach (['department_id' => 'hrm_departments', 'job_title_id' => 'hrm_job_titles', 'branch_id' => 'branches'] as $f => $table) {
             $row[$f] = (int)$request->input($f) ?: null;
-            if ($row[$f] && !DB::table($table)->where('id', $row[$f])->exists()) return $this->fail('Cơ sở, phòng ban hoặc chức danh không tồn tại');
+            if ($row[$f] && !DB::table($table)->where('id', $row[$f])->exists()) return $this->fail('Trung tâm, phòng ban hoặc chức danh không tồn tại');
         }
         $branches = HrmAccess::branchIds();
         if ($branches !== null && !in_array((int)$row['branch_id'], $branches, true)) {
-            return $this->fail('Vui lòng chọn cơ sở thuộc phạm vi quản lý của bạn');
+            return $this->fail('Vui lòng chọn trung tâm thuộc phạm vi quản lý của bạn');
         }
 
         $code = $this->str($request, 'employee_code', 50);
@@ -250,7 +250,7 @@ class EmployeesController extends HrmBaseController
         return $this->ok($this->freeUsers());
     }
 
-    /** Tạo hồ sơ hàng loạt từ tài khoản ERP: mã nhân sự = mã đăng nhập, cơ sở = cơ sở của tài khoản */
+    /** Tạo hồ sơ hàng loạt từ tài khoản ERP: mã nhân sự = mã đăng nhập, trung tâm = trung tâm của tài khoản */
     public function importUsers(Request $request)
     {
         if ($deny = $this->guard(HrmAccess::canManage())) return $deny;
@@ -268,7 +268,7 @@ class EmployeesController extends HrmBaseController
                     'user_id' => (int)$x->id,
                     'phone' => $x->phone ? mb_substr($x->phone, 0, 20) : null,
                     'email' => $x->email,
-                    // Tài khoản nhiều cơ sở: admin để trống tự chọn sau, người khác lấy cơ sở đầu trong phạm vi
+                    // Tài khoản nhiều trung tâm: admin để trống tự chọn sau, người khác lấy trung tâm đầu trong phạm vi
                     'branch_id' => $branches && ($allowed !== null || count($branches) === 1) ? $branches[0] : null,
                     'employee_type' => 'fulltime',
                     'work_status' => 'working',
