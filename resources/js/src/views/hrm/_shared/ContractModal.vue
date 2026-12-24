@@ -40,11 +40,11 @@
           </div>
           <div>
             <label class="ev-field__label">Đại diện công ty ký</label>
-            <input v-model.trim="form.signer_name" class="ev-input" placeholder="Trống = để chỗ điền tay" />
+            <input v-model.trim="form.signer_name" class="ev-input" placeholder="Trống = lấy theo cấu hình đại diện ký" />
           </div>
           <div>
             <label class="ev-field__label">Chức vụ</label>
-            <input v-model.trim="form.signer_position" class="ev-input" placeholder="VD: Giám đốc" />
+            <input v-model.trim="form.signer_position" class="ev-input" placeholder="Trống = lấy theo cấu hình" />
           </div>
         </div>
 

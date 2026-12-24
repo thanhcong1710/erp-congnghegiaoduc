@@ -54,7 +54,7 @@
                 <td class="ev-strong hrm-cat-nowrap">{{ s.name }}</td>
                 <td v-for="k in ['signer_name', 'signer_position', 'work_location']" :key="k">
                   <span v-if="s[k]">{{ s[k] }}</span>
-                  <span v-else class="ev-person__meta">{{ s.effective[k] || 'Chưa cấu hình (bản in để chỗ trống)' }}</span>
+                  <span v-else class="ev-person__meta">{{ s.effective[k] }}</span>
                 </td>
                 <td class="is-center">
                   <div class="ev-actions"><button v-if="s.can_edit" class="ev-act ev-act--primary" title="Sửa" @click="openSigner(s)"><i class="feather icon-edit-2"></i></button></div>

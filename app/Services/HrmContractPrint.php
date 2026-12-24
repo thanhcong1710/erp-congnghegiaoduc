@@ -38,6 +38,9 @@ class HrmContractPrint
     ];
 
     const COMPANY_ADDRESS = 'VP 4.5-4.6 - Tầng 4 - Tòa nhà T4 Thăng Long Victory, Khu ĐTM Nam An Khánh, xã An Khánh, TP. Hà Nội';
+    /** Đại diện công ty ký khi chưa cấu hình ở /hrm/catalogs */
+    const SIGNER_NAME = 'Nguyễn Cao Hoạt';
+    const SIGNER_POSITION = 'Tổng Giám đốc';
     const DEFAULT_ID_PLACE = 'Cục CSQLHC về TTXH';
     const DOTS = '………………………………';
 
@@ -50,8 +53,8 @@ class HrmContractPrint
         };
         $own = data_get($rows->get((int)$branchId), 'work_location');
         return [
-            'signer_name' => $pick('signer_name'),
-            'signer_position' => $pick('signer_position'),
+            'signer_name' => $pick('signer_name') ?: self::SIGNER_NAME,
+            'signer_position' => $pick('signer_position') ?: self::SIGNER_POSITION,
             'work_location' => $own ?: ($branchId ? PrintInfo::branch($branchId)['address'] : self::COMPANY_ADDRESS),
         ];
     }
@@ -91,14 +94,16 @@ class HrmContractPrint
         $words = $c->basic_salary ? trim(u::convert_number_to_words((int)$c->basic_salary)) : '';
         if ($words !== '' && !preg_match('/đồng$/u', $words)) $words .= ' đồng';
         $probation = $c->contract_type === 'probation';
+        $signer = self::signer($e->branch_id);
+        $signerPosition = $c->signer_position ?: $signer['signer_position'];
         $vars = [
             'contract_number' => $c->contract_number,
             'annex_number' => $c->annex_number ?: 'PL - ' . $c->contract_number,
             'contract_date' => $date($c->contract_date),
             'annex_date' => $date($c->annex_date),
-            'signer_name' => $c->signer_name ?: self::DOTS,
-            'signer_position' => $c->signer_position ?: self::DOTS,
-            'signer_title' => mb_strtoupper($c->signer_position ?: 'Giám đốc'),
+            'signer_name' => $c->signer_name ?: $signer['signer_name'],
+            'signer_position' => $signerPosition,
+            'signer_title' => mb_strtoupper($signerPosition),
             'full_name' => mb_strtoupper($e->full_name),
             'dob' => $date($e->dob),
             'id_card_number' => $e->id_card_number ?: self::DOTS,
