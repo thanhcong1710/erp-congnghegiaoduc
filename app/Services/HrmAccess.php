@@ -45,6 +45,9 @@ class HrmAccess
         'collaborator' => ['Cộng tác viên / Khoán việc', 12],
     ];
 
+    /** Trạng thái ký: in ra → waiting, tải bản scan đã ký lên → signed */
+    const SIGN_STATUSES = ['draft' => 'Nháp', 'waiting' => 'Chờ ký', 'signed' => 'Đã ký'];
+
     /** Loại giấy tờ => [nhãn, có trong checklist bắt buộc] */
     const DOC_TYPES = [
         'id_card' => ['CCCD (bản sao)', true],
@@ -60,10 +63,10 @@ class HrmAccess
 
     private static $ready = null;
 
-    /** Đã chạy migration HRM chưa */
+    /** Đã chạy đủ migration HRM chưa (cột sign_status thuộc migration mới nhất) */
     public static function ready()
     {
-        if (self::$ready === null) self::$ready = Schema::hasTable('hrm_employee_profiles');
+        if (self::$ready === null) self::$ready = Schema::hasColumn('hrm_contracts', 'sign_status');
         return self::$ready;
     }
 
@@ -106,6 +109,19 @@ class HrmAccess
     {
         $ids = self::branchIds();
         return "$alias.deleted_at IS NULL" . ($ids === null ? '' : " AND $alias.branch_id IN (" . implode(',', $ids) . ')');
+    }
+
+    /** Bỏ các cột lương của hợp đồng khi không có quyền; ngược lại tách salary_data thành từng khoản */
+    public static function maskContract($c)
+    {
+        $salary = HrmContractPrint::salaryData($c);
+        unset($c->salary_data);
+        if (!self::canSalary()) {
+            unset($c->basic_salary);
+            return $c;
+        }
+        foreach (HrmContractPrint::SALARY_FIELDS as $f => $label) $c->$f = $salary[$f] ?? null;
+        return $c;
     }
 
     /** Hồ sơ trong phạm vi được xem, không có/không được phép → null */

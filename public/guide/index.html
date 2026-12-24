@@ -3444,7 +3444,7 @@
           <div class="step-desc">
             <ul>
               <li>Lưu <strong>hồ sơ nhân viên</strong> tập trung: thông tin cá nhân, vị trí công việc, liên hệ khẩn cấp, giấy tờ.</li>
-              <li>Theo dõi <strong>hợp đồng lao động</strong> và biết trước hợp đồng nào sắp hết hạn.</li>
+              <li><strong>In hợp đồng lao động</strong> theo chức danh, theo dõi việc ký và biết trước hợp đồng nào sắp hết hạn.</li>
               <li>Tự lưu <strong>lịch sử công tác</strong> mỗi khi chuyển trung tâm, đổi chức danh, điều chỉnh lương.</li>
             </ul>
           </div>
@@ -3464,7 +3464,7 @@
               <tbody>
                 <tr><td><strong>Xem hồ sơ nhân sự</strong></td><td>Xem danh sách, hồ sơ, hợp đồng (không thấy lương), giấy tờ và lịch sử.</td></tr>
                 <tr><td><strong>Thêm / sửa / xoá hồ sơ nhân sự, phòng ban, chức danh</strong></td><td>Gồm cả quyền xem; thêm, sửa, xoá hồ sơ, hợp đồng, giấy tờ và danh mục.</td></tr>
-                <tr><td><strong>Xem &amp; sửa lương, tài khoản ngân hàng, bản scan hợp đồng</strong></td><td>Mở thêm phần lương, ngân hàng và bản scan hợp đồng. Phải cấp <strong>kèm</strong> một trong hai quyền trên.</td></tr>
+                <tr><td><strong>Xem &amp; sửa lương, tài khoản ngân hàng, bản scan hợp đồng</strong></td><td>Mở thêm phần lương, ngân hàng, <strong>in hợp đồng</strong> và bản scan đã ký. Phải cấp <strong>kèm</strong> một trong hai quyền trên.</td></tr>
               </tbody>
             </table>
           </div>
@@ -3514,7 +3514,7 @@
           <div class="step-bullet">1</div>
           <div class="step-title">Khai báo phòng ban và chức danh</div>
           <div class="step-desc">
-            Vào <code>Phòng ban &amp; chức danh</code>, bấm <strong>Thêm</strong> ở từng bảng, nhập tên rồi <strong>Lưu</strong>. Cột <em>Nhân sự</em> cho biết số người chưa nghỉ việc đang thuộc mục đó. Mục đã có hồ sơ sử dụng thì không xoá được, hãy sửa trạng thái thành <em>Ngừng sử dụng</em>.
+            Hệ thống có sẵn 5 phòng ban và 8 chức danh theo bộ mẫu hợp đồng của công ty. Cần thêm thì vào <code>Phòng ban &amp; chức danh</code>, bấm <strong>Thêm</strong> ở từng bảng. Mỗi chức danh gắn với một <strong>phòng ban</strong> và một <strong>mẫu phụ lục hợp đồng</strong>; chức danh không có mẫu thì chỉ in hợp đồng chung. Cột <em>Nhân sự</em> cho biết số người chưa nghỉ việc đang thuộc mục đó. Mục đã có hồ sơ sử dụng thì không xoá được, hãy sửa trạng thái thành <em>Ngừng sử dụng</em>.
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
@@ -3523,13 +3523,35 @@
             </div>
             <div class="screenshot-body">
               <img src="../images/guide/hrm-02-catalogs.jpg" alt="Danh mục phòng ban và chức danh" loading="lazy" onclick="zoomImage(this)">
-              <p class="screenshot-caption">Bấm <strong>Thêm</strong> ở góc mỗi bảng. Danh mục dùng chung cho mọi trung tâm.</p>
+              <p class="screenshot-caption">Dưới tên chức danh là phòng ban và mẫu phụ lục đi kèm. Danh mục dùng chung cho mọi trung tâm.</p>
             </div>
           </div>
         </div>
 
         <div class="step-item">
           <div class="step-bullet">2</div>
+          <div class="step-title">Cấu hình đại diện công ty ký hợp đồng</div>
+          <div class="step-desc">
+            Kéo xuống bảng <strong>Đại diện công ty ký hợp đồng lao động</strong>, bấm nút sửa ở dòng <strong>Mặc định chung</strong>, nhập người đại diện và chức vụ. Trung tâm nào có người ký hoặc địa điểm làm việc riêng thì sửa ở dòng của trung tâm đó, ô để trống sẽ lấy theo mặc định chung.
+          </div>
+          <div class="alert-box alert-info">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>Chưa cấu hình vẫn in được, chỗ người đại diện để trống cho điền tay. Thay đổi chỉ áp dụng cho hợp đồng tạo sau đó.</div>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.3: Cấu hình đại diện ký</span>
+              <span class="file-path">/images/guide/hrm-14-signers.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/hrm-14-signers.jpg" alt="Cấu hình đại diện ký" loading="lazy" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Chữ mờ là giá trị đang lấy theo mặc định.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">3</div>
           <div class="step-title">Tạo hồ sơ từ tài khoản ERP có sẵn</div>
           <div class="step-desc">
             <ol>
@@ -3544,7 +3566,7 @@
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.3: Chọn tài khoản để tạo hồ sơ hàng loạt</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.4: Chọn tài khoản để tạo hồ sơ hàng loạt</span>
               <span class="file-path">/images/guide/hrm-03-import-users.jpg</span>
             </div>
             <div class="screenshot-body">
@@ -3587,7 +3609,7 @@
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.4: Danh sách hồ sơ nhân sự</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.5: Danh sách hồ sơ nhân sự</span>
               <span class="file-path">/images/guide/hrm-04-list.jpg</span>
             </div>
             <div class="screenshot-body">
@@ -3601,11 +3623,11 @@
           <div class="step-bullet">2</div>
           <div class="step-title">Thêm nhân sự mới</div>
           <div class="step-desc">
-            Bấm <strong>Thêm nhân sự</strong>, chọn <strong>Trung tâm</strong> (ô đầu tiên), nhập <strong>Họ và tên</strong>, <strong>Loại nhân sự</strong>, <strong>Trạng thái</strong> (bắt buộc) và các thông tin khác, rồi <strong>Lưu hồ sơ</strong>. Bỏ trống <em>Mã nhân sự</em> thì hệ thống tự sinh dạng <code>NV0001</code>. Mục <em>Tài khoản ERP</em> dùng để liên kết với tài khoản đăng nhập, mỗi tài khoản chỉ gắn với một hồ sơ. Lưu xong, các tab Hợp đồng, Giấy tờ, Lịch sử công tác sẽ hiện ra.
+            Bấm <strong>Thêm nhân sự</strong>, chọn <strong>Trung tâm</strong> (ô đầu tiên), nhập <strong>Họ và tên</strong>, <strong>Loại nhân sự</strong>, <strong>Trạng thái</strong> (bắt buộc) và các thông tin khác, rồi <strong>Lưu hồ sơ</strong>. Bỏ trống <em>Mã nhân sự</em> thì hệ thống tự sinh dạng <code>NV0001</code>. Mục <em>Tài khoản ERP</em> dùng để liên kết với tài khoản đăng nhập, mỗi tài khoản chỉ gắn với một hồ sơ. Chọn <strong>Chức danh</strong> thì phòng ban được chọn theo. Lưu xong, các tab Hợp đồng, Giấy tờ, Lịch sử công tác sẽ hiện ra.<br>Muốn làm hợp đồng ngay thì bấm <strong>Lưu &amp; tạo hợp đồng</strong> (<a href="#chang-13-4">13.4</a>).
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.5: Form thêm nhân sự</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.6: Form thêm nhân sự</span>
               <span class="file-path">/images/guide/hrm-05-add.jpg</span>
             </div>
             <div class="screenshot-body">
@@ -3623,7 +3645,7 @@
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.6: Phần Công việc và Lương trong hồ sơ</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.7: Phần Công việc và Lương trong hồ sơ</span>
               <span class="file-path">/images/guide/hrm-06-work.jpg</span>
             </div>
             <div class="screenshot-body">
@@ -3633,7 +3655,7 @@
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.7: Lịch sử công tác tự ghi sau khi lưu</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.8: Lịch sử công tác tự ghi sau khi lưu</span>
               <span class="file-path">/images/guide/hrm-08-history.jpg</span>
             </div>
             <div class="screenshot-body">
@@ -3663,7 +3685,7 @@
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.8: Cập nhật nhân sự nghỉ việc</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.9: Cập nhật nhân sự nghỉ việc</span>
               <span class="file-path">/images/guide/hrm-07-resigned.jpg</span>
             </div>
             <div class="screenshot-body">
@@ -3677,7 +3699,7 @@
       <section id="chang-13-4" class="guide-section">
         <div class="section-header">
           <span class="section-badge">CHẶNG 13.4</span>
-          <h2 class="section-title">Hợp đồng Lao động & Theo dõi Hết hạn</h2>
+          <h2 class="section-title">Hợp đồng Lao động: Tạo, In, Ký & Theo dõi</h2>
           <span class="section-role"><i class="fa-solid fa-id-card"></i> Quản trị / Nhân sự</span>
         </div>
 
@@ -3690,62 +3712,130 @@
 
         <div class="step-item">
           <div class="step-bullet">1</div>
-          <div class="step-title">Thêm hợp đồng</div>
+          <div class="step-title">Quy trình từ tạo đến ký</div>
           <div class="step-desc">
-            <ol>
-              <li>Mở hồ sơ nhân sự, vào tab <strong>Hợp đồng</strong>, bấm <strong>Thêm hợp đồng</strong>.</li>
-              <li>Chọn loại hợp đồng và <strong>Từ ngày</strong>. <em>Đến ngày</em> được gợi ý theo loại hợp đồng và sửa lại được; loại <em>Không xác định thời hạn</em> không cần ngày kết thúc.</li>
-              <li>Bỏ trống <em>Số hợp đồng</em> nếu muốn hệ thống tự đánh số, rồi bấm <strong>Lưu</strong>.</li>
-              <li>Có quyền lương: bấm nút <i class="fa-solid fa-upload"></i> trên dòng hợp đồng để đính kèm <strong>bản scan</strong>.</li>
-            </ol>
-          </div>
-          <div class="screenshot-container">
-            <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.9: Thêm hợp đồng lao động</span>
-              <span class="file-path">/images/guide/hrm-10-contract-add.jpg</span>
-            </div>
-            <div class="screenshot-body">
-              <img src="../images/guide/hrm-10-contract-add.jpg" alt="Thêm hợp đồng lao động" loading="lazy" onclick="zoomImage(this)">
-              <p class="screenshot-caption"><em>Đến ngày</em> được tự gợi ý theo loại hợp đồng và ngày bắt đầu.</p>
-            </div>
-          </div>
-          <div class="screenshot-container">
-            <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.10: Tab Hợp đồng trong hồ sơ</span>
-              <span class="file-path">/images/guide/hrm-09-contract-tab.jpg</span>
-            </div>
-            <div class="screenshot-body">
-              <img src="../images/guide/hrm-09-contract-tab.jpg" alt="Tab Hợp đồng trong hồ sơ" loading="lazy" onclick="zoomImage(this)">
-              <p class="screenshot-caption">Bản scan đã đính kèm hiện ngay trên dòng hợp đồng, bấm vào tên tệp để tải về.</p>
-            </div>
+            <table class="guide-table">
+              <thead><tr><th>Trạng thái</th><th>Ý nghĩa</th><th>Việc cần làm</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Nháp</strong></td><td>Mới tạo, chưa in.</td><td>Kiểm tra rồi bấm in.</td></tr>
+                <tr><td><strong>Chờ ký</strong></td><td>Đã in, chưa có bản ký.</td><td>Ký, scan và tải lên.</td></tr>
+                <tr><td><strong>Hiệu lực</strong></td><td>Đã tải bản ký lên.</td><td>Nội dung được khoá, theo dõi ngày hết hạn.</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
         <div class="step-item">
           <div class="step-bullet">2</div>
-          <div class="step-title">Theo dõi hợp đồng sắp hết hạn</div>
+          <div class="step-title">Tạo hợp đồng</div>
           <div class="step-desc">
-            Vào menu <code>Hợp đồng lao động</code>, chọn <strong>Sắp hết hạn</strong> (còn tối đa 30 ngày) hoặc <strong>Hết hạn</strong>. Bấm tên nhân sự để mở hồ sơ.
+            <ol>
+              <li>Mở hồ sơ, tab <strong>Hợp đồng</strong>, bấm <strong>Thêm hợp đồng</strong> (hoặc <strong>Lưu &amp; tạo hợp đồng</strong> khi thêm nhân sự).</li>
+              <li>Kiểm tra loại hợp đồng, thời hạn, địa điểm làm việc, người đại diện. Bỏ trống <em>Số hợp đồng</em> để tự đánh số dạng <code>0001/2026/HĐLĐ-STEMKey</code>.</li>
+              <li>Mẫu phụ lục được chọn theo chức danh. Nhập các khoản lương hiện ra bên dưới.</li>
+              <li>Nếu có mục <strong>Thông tin cá nhân còn thiếu để in</strong> thì điền luôn, hệ thống lưu vào hồ sơ.</li>
+              <li>Bấm <strong>Lưu &amp; xem bản in</strong>.</li>
+            </ol>
+            <table class="guide-table">
+              <thead><tr><th>Phụ lục</th><th>Lương cơ bản</th><th>Cần nhập thêm</th></tr></thead>
+              <tbody>
+                <tr><td>Chuyên viên tư vấn tuyển sinh</td><td>5,500,000 (cố định)</td><td>Không</td></tr>
+                <tr><td>Trưởng nhóm tư vấn, Quản lý trung tâm</td><td>6,000,000 (cố định)</td><td>Không</td></tr>
+                <tr><td>Giáo viên</td><td>Tự nhập</td><td>Lương tuân thủ, đơn giá giờ vượt định mức</td></tr>
+                <tr><td>Trưởng nhóm giáo viên</td><td>Gợi ý 8,000,000</td><td>Lương tuân thủ, đơn giá giờ vượt định mức</td></tr>
+                <tr><td>Chăm sóc khách hàng, Trưởng nhóm CSKH</td><td>Gợi ý 5,500,000</td><td>Lương tuân thủ</td></tr>
+                <tr><td>Marketing</td><td>Gợi ý 5,500,000</td><td>Lương KPI</td></tr>
+              </tbody>
+            </table>
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.11: Danh sách hợp đồng sắp hết hạn</span>
-              <span class="file-path">/images/guide/hrm-11-contract-list.jpg</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.10: Tạo hợp đồng lao động</span>
+              <span class="file-path">/images/guide/hrm-10-contract-add.jpg</span>
             </div>
             <div class="screenshot-body">
-              <img src="../images/guide/hrm-11-contract-list.jpg" alt="Danh sách hợp đồng sắp hết hạn" loading="lazy" onclick="zoomImage(this)">
-              <p class="screenshot-caption">Cột <em>Trạng thái</em> báo số ngày còn lại của từng hợp đồng.</p>
+              <img src="../images/guide/hrm-10-contract-add.jpg" alt="Tạo hợp đồng lao động" loading="lazy" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Địa điểm làm việc, người đại diện và mẫu phụ lục được điền sẵn, sửa lại được.</p>
             </div>
           </div>
         </div>
 
         <div class="step-item">
           <div class="step-bullet">3</div>
+          <div class="step-title">In hợp đồng</div>
+          <div class="step-desc">
+            Trang bản in gồm <strong>Hợp đồng lao động</strong> và <strong>Phụ lục</strong>, bỏ tích phần không cần in. Đọc lại nội dung rồi bấm <strong>In</strong>, chọn khổ <strong>A4</strong>, in 2 bản. Lần in đầu tiên chuyển hợp đồng sang <em>Chờ ký</em>. Mở lại trang này bằng nút <i class="fa-solid fa-print"></i> trên dòng hợp đồng.
+          </div>
+          <div class="alert-box alert-warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>Nút In bị mờ khi còn thiếu thông tin, dòng chữ đỏ phía trên ghi rõ thiếu gì. Hợp đồng <em>Chờ ký</em> mà sửa nội dung sẽ quay về <em>Nháp</em> và phải in lại. Loại <em>Cộng tác viên / Khoán việc</em> chưa có mẫu in.</div>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.11: Xem bản in trước khi in</span>
+              <span class="file-path">/images/guide/hrm-15-print.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/hrm-15-print.jpg" alt="Xem bản in trước khi in" loading="lazy" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Nền sọc mờ báo đây là bản nháp, khi in thật sẽ không còn.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">4</div>
+          <div class="step-title">Tải bản đã ký lên</div>
+          <div class="step-desc">
+            Hai bên ký xong, scan hoặc chụp rõ từng trang, bấm nút <i class="fa-solid fa-upload"></i> trên dòng hợp đồng, nhập <strong>Ngày ký</strong>, chọn tệp rồi <strong>Tải lên</strong>. Tải nhầm thì xoá tệp ở tab <em>Giấy tờ</em>, hợp đồng quay lại <em>Chờ ký</em>.
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.12: Tải bản đã ký</span>
+              <span class="file-path">/images/guide/hrm-16-signed-upload.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/hrm-16-signed-upload.jpg" alt="Tải bản đã ký" loading="lazy" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Nhận PDF hoặc ảnh, chọn được nhiều tệp.</p>
+            </div>
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.13: Tab Hợp đồng trong hồ sơ</span>
+              <span class="file-path">/images/guide/hrm-09-contract-tab.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/hrm-09-contract-tab.jpg" alt="Tab Hợp đồng trong hồ sơ" loading="lazy" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Ngày ký và bản scan hiện ngay trên dòng hợp đồng, bấm tên tệp để tải về.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">5</div>
+          <div class="step-title">Theo dõi hợp đồng chưa ký, sắp hết hạn</div>
+          <div class="step-desc">
+            Vào menu <code>Hợp đồng lao động</code>, chọn <strong>Chờ ký</strong> để nhắc nộp bản ký, <strong>Sắp hết hạn</strong> (còn tối đa 30 ngày) hoặc <strong>Hết hạn</strong>. Bấm tên nhân sự để mở hồ sơ.
+          </div>
+          <div class="screenshot-container">
+            <div class="screenshot-header">
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.14: Danh sách hợp đồng lao động</span>
+              <span class="file-path">/images/guide/hrm-11-contract-list.jpg</span>
+            </div>
+            <div class="screenshot-body">
+              <img src="../images/guide/hrm-11-contract-list.jpg" alt="Danh sách hợp đồng lao động" loading="lazy" onclick="zoomImage(this)">
+              <p class="screenshot-caption">Bấm các nhãn phía trên để lọc theo trạng thái. Hợp đồng sắp hết hạn sẽ báo số ngày còn lại.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">6</div>
           <div class="step-title">Gia hạn hoặc chấm dứt</div>
           <div class="step-desc">
             <ul>
               <li><strong>Gia hạn:</strong> <em>thêm hợp đồng mới</em> nối tiếp, không sửa ngày của hợp đồng cũ, để giữ đủ lịch sử ký kết.</li>
               <li><strong>Chấm dứt trước hạn:</strong> sửa hợp đồng, đổi trạng thái thành <em>Đã chấm dứt</em>.</li>
+              <li><strong>Hết thử việc:</strong> thêm hợp đồng mới loại chính thức rồi in, ký lại cả hợp đồng và phụ lục.</li>
             </ul>
           </div>
           <div class="alert-box alert-info">
@@ -3777,7 +3867,7 @@
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.12: Checklist và tệp đính kèm</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.15: Checklist và tệp đính kèm</span>
               <span class="file-path">/images/guide/hrm-12-documents.jpg</span>
             </div>
             <div class="screenshot-body">
@@ -3799,7 +3889,7 @@
           </div>
           <div class="screenshot-container">
             <div class="screenshot-header">
-              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.13: Tải giấy tờ lên</span>
+              <span><i class="fa-regular fa-image mr-1"></i> Hình 13.16: Tải giấy tờ lên</span>
               <span class="file-path">/images/guide/hrm-13-upload.jpg</span>
             </div>
             <div class="screenshot-body">

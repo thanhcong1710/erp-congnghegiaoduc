@@ -128,6 +128,14 @@ const router = new Router({
           }
         },
         {
+          path: '/pages/print/hrm-contract/:id',
+          name: 'print-hrm-contract',
+          component: () => import('@/views/pages/print/hrm_contract.vue'),
+          meta: {
+            rule: 'editor'
+          }
+        },
+        {
           path: '/pages/print/contract-renew/:id',
           name: 'print-contract',
           component: () => import('@/views/pages/print/contract_renew.vue'),

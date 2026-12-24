@@ -45,9 +45,9 @@ class EmployeesController extends HrmBaseController
             'working' => ["e.work_status = 'working'", []],
             'probation' => ["e.work_status = 'working' AND e.employee_type = 'probation'", []],
             'contract_expiring' => ["e.work_status <> 'resigned' AND EXISTS (SELECT 1 FROM hrm_contracts AS c
-                WHERE c.employee_id = e.id AND c.deleted_at IS NULL AND c.status = 1 AND c.end_date <= ?
+                WHERE c.employee_id = e.id AND c.deleted_at IS NULL AND c.status = 1 AND c.sign_status = 'signed' AND c.end_date <= ?
                     AND NOT EXISTS (SELECT 1 FROM hrm_contracts AS n WHERE n.employee_id = e.id AND n.deleted_at IS NULL
-                        AND n.status = 1 AND (n.end_date IS NULL OR n.end_date > c.end_date)))", [$soon]],
+                        AND n.status = 1 AND n.sign_status = 'signed' AND (n.end_date IS NULL OR n.end_date > c.end_date)))", [$soon]],
             'missing_docs' => ["e.work_status <> 'resigned' AND e.missing_count > 0", []],
             'birthday' => ["e.work_status <> 'resigned' AND MONTH(e.dob) = ?", [(int)date('n')]],
         ];
@@ -126,8 +126,8 @@ class EmployeesController extends HrmBaseController
         $history = DB::select('SELECT h.*, us.name AS creator_name FROM hrm_employment_history AS h
             LEFT JOIN users AS us ON us.id = h.creator_id WHERE h.employee_id = ? ORDER BY h.effective_date DESC, h.id DESC', [$e->id]);
 
+        foreach ($contracts as $c) HrmAccess::maskContract($c);
         if (!$salary) {
-            foreach ($contracts as $c) unset($c->basic_salary);
             $documents = array_values(array_filter($documents, function ($d) { return !HrmAccess::isSensitiveDoc($d); }));
             $history = array_values(array_filter($history, function ($h) { return $h->type !== 'salary'; }));
         }

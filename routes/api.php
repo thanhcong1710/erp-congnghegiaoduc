@@ -562,6 +562,8 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('list', 'CatalogsController@list');
                 Route::post('save', 'CatalogsController@save');
                 Route::post('delete', 'CatalogsController@delete');
+                Route::get('signers', 'CatalogsController@signers');
+                Route::post('signers/save', 'CatalogsController@saveSigner');
             });
             Route::prefix('employees')->group(function () {
                 Route::post('list', 'EmployeesController@list');
@@ -574,8 +576,11 @@ Route::group(['middleware' => 'api'], function ($router) {
             });
             Route::prefix('contracts')->group(function () {
                 Route::post('list', 'ContractsController@list');
+                Route::get('form', 'ContractsController@form');
                 Route::post('save', 'ContractsController@save');
                 Route::post('delete', 'ContractsController@delete');
+                Route::get('print/{id}', 'ContractsController@printView');
+                Route::post('print-confirm', 'ContractsController@printConfirm');
             });
             Route::prefix('documents')->group(function () {
                 Route::post('upload', 'DocumentsController@upload');

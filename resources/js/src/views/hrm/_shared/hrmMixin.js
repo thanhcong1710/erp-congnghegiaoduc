@@ -11,7 +11,8 @@ export default {
         ready: true,
         can: { view: false, manage: false, salary: false, all_branches: false },
         branches: [], departments: [], titles: [],
-        employee_types: [], work_statuses: [], genders: [], contract_types: [], doc_types: []
+        employee_types: [], work_statuses: [], genders: [], contract_types: [], doc_types: [],
+        sign_statuses: [], contract_templates: [], salary_fields: []
       }
     }
   },
@@ -54,12 +55,21 @@ export default {
       this.$vs.dialog({ type: 'confirm', color: 'danger', title, text, acceptText, cancelText: 'Hủy', accept })
     },
     contractState(c) {
-      if (c.status != 1) return { text: 'Đã chấm dứt', cls: 'ev-badge--gray' }
+      if (c.status != 1) return { text: c.sign_status === 'signed' ? 'Đã chấm dứt' : 'Đã huỷ', cls: 'ev-badge--gray' }
+      if (c.sign_status === 'draft') return { text: 'Nháp', cls: 'ev-badge--info' }
+      if (c.sign_status === 'waiting') return { text: 'Chờ ký', cls: 'ev-badge--warning' }
       if (!c.end_date) return { text: 'Hiệu lực', cls: 'ev-badge--success' }
       const days = Math.round((new Date(c.end_date) - new Date(todayISO())) / 86400000)
       if (days < 0) return { text: `Hết hạn ${-days} ngày`, cls: 'ev-badge--gray' }
       if (days <= 30) return { text: days ? `Còn ${days} ngày` : 'Hết hạn hôm nay', cls: 'ev-badge--warning' }
       return { text: 'Hiệu lực', cls: 'ev-badge--success' }
+    },
+    // Hợp đồng in được: có mẫu (trừ CTV) và chưa ký, hoặc đã ký từ bản in của phần mềm
+    canPrint(c) {
+      return this.hrm.can.salary && c.contract_type !== 'collaborator' && (c.sign_status !== 'signed' || !!c.printed_at)
+    },
+    openPrint(id) {
+      window.open(`/pages/print/hrm-contract/${id}`, '_blank')
     },
     // Tệp nằm ngoài public nên phải tải kèm token
     async downloadFile(doc) {

@@ -7,7 +7,7 @@
           <span class="ev-hero__icon is-blue"><i class="feather icon-file-text"></i></span>
           <div>
             <h4 class="ev-hero__title">Hợp đồng lao động</h4>
-            <p class="ev-hero__sub">Theo dõi thời hạn hợp đồng của nhân sự. Thêm hợp đồng mới trong hồ sơ từng nhân sự.</p>
+            <p class="ev-hero__sub">In hợp đồng, theo dõi việc ký và thời hạn. Thêm hợp đồng mới trong hồ sơ từng nhân sự.</p>
           </div>
         </div>
         <div class="ev-hero__actions">
@@ -54,7 +54,7 @@
               <th>Thời hạn</th>
               <th v-if="hrm.can.salary" class="is-right">Lương</th>
               <th class="is-center">Trạng thái</th>
-              <th v-if="hrm.can.manage" class="is-center">Thao tác</th>
+              <th v-if="hrm.can.manage || hrm.can.salary" class="is-center">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -72,9 +72,11 @@
               <td class="hrm-nowrap">{{ fmtDate(c.start_date) }} → {{ c.end_date ? fmtDate(c.end_date) : 'Không thời hạn' }}</td>
               <td v-if="hrm.can.salary" class="is-right hrm-nowrap">{{ money(c.basic_salary) }}</td>
               <td class="is-center"><span class="ev-badge" :class="contractState(c).cls">{{ contractState(c).text }}</span></td>
-              <td v-if="hrm.can.manage" class="is-center">
+              <td v-if="hrm.can.manage || hrm.can.salary" class="is-center">
                 <div class="ev-actions">
-                  <button class="ev-act ev-act--primary" title="Sửa" @click="$refs.modal.open({ id: c.employee_id, full_name: c.full_name, employee_code: c.employee_code }, c)"><i class="feather icon-edit-2"></i></button>
+                  <button v-if="canPrint(c)" class="ev-act ev-act--info" title="Xem / in hợp đồng" @click="openPrint(c.id)"><i class="feather icon-printer"></i></button>
+                  <button v-if="hrm.can.manage && hrm.can.salary && c.sign_status !== 'signed' && c.status == 1" class="ev-act ev-act--success" title="Tải bản đã ký" @click="$refs.signed.open(c)"><i class="feather icon-upload"></i></button>
+                  <button v-if="hrm.can.manage" class="ev-act ev-act--primary" title="Sửa" @click="$refs.modal.open(c.employee_id, c.id)"><i class="feather icon-edit-2"></i></button>
                 </div>
               </td>
             </tr>
@@ -85,6 +87,7 @@
         @page="p => { paging.cpage = p; load() }" @per-page="n => { paging.limit = n; reload() }" />
     </div>
     <contract-modal ref="modal" :hrm="hrm" @saved="load" />
+    <signed-upload-modal ref="signed" @saved="load" />
   </div>
 </template>
 
@@ -92,16 +95,17 @@
 import axios from '@/http/axios.js'
 import EvalTableFoot from '@/views/lms/evaluations/_shared/EvalTableFoot.vue'
 import ContractModal from '../_shared/ContractModal.vue'
+import SignedUploadModal from '../_shared/SignedUploadModal.vue'
 import hrmMixin from '../_shared/hrmMixin'
 
 export default {
-  components: { EvalTableFoot, ContractModal },
+  components: { EvalTableFoot, ContractModal, SignedUploadModal },
   mixins: [hrmMixin],
   data() {
     return {
       states: [
-        { id: '', name: 'Tất cả' }, { id: 'active', name: 'Hiệu lực' }, { id: 'expiring', name: 'Sắp hết hạn' },
-        { id: 'expired', name: 'Hết hạn' }, { id: 'terminated', name: 'Đã chấm dứt' }
+        { id: '', name: 'Tất cả' }, { id: 'draft', name: 'Nháp' }, { id: 'waiting', name: 'Chờ ký' }, { id: 'active', name: 'Hiệu lực' }, { id: 'expiring', name: 'Sắp hết hạn' },
+        { id: 'expired', name: 'Hết hạn' }, { id: 'terminated', name: 'Đã chấm dứt / huỷ' }
       ],
       filters: { state: '', keyword: '', branch_id: '', contract_type: '' },
       rows: [],

@@ -18,7 +18,8 @@
         </div>
         <div class="ev-hero__actions">
           <button class="ev-btn ev-btn--ghost" @click="$router.push('/hrm/employees')"><i class="feather icon-arrow-left"></i> Danh sách</button>
-          <button v-if="hrm.can.manage && tab === 'info'" class="ev-btn ev-btn--primary" :disabled="saving" @click="save"><i class="feather icon-check"></i> Lưu hồ sơ</button>
+          <button v-if="isNew" class="ev-btn ev-btn--success" :disabled="saving" @click="save(true)"><i class="feather icon-file-text"></i> Lưu &amp; tạo hợp đồng</button>
+          <button v-if="hrm.can.manage && tab === 'info'" class="ev-btn ev-btn--primary" :disabled="saving" @click="save(false)"><i class="feather icon-check"></i> Lưu hồ sơ</button>
         </div>
       </div>
 
@@ -37,7 +38,7 @@
           <div class="hrm-form">
             <div v-for="f in s.fields" :key="f.key" :class="{ 'is-wide': f.wide }">
               <label class="ev-field__label">{{ f.label }} <span v-if="f.req" class="ev-req">*</span></label>
-              <select v-if="f.options" v-model="form[f.key]" class="ev-input">
+              <select v-if="f.options" v-model="form[f.key]" class="ev-input" @change="onSelect(f.key)">
                 <option v-if="f.empty !== undefined" value="">{{ f.empty }}</option>
                 <option v-for="o in f.options" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>
@@ -51,11 +52,11 @@
       <!-- HỢP ĐỒNG -->
       <div v-if="tab === 'contracts'" class="hrm-body">
         <div v-if="hrm.can.manage" class="hrm-bar">
-          <button class="ev-btn ev-btn--primary" @click="$refs.contract.open(saved)"><i class="feather icon-plus"></i> Thêm hợp đồng</button>
+          <button class="ev-btn ev-btn--primary" @click="$refs.contract.open(id)"><i class="feather icon-plus"></i> Thêm hợp đồng</button>
         </div>
         <div class="ev-table-wrap">
           <table class="ev-table">
-            <thead><tr><th>Số hợp đồng</th><th>Loại</th><th>Thời hạn</th><th v-if="hrm.can.salary" class="is-right">Lương</th><th class="is-center">Trạng thái</th><th v-if="hrm.can.salary">Bản scan</th><th v-if="hrm.can.manage" class="is-center">Thao tác</th></tr></thead>
+            <thead><tr><th>Số hợp đồng</th><th>Loại</th><th>Thời hạn</th><th v-if="hrm.can.salary" class="is-right">Lương</th><th class="is-center">Trạng thái</th><th v-if="hrm.can.salary">Bản đã ký</th><th v-if="hrm.can.manage || hrm.can.salary" class="is-center">Thao tác</th></tr></thead>
             <tbody>
               <tr v-if="!contracts.length"><td colspan="7" class="ev-state">Chưa có hợp đồng lao động</td></tr>
               <tr v-for="c in contracts" :key="c.id">
@@ -65,13 +66,15 @@
                 <td v-if="hrm.can.salary" class="is-right hrm-nowrap">{{ money(c.basic_salary) }}</td>
                 <td class="is-center"><span class="ev-badge" :class="contractState(c).cls">{{ contractState(c).text }}</span></td>
                 <td v-if="hrm.can.salary">
+                  <div v-if="c.signed_date" class="ev-person__meta hrm-nowrap">Ký ngày {{ fmtDate(c.signed_date) }}</div>
                   <a v-for="d in documents.filter(x => x.contract_id == c.id)" :key="d.id" href="#" class="hrm-file" @click.prevent="downloadFile(d)"><i class="feather icon-paperclip"></i> {{ d.file_name }}</a>
                 </td>
-                <td v-if="hrm.can.manage" class="is-center">
+                <td v-if="hrm.can.manage || hrm.can.salary" class="is-center">
                   <div class="ev-actions">
-                    <button v-if="hrm.can.salary" class="ev-act ev-act--info" title="Đính kèm bản scan" @click="openUpload('contract', c)"><i class="feather icon-upload"></i></button>
-                    <button class="ev-act ev-act--primary" title="Sửa" @click="$refs.contract.open(saved, c)"><i class="feather icon-edit-2"></i></button>
-                    <button class="ev-act ev-act--danger" title="Xoá" @click="removeContract(c)"><i class="feather icon-trash-2"></i></button>
+                    <button v-if="canPrint(c)" class="ev-act ev-act--info" title="Xem / in hợp đồng" @click="openPrint(c.id)"><i class="feather icon-printer"></i></button>
+                    <button v-if="hrm.can.manage && hrm.can.salary && (c.status == 1 || c.sign_status === 'signed')" class="ev-act ev-act--success" title="Tải bản đã ký" @click="$refs.signed.open(c)"><i class="feather icon-upload"></i></button>
+                    <button v-if="hrm.can.manage" class="ev-act ev-act--primary" title="Sửa" @click="$refs.contract.open(id, c.id)"><i class="feather icon-edit-2"></i></button>
+                    <button v-if="hrm.can.manage" class="ev-act ev-act--danger" title="Xoá" @click="removeContract(c)"><i class="feather icon-trash-2"></i></button>
                   </div>
                 </td>
               </tr>
@@ -136,17 +139,18 @@
       </div>
     </div>
 
-    <contract-modal ref="contract" :hrm="hrm" @saved="load" />
+    <contract-modal ref="contract" :hrm="hrm" @saved="onContractSaved" />
+    <signed-upload-modal ref="signed" @saved="load" />
 
-    <vs-popup class="ev-modal ev-page" :title="upload.contract ? `Đính kèm bản scan ${upload.contract.contract_number}` : 'Tải giấy tờ lên'" :active.sync="showUpload">
+    <vs-popup class="ev-modal ev-page" title="Tải giấy tờ lên" :active.sync="showUpload">
       <div class="ev-form-grid">
-        <div v-if="!upload.contract">
+        <div>
           <label class="ev-field__label">Loại giấy tờ <span class="ev-req">*</span></label>
           <select v-model="upload.document_type" class="ev-input">
             <option v-for="d in uploadTypes" :key="d.id" :value="d.id">{{ d.name }}</option>
           </select>
         </div>
-        <div v-if="!upload.contract">
+        <div>
           <label class="ev-field__label">Ngày hết hạn</label>
           <input v-model="upload.expiry_date" type="date" class="ev-input" />
         </div>
@@ -172,6 +176,7 @@
 import axios from '@/http/axios.js'
 import MoneyInput from '@/components/MoneyInput.vue'
 import ContractModal from '../_shared/ContractModal.vue'
+import SignedUploadModal from '../_shared/SignedUploadModal.vue'
 import hrmMixin from '../_shared/hrmMixin'
 
 const FIELDS = ['full_name', 'employee_code', 'user_id', 'gender', 'dob', 'phone', 'email', 'id_card_number', 'id_card_date', 'id_card_place',
@@ -180,7 +185,7 @@ const FIELDS = ['full_name', 'employee_code', 'user_id', 'gender', 'dob', 'phone
   'probation_start_date', 'probation_end_date', 'resigned_date', 'resigned_reason', 'base_salary', 'bank_account', 'bank_name', 'note']
 
 export default {
-  components: { MoneyInput, ContractModal },
+  components: { MoneyInput, ContractModal, SignedUploadModal },
   mixins: [hrmMixin],
   data() {
     return {
@@ -197,7 +202,7 @@ export default {
       received: [],
       missing: 0,
       showUpload: false,
-      upload: { document_type: 'id_card', title: '', expiry_date: '', contract: null }
+      upload: { document_type: 'id_card', title: '', expiry_date: '' }
     }
   },
   computed: {
@@ -220,7 +225,7 @@ export default {
       const h = this.hrm
       const work = [
         { key: 'department_id', label: 'Phòng ban', options: this.activeOptions(h.departments, f.department_id), empty: 'Chưa chọn' },
-        { key: 'job_title_id', label: 'Chức danh', options: this.activeOptions(h.titles, f.job_title_id), empty: 'Chưa chọn' },
+        { key: 'job_title_id', label: 'Chức danh', options: this.activeOptions(h.titles, f.job_title_id).filter(t => !f.department_id || !t.department_id || t.department_id == f.department_id), empty: 'Chưa chọn' },
         { key: 'employee_type', label: 'Loại nhân sự', req: true, options: h.employee_types },
         { key: 'start_date', label: 'Ngày vào làm', type: 'date' },
         { key: 'work_status', label: 'Trạng thái', req: true, options: h.work_statuses }
@@ -246,9 +251,9 @@ export default {
             { key: 'email', label: 'Email' },
             { key: 'id_card_number', label: 'Số CCCD' },
             { key: 'id_card_date', label: 'Ngày cấp', type: 'date' },
-            { key: 'id_card_place', label: 'Nơi cấp' },
+            { key: 'id_card_place', label: 'Nơi cấp', ph: 'Trống = Cục CSQLHC về TTXH' },
             { key: 'address', label: 'Địa chỉ thường trú', wide: true },
-            { key: 'current_address', label: 'Chỗ ở hiện tại', wide: true },
+            { key: 'current_address', label: 'Địa chỉ liên hệ (chỗ ở hiện tại)', wide: true, ph: 'Trống = địa chỉ thường trú' },
             { key: 'education', label: 'Trình độ / Chuyên ngành' },
             { key: 'tax_code', label: 'Mã số thuế' },
             { key: 'insurance_number', label: 'Số BHXH' }
@@ -298,7 +303,7 @@ export default {
       this.loadHrm().then(ok => {
         if (!ok) return
         if (this.hrm.can.manage) this.loadUsers()
-        if (!this.isNew) return this.load(true)
+        if (!this.isNew) return this.load(true).then(this.openNewContract)
         if (!this.hrm.can.manage) this.error = 'Bạn không có quyền thêm nhân sự'
         this.tab = 'info'
         this.saved = {}
@@ -329,13 +334,39 @@ export default {
         this.history = d.history
       })
     },
-    save() {
+    // Chức danh thuộc phòng ban nào thì tự chọn phòng ban đó; đổi phòng ban thì bỏ chức danh không còn phù hợp
+    onSelect(key) {
+      const title = this.hrm.titles.find(t => t.id == this.form.job_title_id)
+      if (!title) return
+      if (key === 'department_id' && this.form.department_id && title.department_id && title.department_id != this.form.department_id) this.form.job_title_id = ''
+      if (key === 'job_title_id') {
+        if (title.department_id) this.form.department_id = title.department_id
+        const tpl = this.hrm.contract_templates.find(t => t.id === title.contract_template)
+        if (this.hrm.can.salary && tpl && tpl.salary && !this.form.base_salary) this.form.base_salary = tpl.salary
+      }
+    },
+    // Vừa bấm "Lưu & tạo hợp đồng" ở màn thêm mới
+    openNewContract() {
+      if (this.$route.query.tab !== 'contracts') return
+      this.tab = 'contracts'
+      if (this.$route.query.create) {
+        this.$router.replace({ path: this.$route.path, query: { tab: 'contracts' } })
+        this.$refs.contract.open(this.id)
+      }
+    },
+    // Form hợp đồng có thể bổ sung ngày sinh, CCCD… vào hồ sơ → điền vào ô đang trống ở tab Thông tin (không mất phần đang sửa dở)
+    onContractSaved() {
+      this.load().then(() => {
+        ['dob', 'id_card_number', 'id_card_date', 'address'].forEach(k => { if (!this.form[k]) this.form[k] = this.saved[k] || '' })
+      })
+    },
+    save(thenContract) {
       if (!this.form.full_name) return this.warn('Vui lòng nhập họ tên nhân sự')
       this.saving = true
       axios.p('/api/hrm/employees/save', { ...this.form, id: this.id }).then(res => {
         this.saving = false
         if (!this.notify(res)) return
-        if (this.isNew) this.$router.replace(`/hrm/employees/${res.data.data.id}`)
+        if (this.isNew) this.$router.replace({ path: `/hrm/employees/${res.data.data.id}`, query: thenContract ? { tab: 'contracts', create: 1 } : {} })
         else {
           this.load(true)
           this.loadUsers()
@@ -358,8 +389,8 @@ export default {
         axios.p('/api/hrm/documents/delete', { id: d.id }).then(res => { if (this.notify(res)) this.load() })
       })
     },
-    openUpload(type, contract = null) {
-      this.upload = { document_type: type, title: '', expiry_date: '', contract }
+    openUpload(type) {
+      this.upload = { document_type: type, title: '', expiry_date: '' }
       if (this.$refs.file) this.$refs.file.value = ''
       this.showUpload = true
     },
@@ -374,7 +405,6 @@ export default {
         fd.append('document_type', this.upload.document_type)
         fd.append('title', this.upload.title)
         fd.append('expiry_date', this.upload.expiry_date)
-        if (this.upload.contract) fd.append('contract_id', this.upload.contract.id)
         fd.append('file', file)
         const res = await axios.p('/api/hrm/documents/upload', fd)
         if (res.data.status == 1) ok++

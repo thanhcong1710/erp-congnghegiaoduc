@@ -24,9 +24,11 @@ class DocumentsController extends HrmBaseController
         $type = $this->str($request, 'document_type', 30);
         if (!$type || !isset(HrmAccess::DOC_TYPES[$type])) return $this->fail('Vui lòng chọn loại giấy tờ');
         $contractId = (int)$request->input('contract_id') ?: null;
-        if ($contractId && !DB::table('hrm_contracts')->where(['id' => $contractId, 'employee_id' => $e->id])->whereNull('deleted_at')->exists()) {
-            return $this->fail('Hợp đồng không thuộc nhân sự này');
-        }
+        $contract = $contractId ? DB::table('hrm_contracts')->where(['id' => $contractId, 'employee_id' => $e->id])->whereNull('deleted_at')->first() : null;
+        if ($contractId && !$contract) return $this->fail('Hợp đồng không thuộc nhân sự này');
+        if ($contract && $contract->sign_status !== 'signed' && (int)$contract->status !== 1) return $this->fail('Hợp đồng này đã huỷ');
+        $signedDate = $this->date($request, 'signed_date');
+        if ($signedDate === false || $signedDate > date('Y-m-d')) return $this->fail('Ngày ký không hợp lệ hoặc sau ngày hôm nay');
         $expiry = $this->date($request, 'expiry_date');
         if ($expiry === false) return $this->fail('Ngày hết hạn không hợp lệ');
 
@@ -48,6 +50,13 @@ class DocumentsController extends HrmBaseController
             'file_name' => $name, 'file_path' => $path, 'file_size' => $size, 'expiry_date' => $expiry,
             'creator_id' => Auth::id(), 'created_at' => $now, 'updated_at' => $now,
         ]);
+
+        // Có bản scan đã ký → hợp đồng chuyển Đã ký, khoá sửa nội dung
+        if ($contract && $contract->sign_status !== 'signed') {
+            DB::table('hrm_contracts')->where('id', $contract->id)->update([
+                'sign_status' => 'signed', 'signed_date' => $signedDate ?: date('Y-m-d'), 'updated_at' => $now, 'updator_id' => Auth::id(),
+            ]);
+        }
 
         // Tải lên giấy tờ trong checklist → tự đánh dấu đã nộp
         list($json, $missing) = HrmAccess::packDocs(array_merge(json_decode($e->received_docs ?: '[]', true) ?: [], [$type]));
@@ -71,6 +80,12 @@ class DocumentsController extends HrmBaseController
         $d = $this->find($request->input('id'));
         if (!$d) return $this->fail('Không tìm thấy tệp hoặc bạn không có quyền xoá');
         DB::table('hrm_employee_documents')->where('id', $d->id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        // Xoá hết bản scan → hợp đồng quay lại trước khi ký
+        if ($d->contract_id && !DB::table('hrm_employee_documents')->where('contract_id', $d->contract_id)->whereNull('deleted_at')->exists()) {
+            DB::table('hrm_contracts')->where('id', $d->contract_id)->update([
+                'sign_status' => DB::raw("IF(printed_at IS NULL, 'draft', 'waiting')"), 'signed_date' => null, 'updator_id' => Auth::id(),
+            ]);
+        }
         return $this->ok(null, 'Đã xoá tệp');
     }
 
