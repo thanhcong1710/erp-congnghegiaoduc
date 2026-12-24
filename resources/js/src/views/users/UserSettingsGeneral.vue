@@ -77,6 +77,7 @@ export default {
       this.$vs.loading()
       axios.p('/api/user/update-info', {
         data: { 
+          'phone' : this.phone,
           'name' : this.name,
           'email' : this.email
         }

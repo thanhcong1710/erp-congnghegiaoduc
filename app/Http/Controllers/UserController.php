@@ -14,7 +14,9 @@ class UserController extends Controller
 {
     public function updateInfo(Request $request)
     {
-        $data = $request->data;
+        // Chỉ cho tự sửa thông tin cá nhân, không nhận các trường phân quyền (hrm_id, manager_id, branch_id, status...)
+        $allowed = ['name', 'phone', 'email', 'birthday', 'address', 'gender', 'note'];
+        $data = array_intersect_key((array)$request->data, array_flip($allowed));
         if ($data) {
             $arr_update = [];
             foreach ($data as $k => $item) {
