@@ -329,6 +329,34 @@ export default [
     ]
   },
   {
+    header: 'Nhân sự',
+    icon: 'BriefcaseIcon',
+    permission: 'HRM',
+    items: [
+      {
+        url: '/hrm/employees',
+        name: 'Hồ sơ nhân sự',
+        icon: 'UsersIcon',
+        slug: 'hrm-employees',
+        permission: ['hrm_employees', 'hrm_manage'],
+      },
+      {
+        url: '/hrm/contracts',
+        name: 'Hợp đồng lao động',
+        icon: 'FileTextIcon',
+        slug: 'hrm-contracts',
+        permission: ['hrm_employees', 'hrm_manage'],
+      },
+      {
+        url: '/hrm/catalogs',
+        name: 'Phòng ban & chức danh',
+        icon: 'LayersIcon',
+        slug: 'hrm-catalogs',
+        permission: 'hrm_manage',
+      },
+    ]
+  },
+  {
     header: 'Cấu hình hệ thống',
     icon: 'PackageIcon',
     permission:'Config',

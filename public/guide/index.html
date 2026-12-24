@@ -1243,6 +1243,15 @@
         <li class="nav-item"><a href="#chang-12-6" class="nav-link"><span class="step-num">12.6</span><span>Phân quyền OA & bàn giao</span></a></li>
       </ul>
 
+      <div class="sidebar-title">Nhân sự (HRM)</div>
+      <ul class="nav-list">
+        <li class="nav-item"><a href="#chang-13-1" class="nav-link"><span class="step-num">13.1</span><span>Tổng quan & phân quyền</span></a></li>
+        <li class="nav-item"><a href="#chang-13-2" class="nav-link"><span class="step-num">13.2</span><span>Phòng ban, chức danh & tạo hàng loạt</span></a></li>
+        <li class="nav-item"><a href="#chang-13-3" class="nav-link"><span class="step-num">13.3</span><span>Hồ sơ nhân sự</span></a></li>
+        <li class="nav-item"><a href="#chang-13-4" class="nav-link"><span class="step-num">13.4</span><span>Hợp đồng lao động</span></a></li>
+        <li class="nav-item"><a href="#chang-13-5" class="nav-link"><span class="step-num">13.5</span><span>Giấy tờ & checklist</span></a></li>
+      </ul>
+
       <div class="sidebar-title">Phụ lục</div>
       <ul class="nav-list">
         <li class="nav-item">
@@ -1391,6 +1400,7 @@
                 <tr><td>IG.BH › Khảo sát đầu vào · Đánh giá tuần · Tổng kết lớp · Tổng kết học sinh · Đề kiểm tra IG.BH</td><td>Kiểm tra đầu vào, đánh giá 12 tuần và tổng kết cuối kỳ (<a href="#chang-8-2">8.2–8.4</a>).</td></tr>
                 <tr><td><strong>Marketing</strong></td><td>Chiến dịch · B2B · C2C · Voucher</td><td>Chiến dịch quảng cáo, chính sách đối tác, khách giới thiệu, mã voucher (<a href="#chang-10">10</a>).</td></tr>
                 <tr><td><strong>Zalo OA</strong> <em>(khi đã cấu hình)</em></td><td>Hộp thư Zalo OA · Cấu hình &amp; phân quyền OA</td><td>Chat với phụ huynh qua OA của trung tâm, liên kết phụ huynh, phân quyền &amp; bàn giao (<a href="#chang-12-1">12</a>).</td></tr>
+                <tr><td><strong>Nhân sự</strong> <em>(khi được cấp quyền)</em></td><td>Hồ sơ nhân sự · Hợp đồng lao động · Phòng ban &amp; chức danh</td><td>Quản lý hồ sơ, hợp đồng lao động và giấy tờ của nhân viên (<a href="#chang-13-1">13</a>).</td></tr>
                 <tr><td rowspan="4"><strong>Cấu hình hệ thống</strong></td><td>Trung tâm</td><td>Danh sách cơ sở (<a href="#chang-11-1">11.1</a>).</td></tr>
                 <tr><td>Đào tạo › Khóa học · Chương trình học · Lớp học · Phòng học · Ca học · Ngày nghỉ lễ</td><td>Khai báo khung đào tạo và mở lớp (<a href="#chang-11-1">11.1</a>).</td></tr>
                 <tr><td>Học phí &amp; khách hàng › Gói phí · Mã chiết khấu · Nguồn khách hàng</td><td>Bảng giá, ưu đãi và danh mục nguồn khách hàng (<a href="#chang-11-2">11.2</a>).</td></tr>
@@ -3419,6 +3429,258 @@
       </section>
 
       <!-- ========================================================= -->
+      <!-- CHẶNG 13: NHÂN SỰ (HRM) -->
+      <!-- ========================================================= -->
+      <section id="chang-13-1" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 13.1</span>
+          <h2 class="section-title">Nhân sự (HRM) – Tổng quan & Phân quyền</h2>
+          <span class="section-role"><i class="fa-solid fa-id-card"></i> Quản trị hệ thống</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Module Nhân sự dùng để làm gì?</div>
+          <div class="step-desc">
+            <ul>
+              <li>Lưu <strong>hồ sơ nhân viên</strong> tập trung: thông tin cá nhân, vị trí công việc, liên hệ khẩn cấp, giấy tờ.</li>
+              <li>Theo dõi <strong>hợp đồng lao động</strong> và biết trước hợp đồng nào sắp hết hạn.</li>
+              <li>Tự lưu <strong>lịch sử công tác</strong> mỗi khi chuyển cơ sở, đổi chức danh, điều chỉnh lương.</li>
+            </ul>
+          </div>
+          <div class="alert-box alert-info">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>Hồ sơ nhân sự <strong>tách riêng</strong> với tài khoản đăng nhập ERP: tạo hồ sơ không tạo tài khoản, và đổi trạng thái nghỉ việc không tự khoá tài khoản (<a href="#chang-11-3">11.3</a>).</div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Cấp quyền cho từng chức vụ</div>
+          <div class="step-desc">
+            Mặc định chỉ <strong>Quản trị hệ thống</strong> dùng được module này. Cấp cho chức vụ khác tại <code>Cấu hình hệ thống</code> &rarr; <code>Tài khoản &amp; phân quyền</code> &rarr; <code>Chức vụ, phân quyền</code>, nhóm <strong>Nhân sự (HRM)</strong>:
+            <table class="guide-table">
+              <thead><tr><th>Quyền</th><th>Được làm gì</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Xem hồ sơ nhân sự</strong></td><td>Xem danh sách, hồ sơ, hợp đồng (không thấy lương), giấy tờ và lịch sử.</td></tr>
+                <tr><td><strong>Thêm / sửa / xoá hồ sơ nhân sự, phòng ban, chức danh</strong></td><td>Gồm cả quyền xem; thêm, sửa, xoá hồ sơ, hợp đồng, giấy tờ và danh mục.</td></tr>
+                <tr><td><strong>Xem &amp; sửa lương, tài khoản ngân hàng, bản scan hợp đồng</strong></td><td>Mở thêm phần lương, ngân hàng và bản scan hợp đồng. Phải cấp <strong>kèm</strong> một trong hai quyền trên.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="alert-box alert-warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>Người được cấp quyền cần <strong>đăng xuất và đăng nhập lại</strong> để thấy menu. Chỉ cấp quyền lương cho người thật sự cần.</div>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">3</div>
+          <div class="step-title">Mỗi người thấy hồ sơ nào?</div>
+          <div class="step-desc">
+            <ul>
+              <li><strong>Quản trị hệ thống:</strong> toàn bộ nhân sự, kể cả <em>Khối văn phòng</em> (người không thuộc cơ sở nào).</li>
+              <li><strong>Chức vụ khác:</strong> chỉ nhân sự thuộc các <strong>Trung tâm</strong> được gán cho tài khoản của mình.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-13-2" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 13.2</span>
+          <h2 class="section-title">Thiết lập ban đầu: Phòng ban, Chức danh & Tạo hồ sơ hàng loạt</h2>
+          <span class="section-role"><i class="fa-solid fa-id-card"></i> Quản trị / Nhân sự</span>
+        </div>
+
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">Nhân sự</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Phòng ban &amp; chức danh</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Khai báo phòng ban và chức danh</div>
+          <div class="step-desc">
+            Vào <code>Phòng ban &amp; chức danh</code>, bấm <strong>Thêm</strong> ở từng bảng, nhập tên rồi <strong>Lưu</strong>. Cột <em>Nhân sự</em> cho biết số người chưa nghỉ việc đang thuộc mục đó. Mục đã có hồ sơ sử dụng thì không xoá được, hãy sửa trạng thái thành <em>Ngừng sử dụng</em>.
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Tạo hồ sơ từ tài khoản ERP có sẵn</div>
+          <div class="step-desc">
+            <ol>
+              <li>Vào <code>Hồ sơ nhân sự</code>, bấm <strong>Tạo từ tài khoản</strong>. Danh sách chỉ gồm tài khoản đang hoạt động và chưa có hồ sơ.</li>
+              <li>Tích từng người hoặc <strong>Chọn tất cả</strong>, rồi bấm <strong>Tạo … hồ sơ</strong>.</li>
+              <li>Hệ thống lấy sẵn họ tên, điện thoại, email, cơ sở; <strong>mã nhân sự = mã đăng nhập</strong>.</li>
+            </ol>
+          </div>
+          <div class="alert-box alert-warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>Hồ sơ tạo theo cách này mặc định là <em>Toàn thời gian</em>, <em>Đang làm việc</em>. Hãy mở từng hồ sơ để sửa lại cho đúng và bổ sung chức danh, ngày vào làm. Khi quản trị tạo, tài khoản làm ở nhiều cơ sở sẽ được xếp vào <em>Khối văn phòng</em>, cần chọn lại cơ sở.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-13-3" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 13.3</span>
+          <h2 class="section-title">Hồ sơ Nhân sự: Tra cứu, Thêm mới & Cập nhật</h2>
+          <span class="section-role"><i class="fa-solid fa-id-card"></i> Quản trị / Nhân sự / Quản lý cơ sở</span>
+        </div>
+
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">Nhân sự</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Hồ sơ nhân sự</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Tra cứu và các thẻ đếm nhanh</div>
+          <div class="step-desc">
+            Tìm theo tên, mã, điện thoại, email; lọc theo cơ sở, phòng ban, chức danh, loại nhân sự, trạng thái. Bấm vào một thẻ để lọc nhanh, bấm lại để bỏ lọc:
+            <table class="guide-table">
+              <thead><tr><th>Thẻ</th><th>Ý nghĩa</th></tr></thead>
+              <tbody>
+                <tr><td>Đang làm việc</td><td>Nhân sự đang làm, không gồm người tạm nghỉ và đã nghỉ việc.</td></tr>
+                <tr><td>Thử việc</td><td>Người đang thử việc. Dòng chữ đỏ <em>Quá hạn</em> nghĩa là đã qua ngày kết thúc thử việc.</td></tr>
+                <tr><td>HĐ hết / sắp hết hạn</td><td>Hợp đồng đã hết hoặc còn tối đa 30 ngày mà chưa có hợp đồng nối tiếp.</td></tr>
+                <tr><td>Thiếu giấy tờ</td><td>Chưa nộp đủ giấy tờ trong checklist (<a href="#chang-13-5">13.5</a>).</td></tr>
+                <tr><td>Sinh nhật tháng này</td><td>Để chuẩn bị chúc mừng.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Thêm nhân sự mới</div>
+          <div class="step-desc">
+            Bấm <strong>Thêm nhân sự</strong>, nhập <strong>Họ và tên</strong>, <strong>Loại nhân sự</strong>, <strong>Trạng thái</strong> (bắt buộc) và các thông tin khác, rồi <strong>Lưu hồ sơ</strong>. Bỏ trống <em>Mã nhân sự</em> thì hệ thống tự sinh dạng <code>NV0001</code>. Mục <em>Tài khoản ERP</em> dùng để liên kết với tài khoản đăng nhập, mỗi tài khoản chỉ gắn với một hồ sơ. Lưu xong, các tab Hợp đồng, Giấy tờ, Lịch sử công tác sẽ hiện ra.
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">3</div>
+          <div class="step-title">Chuyển cơ sở, đổi chức danh, điều chỉnh lương</div>
+          <div class="step-desc">
+            Mở hồ sơ, sửa ở tab <strong>Thông tin</strong>, chọn <strong>Ngày hiệu lực thay đổi</strong> (mặc định hôm nay) rồi <strong>Lưu hồ sơ</strong>. Thay đổi về cơ sở, phòng ban, chức danh, loại nhân sự, trạng thái và lương được tự ghi vào tab <strong>Lịch sử công tác</strong>. Người không có quyền lương sẽ không thấy các dòng điều chỉnh lương.
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">4</div>
+          <div class="step-title">Kết thúc thử việc</div>
+          <div class="step-desc">
+            Hệ thống <strong>không tự chuyển</strong> chính thức. Khi có kết quả, đổi <em>Loại nhân sự</em> sang loại phù hợp và thêm hợp đồng mới (<a href="#chang-13-4">13.4</a>).
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">5</div>
+          <div class="step-title">Nhân sự nghỉ việc</div>
+          <div class="step-desc">
+            Đổi <em>Trạng thái</em> thành <strong>Đã nghỉ việc</strong>, nhập <strong>Ngày nghỉ việc</strong> (bắt buộc) và lý do. Hồ sơ vẫn được giữ để tra cứu.
+          </div>
+          <div class="alert-box alert-warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>Đừng dùng nút xoá cho người nghỉ việc, chỉ xoá khi nhập nhầm. Sau đó nhớ bàn giao Zalo OA (<a href="#chang-12-6">12.6</a>), chuyển khách hàng CRM và khoá tài khoản ERP (<a href="#chang-11-3">11.3</a>).</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-13-4" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 13.4</span>
+          <h2 class="section-title">Hợp đồng Lao động & Theo dõi Hết hạn</h2>
+          <span class="section-role"><i class="fa-solid fa-id-card"></i> Quản trị / Nhân sự</span>
+        </div>
+
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">Nhân sự</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Hợp đồng lao động</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Thêm hợp đồng</div>
+          <div class="step-desc">
+            <ol>
+              <li>Mở hồ sơ nhân sự, vào tab <strong>Hợp đồng</strong>, bấm <strong>Thêm hợp đồng</strong>.</li>
+              <li>Chọn loại hợp đồng và <strong>Từ ngày</strong>. <em>Đến ngày</em> được gợi ý theo loại hợp đồng và sửa lại được; loại <em>Không xác định thời hạn</em> không cần ngày kết thúc.</li>
+              <li>Bỏ trống <em>Số hợp đồng</em> nếu muốn hệ thống tự đánh số, rồi bấm <strong>Lưu</strong>.</li>
+              <li>Có quyền lương: bấm nút <i class="fa-solid fa-upload"></i> trên dòng hợp đồng để đính kèm <strong>bản scan</strong>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Theo dõi hợp đồng sắp hết hạn</div>
+          <div class="step-desc">
+            Vào menu <code>Hợp đồng lao động</code>, chọn <strong>Sắp hết hạn</strong> (còn tối đa 30 ngày) hoặc <strong>Hết hạn</strong>. Bấm tên nhân sự để mở hồ sơ.
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">3</div>
+          <div class="step-title">Gia hạn hoặc chấm dứt</div>
+          <div class="step-desc">
+            <ul>
+              <li><strong>Gia hạn:</strong> <em>thêm hợp đồng mới</em> nối tiếp, không sửa ngày của hợp đồng cũ, để giữ đủ lịch sử ký kết.</li>
+              <li><strong>Chấm dứt trước hạn:</strong> sửa hợp đồng, đổi trạng thái thành <em>Đã chấm dứt</em>.</li>
+            </ul>
+          </div>
+          <div class="alert-box alert-info">
+            <i class="fa-solid fa-circle-info"></i>
+            <div>Lương trong hợp đồng và <em>Lương cơ bản</em> trong hồ sơ là hai ô riêng. Ký hợp đồng với mức lương mới thì cập nhật cả hồ sơ.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chang-13-5" class="guide-section">
+        <div class="section-header">
+          <span class="section-badge">CHẶNG 13.5</span>
+          <h2 class="section-title">Giấy tờ Hồ sơ: Checklist & Tệp đính kèm</h2>
+          <span class="section-role"><i class="fa-solid fa-id-card"></i> Quản trị / Nhân sự</span>
+        </div>
+
+        <div class="menu-path-bar">
+          <span class="path-label"><i class="fa-solid fa-bars text-primary"></i> Menu trái:</span>
+          <span class="menu-crumb">Nhân sự</span>
+          <span>&rarr;</span>
+          <span class="menu-crumb">Hồ sơ nhân sự › Tab Giấy tờ</span>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">1</div>
+          <div class="step-title">Đánh dấu giấy tờ đã nộp</div>
+          <div class="step-desc">
+            Checklist gồm: <strong>CCCD (bản sao)</strong>, <strong>Sơ yếu lý lịch / CV</strong>, <strong>Bằng cấp, chứng chỉ</strong>, <strong>Giấy khám sức khoẻ</strong>, <strong>Ảnh thẻ</strong>, <strong>Giấy xác nhận cư trú</strong>. Nhận bản giấy nào thì tích ô đó, hệ thống lưu ngay.
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-bullet">2</div>
+          <div class="step-title">Tải tệp lên</div>
+          <div class="step-desc">
+            Bấm <strong>Tải tệp lên</strong>, chọn loại giấy tờ, ngày hết hạn (nếu có) và tệp. Nhận PDF, ảnh, Word, Excel, tối đa 20MB mỗi tệp, chọn được nhiều tệp cùng lúc. Giấy tờ thuộc checklist sẽ <strong>tự được tích</strong>. Ngày hết hạn đã qua hiện màu đỏ.
+          </div>
+          <div class="alert-box alert-tip">
+            <i class="fa-solid fa-shield-halved"></i>
+            <div>Tệp nhân sự không có link công khai, chỉ người đã đăng nhập và có quyền mới tải được. Tải về máy rồi thì hãy bảo quản cẩn thận và không gửi qua nhóm chat chung.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
       <!-- PHỤ LỤC: CÂU HỎI THƯỜNG GẶP -->
       <!-- ========================================================= -->
       <section id="chang-faq" class="guide-section">
@@ -3442,6 +3704,8 @@
             <tr><td>Gửi Zalo báo “ngoài khung 7 ngày” / “chưa quan tâm OA”</td><td>Phụ huynh lâu không tương tác hoặc đã bỏ quan tâm. Nhờ phụ huynh nhắn lại OA, bật ZNS dự phòng, hoặc gửi link thủ công (<a href="#chang-12-4">12.4</a>).</td></tr>
             <tr><td>Phụ huynh gửi mã nhưng chưa liên kết</td><td>Kiểm tra đúng cú pháp <code>LK + mã 6 ký tự</code> và phụ huynh đã quan tâm OA. Nếu vẫn lỗi, liên kết thủ công trong Hộp thư (<a href="#chang-12-3">12.3</a>).</td></tr>
             <tr><td>Giáo viên nghỉ việc, phụ huynh nhắn vào OA không ai trả lời</td><td>Quản trị OA vào tab <em>Phân quyền &amp; bàn giao</em> &rarr; <strong>Bàn giao</strong> hội thoại sang người mới (<a href="#chang-12-6">12.6</a>).</td></tr>
+            <tr><td>Có quyền Nhân sự nhưng không thấy một nhân viên</td><td>Nhân viên đó thuộc cơ sở bạn không được gán, hoặc chưa chọn cơ sở (<em>Khối văn phòng</em>, chỉ quản trị thấy). Nhờ quản trị kiểm tra (<a href="#chang-13-1">13.1</a>).</td></tr>
+            <tr><td>Không thấy lương hoặc bản scan hợp đồng lao động</td><td>Cần quyền riêng về lương trong nhóm Nhân sự (HRM) (<a href="#chang-13-1">13.1</a>).</td></tr>
             <tr><td>Đổi giáo viên dạy thay cho 1 buổi</td><td><code>LMS</code> &rarr; <code>Vận hành</code> &rarr; <code>Giáo viên &amp; trợ giảng</code>, sửa đúng buổi đó (<a href="#chang-7-2">7.2</a>).</td></tr>
           </tbody>
         </table>

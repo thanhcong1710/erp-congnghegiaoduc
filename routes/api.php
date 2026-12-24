@@ -555,6 +555,35 @@ Route::group(['middleware' => 'api'], function ($router) {
             });
         });
 
+        // HRM – hồ sơ nhân sự
+        Route::prefix('hrm')->namespace('Hrm')->group(function () {
+            Route::get('init', 'CatalogsController@init');
+            Route::prefix('catalogs')->group(function () {
+                Route::post('list', 'CatalogsController@list');
+                Route::post('save', 'CatalogsController@save');
+                Route::post('delete', 'CatalogsController@delete');
+            });
+            Route::prefix('employees')->group(function () {
+                Route::post('list', 'EmployeesController@list');
+                Route::get('show/{id}', 'EmployeesController@show');
+                Route::post('save', 'EmployeesController@save');
+                Route::post('delete', 'EmployeesController@delete');
+                Route::post('checklist', 'EmployeesController@checklist');
+                Route::get('users', 'EmployeesController@users');
+                Route::post('import-users', 'EmployeesController@importUsers');
+            });
+            Route::prefix('contracts')->group(function () {
+                Route::post('list', 'ContractsController@list');
+                Route::post('save', 'ContractsController@save');
+                Route::post('delete', 'ContractsController@delete');
+            });
+            Route::prefix('documents')->group(function () {
+                Route::post('upload', 'DocumentsController@upload');
+                Route::get('download/{id}', 'DocumentsController@download');
+                Route::post('delete', 'DocumentsController@delete');
+            });
+        });
+
         Route::post('dashboard', 'DashboardController@index');
         Route::prefix('dashboard')->group(function () {
             Route::get('role/init', 'RoleDashboardController@init');

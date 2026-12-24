@@ -57,6 +57,7 @@ class TextToSqlService
             FROM INFORMATION_SCHEMA.TABLES 
             WHERE TABLE_SCHEMA = ? 
             AND TABLE_TYPE = 'BASE TABLE'
+            AND TABLE_NAME NOT LIKE 'hrm\\_%'
             ORDER BY TABLE_NAME
         ", [$this->databaseName]);
 
@@ -277,6 +278,11 @@ PROMPT;
 
         // Chỉ cho phép SELECT
         if (!str_starts_with($sql, 'SELECT')) {
+            return false;
+        }
+
+        // Bảng nhân sự (lương, CCCD, ngân hàng) chỉ xem qua module HRM có phân quyền; cột hrm_id của users vẫn dùng được
+        if (preg_match('/\bHRM_(?!ID\b)\w+/', $sql)) {
             return false;
         }
 

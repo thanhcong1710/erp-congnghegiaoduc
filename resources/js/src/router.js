@@ -26,6 +26,7 @@ import CRM from './routers/crm'
 import LMS from './routers/lms'
 import Marketing from './routers/marketing'
 import Zalo from './routers/zalo'
+import HRM from './routers/hrm'
 Vue.use(Router)
 
 const router = new Router({
@@ -41,6 +42,7 @@ const router = new Router({
     LMS.router,
     Marketing.router,
     Zalo.router,
+    HRM.router,
     {
     // =============================================================================
     // MAIN LAYOUT ROUTES
