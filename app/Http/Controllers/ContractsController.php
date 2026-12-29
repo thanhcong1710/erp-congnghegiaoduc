@@ -1152,7 +1152,6 @@ class ContractsController extends Controller
         }
         $total_left_amount = 0;
         $dataContracts = u::query("SELECT c.id, c.code, c.must_charge, c.total_charged, c.debt_amount, c.status,c.real_sessions, c.done_sessions, c.left_sessions,c.summary_sessions, c.tuition_fee_id, c.relearn_from_contract_id,
-                    (SELECT COUNT(id) FROM contracts WHERE relearn_from_contract_id = c.id) AS has_relearned,
                     (SELECT code FROM contracts WHERE id = c.relearn_from_contract_id) AS relearn_from_contract_code,
                     (SELECT name FROM tuition_fee WHERE id=c.tuition_fee_id) AS tuition_fee_name,
                     (SELECT product_id FROM tuition_fee WHERE id=c.tuition_fee_id) AS original_product_id,
@@ -1213,10 +1212,6 @@ class ContractsController extends Controller
         }
         if ($contract->relearn_from_contract_id) {
             return response()->json(['status' => 0, 'message' => 'Đây là bản ghi được tạo ra do học lại nên không được phép học lại tiếp.']);
-        }
-        $check_relearned = u::first("SELECT 1 FROM contracts WHERE relearn_from_contract_id = $contract_id");
-        if ($check_relearned) {
-            return response()->json(['status' => 0, 'message' => 'Bản ghi này đã được tạo học lại rồi.']);
         }
 
         // Tạo bản ghi mới

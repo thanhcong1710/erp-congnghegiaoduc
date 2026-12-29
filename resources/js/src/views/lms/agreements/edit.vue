@@ -539,7 +539,7 @@
                         <div class="flex flex-col items-center justify-center">
                           <span class="mb-1">{{item.label_status}}</span>
                           <div class="flex justify-center items-center mt-1">
-                            <vx-tooltip v-if="agreement.is_admin && !item.relearn_from_contract_id && !item.has_relearned" text="Học lại" position="bottom" class="inline-block mr-2">
+                            <vx-tooltip v-if="agreement.is_admin && !item.relearn_from_contract_id" text="Học lại" position="bottom" class="inline-block mr-2">
                               <vs-button size="small" color="warning" type="filled" icon-pack="feather" icon="icon-refresh-cw" @click="confirmRelearn(item.id)"></vs-button>
                             </vx-tooltip>
                             <vx-tooltip v-if="agreement.can_edit_lower_fee" text="Đổi sản phẩm" position="bottom" class="inline-block">
