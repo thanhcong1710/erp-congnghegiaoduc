@@ -287,6 +287,9 @@ class ContractsController extends Controller
         u::addLogContracts($contract_id);
         $this->syncStudentSource((int)data_get($request, 'student_id'), (int)data_get($request, 'source_id'), (int)data_get($request, 'source_detail_id'));
         $this->syncStudentAspiration((int)data_get($request, 'student_id'), $request->input('aspiration'));
+        if ((int)data_get($request, 'type') > 0) {
+            ParentsController::markPurchasedByStudent((int)data_get($request, 'student_id'), Auth::user()->id);
+        }
         $text_mess = $count_recharge > 0 ? 'tái phí' : 'nhập học';
         LogStudents::logAdd(data_get($student_info, 'student_id'), 'Thêm mới hợp đồng '.$text_mess.' - '.$contract_code, Auth::user()->id);
 

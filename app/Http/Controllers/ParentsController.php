@@ -163,6 +163,7 @@ class ParentsController extends Controller
             )";
         }
         $cond .= self::ownerBranchCond($branch_id, 'p');
+        $cond .= self::contractFilterCond($request->contract_filter, 'p');
 
         $birth_year = array_values(array_filter(array_map('intval', $birth_year)));
         if (!empty($birth_year)) {
@@ -181,7 +182,7 @@ class ParentsController extends Controller
             $cond .= " AND p.next_care_date > '$start_date 00:00:00'";
         }
         //type_search=1
-        $cond_1 = " AND p.care_date IS NULL ";
+        $cond_1 = self::notCaredCond('p');
         //type_search=2
         $cond_2 = " AND DATE_FORMAT(next_care_date,'%Y-%m-%d') = '".date('Y-m-d')."'";
         $cond_3 = " AND next_care_date < '".date('Y-m-d')."' 
@@ -325,6 +326,7 @@ class ParentsController extends Controller
             )";
         }
         $cond .= self::ownerBranchCond($branch_id, 'p');
+        $cond .= self::contractFilterCond($request->contract_filter, 'p');
 
         $birth_year = array_values(array_filter(array_map('intval', $birth_year)));
         if (!empty($birth_year)) {
@@ -355,7 +357,7 @@ class ParentsController extends Controller
         if ($assign_start !== '') $cond .= " AND COALESCE(p.last_assign_date, p.created_at) >= '$assign_start 00:00:00'";
         if ($assign_end !== '') $cond .= " AND COALESCE(p.last_assign_date, p.created_at) <= '$assign_end 23:59:59'";
         // type_search tabs
-        $cond_1 = " AND p.care_date IS NULL ";
+        $cond_1 = self::notCaredCond('p');
         $cond_2 = " AND DATE_FORMAT(next_care_date,'%Y-%m-%d') = '" . date('Y-m-d') . "'";
         $cond_3 = " AND next_care_date < '" . date('Y-m-d') . "' 
             AND (p.care_date < p.next_care_date OR p.care_date IS NULL) ";
@@ -1023,6 +1025,21 @@ class ParentsController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * Tab "Chưa chăm sóc": chưa có lịch sử chăm sóc của bất kỳ ai.
+     * Không dùng crm_parents.care_date vì cột này chỉ tính lần chăm sóc của người phụ trách hiện tại.
+     */
+    private static function notCaredCond($alias = 'p'){
+        return " AND NOT EXISTS (SELECT 1 FROM crm_customer_care AS cc WHERE cc.parent_id = $alias.id AND cc.status = 1) ";
+    }
+
+    /** Bộ lọc Hợp đồng: has = đã có HĐ, none = chưa có (cùng cách đếm với cột Hợp đồng ở danh sách chi tiết) */
+    private static function contractFilterCond($value, $alias = 'p'){
+        if (!in_array($value, ['has', 'none'], true)) return '';
+        return ($value === 'has' ? " AND EXISTS " : " AND NOT EXISTS ")
+            ."(SELECT 1 FROM crm_students AS fcs INNER JOIN contracts AS fct ON fct.student_id = fcs.lms_id WHERE fcs.parent_id = $alias.id AND fct.status > 0) ";
+    }
+
     public function processParentLock(){
         u::query("UPDATE crm_parents SET is_lock = 1");
         u::query("UPDATE crm_parents AS p SET p.care_date=(SELECT care_date FROM crm_customer_care WHERE parent_id=p.id AND creator_id=p.owner_id AND `status`=1 ORDER BY id DESC LIMIT 1)");
@@ -1041,11 +1058,34 @@ class ParentsController extends Controller
         return true;
     }
 
+    /** Trạng thái KH: 10 = Đã mua gói phí, 11 = Đến hạn tái tục, 12 = Danh sách đen (u.levelOptionsParent ở FE) */
+    const STATUS_PURCHASED = 10;
+    const STATUS_RENEWAL = 11;
+    const STATUS_BLACKLIST = 12;
+
+    /** Cron 00:00: KH đã có hợp đồng (type>0) → "10. KH Đã mua gói phí", giữ nguyên KH đến hạn tái tục / danh sách đen */
     public static function processGetStatus(){
-        u::query(" UPDATE crm_parents AS p
-            LEFT JOIN crm_students AS s ON s.parent_id = p.id
-            SET p.`status` = 8
-            WHERE (SELECT count(id) FROM contracts WHERE student_id = s.id AND type>0) >0 ");
+        $keep = implode(',', [self::STATUS_PURCHASED, self::STATUS_RENEWAL, self::STATUS_BLACKLIST]);
+        $rows = u::query("SELECT p.id, p.status FROM crm_parents AS p
+            WHERE IFNULL(p.status, 0) NOT IN ($keep)
+                AND EXISTS (SELECT 1 FROM crm_students AS s INNER JOIN contracts AS c ON c.student_id = s.lms_id
+                    WHERE s.parent_id = p.id AND c.type > 0 AND c.status > 0)");
+        foreach ($rows as $row) {
+            self::setPurchased($row, 0);
+        }
+    }
+
+    /** Thêm hợp đồng xong → chuyển KH của học sinh sang "10. KH Đã mua gói phí" (trừ danh sách đen) */
+    public static function markPurchasedByStudent($student_id, $user_id){
+        $row = u::first("SELECT p.id, p.status FROM crm_students AS s INNER JOIN crm_parents AS p ON p.id = s.parent_id
+            WHERE s.lms_id = ".(int)$student_id." ORDER BY s.id DESC LIMIT 1");
+        if (!$row || in_array((int)$row->status, [self::STATUS_PURCHASED, self::STATUS_BLACKLIST], true)) return;
+        self::setPurchased($row, (int)$user_id);
+    }
+
+    private static function setPurchased($parent, $user_id){
+        u::updateSimpleRow(array('status' => self::STATUS_PURCHASED), array('id' => (int)$parent->id), 'crm_parents');
+        LogParents::logStatus((int)$parent->id, $parent->status, self::STATUS_PURCHASED, $user_id);
     }
 
     public static function processCrmStudent(){

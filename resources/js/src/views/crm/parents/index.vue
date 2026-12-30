@@ -213,6 +213,23 @@
               <span slot="noResult">Không tìm thấy dữ liệu</span>
             </multiselect>
           </div>
+
+          <!-- Hợp đồng -->
+          <div class="vx-col sm:w-1/2 md:w-1/3 lg:w-1/4 w-full mb-4">
+            <label class="custom-filter-label">
+              <i class="feather icon-file-text text-primary mr-1"></i> Hợp đồng
+            </label>
+            <multiselect
+              name="search_contract"
+              placeholder="Tất cả"
+              v-model="searchData.contract_filter"
+              :options="contractFilterOptions"
+              label="label"
+              :searchable="false"
+              track-by="id"
+              selectedLabel="" selectLabel="" deselectLabel=""
+            ></multiselect>
+          </div>
         </div>
 
         <!-- ACTION BUTTONS VÀ CHUYỂN CHẾ ĐỘ XEM -->
@@ -643,6 +660,7 @@ export default {
         keyword: '',
         arr_birth_year: [],
         arr_branch: [],
+        contract_filter: null,
         arr_status: '',
         arr_product: '',
         arr_level: '',
@@ -660,6 +678,10 @@ export default {
         type_search: 0,
       },
       statusOptions: u.levelOptionsParent,
+      contractFilterOptions: [
+        { id: 'has', label: 'Đã có hợp đồng' },
+        { id: 'none', label: 'Chưa có hợp đồng' }
+      ],
       users_manager_list: [],
       source_list: [],
       source_detail_list: [],
@@ -737,6 +759,7 @@ export default {
       if (this.searchData.arr_source_detail && this.searchData.arr_source_detail.length) count++
       if (this.searchData.arr_product && this.searchData.arr_product.length) count++
       if (this.searchData.arr_birth_year && this.searchData.arr_birth_year.length) count++
+      if (this.searchData.contract_filter) count++
       if (this.searchData.arr_branch && this.searchData.arr_branch.length) count++
       return count
     },
@@ -806,6 +829,7 @@ export default {
       this.searchData.arr_product = ''
       this.searchData.arr_birth_year = []
       this.searchData.arr_branch = []
+      this.searchData.contract_filter = null
       this.searchData.arr_level = ''
       this.searchData.arr_owner = ''
       this.searchData.arr_source = ''
@@ -889,6 +913,7 @@ export default {
         end_date: endDate,
         birth_year: this.searchData.arr_birth_year || [],
         branch_id: (this.searchData.arr_branch || []).map(b => b.id),
+        contract_filter: this.searchData.contract_filter ? this.searchData.contract_filter.id : '',
         pagination: this.pagination,
         type_search: this.searchData.type_search
       }

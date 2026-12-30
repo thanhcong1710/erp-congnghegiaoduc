@@ -252,6 +252,23 @@
               <span slot="noResult">Không tìm thấy dữ liệu</span>
             </multiselect>
           </div>
+
+          <!-- Hợp đồng -->
+          <div class="vx-col sm:w-1/2 md:w-1/3 lg:w-1/4 w-full mb-4">
+            <label class="custom-filter-label">
+              <i class="feather icon-file-text text-primary mr-1"></i> Hợp đồng
+            </label>
+            <multiselect
+              name="search_contract"
+              placeholder="Tất cả"
+              v-model="searchData.contract_filter"
+              :options="contractFilterOptions"
+              label="label"
+              :searchable="false"
+              track-by="id"
+              selectedLabel="" selectLabel="" deselectLabel=""
+            ></multiselect>
+          </div>
         </div>
 
         <!-- ACTION TOOLBAR VÀ NÚT CHUYỂN CHẾ ĐỘ XEM -->
@@ -376,6 +393,8 @@
                 <th style="width: 200px;">Họ và tên</th>
                 <!-- Cột 5: Lịch sử chăm sóc -->
                 <th style="width: 320px;">Lịch sử chăm sóc</th>
+                <!-- Hợp đồng -->
+                <th class="th-center" style="width: 90px;">Hợp đồng</th>
                 <!-- Cột 6: Ghi chú -->
                 <th style="width: 300px;">Ghi chú</th>
                 <!-- Cột 7: Người quản lý -->
@@ -386,8 +405,6 @@
                 <th style="width: 160px;">Quản lý đầu tiên</th>
                 <!-- Cột 9: Người tạo -->
                 <th style="width: 160px;">Người tạo</th>
-                <!-- Cột 10: Hợp đồng -->
-                <th class="th-center" style="width: 90px;">Hợp đồng</th>
                 <!-- Cột 11: Tỉnh thành -->
                 <th style="width: 130px;">Tỉnh thành</th>
                 <!-- Cột 12: Địa chỉ -->
@@ -542,6 +559,16 @@
                   </div>
                 </td>
 
+                <!-- Hợp đồng -->
+                <td class="td-center">
+                  <span 
+                    class="contract-badge" 
+                    :class="item.contract_count > 0 ? 'contract-badge-green' : 'contract-badge-zero'"
+                  >
+                    {{ item.contract_count || 0 }}
+                  </span>
+                </td>
+
                 <!-- Cột 8: Ghi chú -->
                 <td>
                   <div class="notes-bullet-box cell-scroll-box">
@@ -586,16 +613,6 @@
                 <!-- Cột 9: Người tạo -->
                 <td class="text-gray-700 text-sm">
                   {{ item.creator_name || '-' }}
-                </td>
-
-                <!-- Cột 10: Hợp đồng -->
-                <td class="td-center">
-                  <span 
-                    class="contract-badge" 
-                    :class="item.contract_count > 0 ? 'contract-badge-green' : 'contract-badge-zero'"
-                  >
-                    {{ item.contract_count || 0 }}
-                  </span>
                 </td>
 
                 <!-- Cột 11: Tỉnh thành -->
@@ -1095,6 +1112,7 @@ export default {
         keyword: '',
         arr_birth_year: [],
         arr_branch: [],
+        contract_filter: null,
         arr_status: '',
         arr_product: '',
         arr_level: '',
@@ -1114,6 +1132,10 @@ export default {
         type_search: 0,
       },
       statusOptions: u.levelOptionsParent,
+      contractFilterOptions: [
+        { id: 'has', label: 'Đã có hợp đồng' },
+        { id: 'none', label: 'Chưa có hợp đồng' }
+      ],
       users_manager_list: [],
       source_list: [],
       source_detail_list: [],
@@ -1242,6 +1264,7 @@ export default {
       if (this.searchData.arr_source_detail && this.searchData.arr_source_detail.length) count++
       if (this.searchData.arr_product && this.searchData.arr_product.length) count++
       if (this.searchData.arr_birth_year && this.searchData.arr_birth_year.length) count++
+      if (this.searchData.contract_filter) count++
       if (this.searchData.arr_branch && this.searchData.arr_branch.length) count++
       if (this.searchData.createdRange && this.searchData.createdRange.length && this.searchData.createdRange[0]) count++
       if (this.searchData.assignRange && this.searchData.assignRange.length && this.searchData.assignRange[0]) count++
@@ -1336,6 +1359,7 @@ export default {
         assign_end: this.rangeDate(this.searchData.assignRange, 1),
         birth_year: this.searchData.arr_birth_year || [],
         branch_id: (this.searchData.arr_branch || []).map(b => b.id),
+        contract_filter: this.searchData.contract_filter ? this.searchData.contract_filter.id : '',
         pagination: this.pagination,
         type_search: this.searchData.type_search
       }
@@ -1404,6 +1428,7 @@ export default {
       this.searchData.arr_product = ''
       this.searchData.arr_birth_year = []
       this.searchData.arr_branch = []
+      this.searchData.contract_filter = null
       this.searchData.arr_level = ''
       this.searchData.arr_owner = ''
       this.searchData.arr_source = ''
