@@ -9,7 +9,7 @@
           </div>
           <div>
             <h5 class="font-bold text-gray-800 text-base mb-0">Bộ lọc lịch sử chăm sóc</h5>
-            <p class="text-xs text-gray-400 mb-0">Tra cứu nhanh cuộc gọi, ghi chú chăm sóc theo nhân viên và trạng thái</p>
+            <p class="text-xs text-gray-400 mb-0">Tra cứu nhanh cuộc gọi, ghi chú chăm sóc theo nhân viên và thời gian</p>
           </div>
         </div>
         <div class="flex items-center">
@@ -84,30 +84,6 @@
               placeholder="Chọn khoảng ngày chăm sóc"
             ></date-picker>
           </div>
-
-          <!-- 4. Trạng thái cuộc gọi -->
-          <div class="vx-col sm:w-1/2 md:w-1/4 w-full mb-4">
-            <label class="custom-filter-label">
-              <i class="feather icon-phone-call text-primary mr-1"></i> Trạng thái cuộc gọi
-            </label>
-            <multiselect
-              name="search_call_status"
-              placeholder="Tất cả trạng thái cuộc gọi"
-              v-model="searchData.arr_call_status"
-              :options="callStatusOptions"
-              label="label"
-              :close-on-select="false"
-              :hide-selected="true"
-              :multiple="true"
-              :searchable="true"
-              track-by="id"
-              selectedLabel=""
-              selectLabel=""
-              deselectLabel=""
-            >
-              <span slot="noResult">Không tìm thấy dữ liệu</span>
-            </multiselect>
-          </div>
         </div>
 
         <!-- ACTION BUTTONS -->
@@ -130,7 +106,7 @@
       <!-- BẢNG DANH SÁCH CHĂM SÓC NÂNG CẤP CHUẨN ERP -->
       <div class="care-table-wrapper mt-3">
         <div class="care-table-scroll">
-          <table class="care-custom-table" style="min-width: 1450px">
+          <table class="care-custom-table" style="min-width: 1270px">
             <thead>
               <tr>
                 <th class="th-center" style="width: 60px;">STT</th>
@@ -139,7 +115,6 @@
                 <th class="th-center" style="width: 130px;">Số điện thoại</th>
                 <th style="width: 160px;">Người phụ trách</th>
                 <th class="th-center" style="width: 130px;">Phương thức</th>
-                <th class="th-center" style="width: 180px;">Trạng thái cuộc gọi</th>
                 <th style="width: 380px;">Nội dung chăm sóc</th>
                 <th class="th-center" style="width: 140px;">Lịch hẹn tiếp theo</th>
                 <th class="th-center" style="width: 90px;">Thao tác</th>
@@ -190,14 +165,6 @@
                   </span>
                 </td>
 
-                <!-- Trạng thái cuộc gọi -->
-                <td class="td-center">
-                  <span v-if="item.call_status_label" class="call-status-badge" :class="getCallStatusClass(item.call_status)">
-                    {{ item.call_status_label }}
-                  </span>
-                  <span v-else class="text-gray-400 text-xs">-</span>
-                </td>
-
                 <!-- Nội dung chăm sóc -->
                 <td>
                   <div class="care-content-box">
@@ -231,7 +198,7 @@
 
               <!-- Trống dữ liệu -->
               <tr v-if="!cares || cares.length === 0">
-                <td colspan="10" class="text-center py-8 text-gray-400">
+                <td colspan="9" class="text-center py-8 text-gray-400">
                   <i class="feather icon-inbox text-3xl mb-2 block"></i>
                   Không có dữ liệu chăm sóc nào phù hợp với bộ lọc
                 </td>
@@ -298,11 +265,8 @@ export default {
         keyword: '',
         arr_creator: [],
         creator_id: [],
-        arr_call_status: [],
-        call_status: [],
         dateRange: ''
       },
-      callStatusOptions: u.statusOptionsCare,
       care_users_list: [],
       datepickerOptions: {
         closed: true,
@@ -341,7 +305,6 @@ export default {
       if (this.searchData.keyword && this.searchData.keyword.trim()) count++
       if (this.searchData.dateRange && this.searchData.dateRange.length && this.searchData.dateRange[0]) count++
       if (this.searchData.arr_creator && this.searchData.arr_creator.length) count++
-      if (this.searchData.arr_call_status && this.searchData.arr_call_status.length) count++
       return count
     }
   },
@@ -360,8 +323,6 @@ export default {
       this.searchData.keyword = ''
       this.searchData.arr_creator = []
       this.searchData.creator_id = []
-      this.searchData.arr_call_status = []
-      this.searchData.call_status = []
       this.searchData.dateRange = ''
       this.pagination.cpage = 1
       this.getData()
@@ -390,18 +351,9 @@ export default {
       }
       this.searchData.creator_id = ids_creator
 
-      const ids_call_status = []
-      if (this.searchData.arr_call_status && this.searchData.arr_call_status.length) {
-        this.searchData.arr_call_status.forEach((item) => {
-          ids_call_status.push(item.id)
-        })
-      }
-      this.searchData.call_status = ids_call_status
-
       const data = {
         keyword: this.searchData.keyword,
         creator_id: this.searchData.creator_id,
-        call_status: this.searchData.call_status,
         start_date: startDate,
         end_date: endDate,
         pagination: this.pagination
@@ -460,13 +412,6 @@ export default {
       if (m === 4) return 'method-sms'
       if (m === 5) return 'method-zalo'
       return 'method-default'
-    },
-    getCallStatusClass(status) {
-      const s = Number(status)
-      if (s === 1 || s === 9 || s === 10) return 'status-badge-success'
-      if (s === 2 || s === 4 || s === 11) return 'status-badge-danger'
-      if (s === 5 || s === 3) return 'status-badge-warning'
-      return 'status-badge-default'
     }
   }
 }
@@ -632,31 +577,6 @@ export default {
 .method-default {
   background: #f1f5f9;
   color: #475569;
-}
-
-/* TRẠNG THÁI CUỘC GỌI BADGES */
-.call-status-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11.5px;
-  font-weight: 500;
-}
-.status-badge-success {
-  background: #dcfce7;
-  color: #16a34a;
-}
-.status-badge-danger {
-  background: #fee2e2;
-  color: #dc2626;
-}
-.status-badge-warning {
-  background: #fef3c7;
-  color: #d97706;
-}
-.status-badge-default {
-  background: #f1f5f9;
-  color: #64748b;
 }
 
 /* NỘI DUNG CHĂM SÓC */

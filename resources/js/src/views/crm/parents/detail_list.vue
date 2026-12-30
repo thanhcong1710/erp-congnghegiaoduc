@@ -40,7 +40,7 @@
               class="w-full custom-input" 
               placeholder="Tên khách hàng, số điện thoại..." 
               v-model="searchData.keyword"
-              @keyup.enter="getData"
+              @keyup.enter="search"
             ></vs-input>
           </div>
 
@@ -262,7 +262,7 @@
                 <i class="fa fa-plus mr-1"></i> Thêm mới
               </vs-button>
             </router-link>  
-            <vs-button class="mr-3 mb-2 shadow-btn" color="primary" @click="getData">
+            <vs-button class="mr-3 mb-2 shadow-btn" color="primary" @click="search">
               <i class="fa fa-search mr-1"></i> Tìm kiếm
             </vs-button>
             <vs-button color="dark" type="border" class="mb-2 mr-3" @click="reset">
@@ -531,9 +531,6 @@
                       </span>
                       <span class="care-method-badge" v-if="care.method_name">
                         [{{ care.method_name }}]
-                      </span>
-                      <span class="care-status-badge text-danger" v-if="care.call_status_label">
-                        ({{ care.call_status_label }}):
                       </span>
                       <span class="care-text text-gray-700">
                         {{ care.note }}
@@ -880,15 +877,6 @@
           </select>
         </div>
 
-        <!-- Trạng thái cuộc gọi (khi phương thức là Điện thoại) -->
-        <div class="vx-col md:w-1/2 w-full mb-3" v-if="Number(care_form.method_id) === 1">
-          <label class="font-medium text-sm">Trạng thái cuộc gọi</label>
-          <select class="vs-inputx vs-input--input normal" v-model="care_form.call_status">
-            <option value="">Chọn trạng thái</option>
-            <option v-for="cst in statusOptionsCare" :key="cst.id" :value="cst.id">{{ cst.label }}</option>
-          </select>
-        </div>
-
         <!-- Lịch chăm sóc tiếp theo -->
         <div class="vx-col md:w-1/2 w-full mb-3">
           <label class="font-medium text-sm">Lịch chăm sóc tiếp theo</label>
@@ -1126,7 +1114,6 @@ export default {
         type_search: 0,
       },
       statusOptions: u.levelOptionsParent,
-      statusOptionsCare: u.statusOptionsCare,
       users_manager_list: [],
       source_list: [],
       source_detail_list: [],
@@ -1363,11 +1350,19 @@ export default {
           this.total = response.data.detail_total || this.total
           this.foreign_matches = response.data.foreign_matches || []
           this.pagination = response.data.paging || this.pagination
+          // Trang đang nhớ không còn dữ liệu (danh sách ngắn lại) → lùi về trang cuối
+          if (!this.parents.length && this.pagination.total > 0 && this.pagination.cpage > this.pagination.lpage) {
+            this.pagination.cpage = this.pagination.lpage
+            this.getData()
+            return
+          }
+          this.savePage()
           setTimeout(() => {
             this.pagination.init = 1
           }, 300)
         })
         .catch(err => {
+          this.pagination.init = 1
           console.error(err)
           this.$vs.loading.close()
           this.$vs.notify({
@@ -1380,7 +1375,30 @@ export default {
         })
     },
 
+    // Nhớ trang + số dòng đang xem (theo tab trình duyệt) để vào hồ sơ KH rồi quay ra vẫn ở đúng trang
+    savePage() {
+      sessionStorage.setItem('parents_detail_page', JSON.stringify({ cpage: this.pagination.cpage, limit: this.pagination.limit }))
+    },
+    restorePage() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('parents_detail_page')) || {}
+        if (Number(saved.cpage) > 0) this.pagination.cpage = Number(saved.cpage)
+        if (this.limitSource.includes(Number(saved.limit))) this.pagination.limit = Number(saved.limit)
+      } catch (e) {
+        console.error(e)
+      }
+    },
+    // Về trang 1; tắt init để vs-pagination không gọi tải dữ liệu thêm lần nữa
+    toFirstPage() {
+      this.pagination.init = 0
+      this.pagination.cpage = 1
+    },
+    search() {
+      this.toFirstPage()
+      this.getData()
+    },
     reset() {
+      this.toFirstPage()
       this.searchData.keyword = ''
       this.searchData.arr_status = ''
       this.searchData.arr_product = ''
@@ -1418,6 +1436,8 @@ export default {
     },
 
     setActive(menuItem) {
+      // Đổi tab → về trang 1; bấm lại tab đang mở → giữ nguyên trang
+      if (Number(this.searchData.type_search) !== menuItem) this.toFirstPage()
       this.searchData.type_search = menuItem
       this.activeItem = menuItem
       this.checked_list = []
@@ -1706,9 +1726,7 @@ export default {
             const newCareLog = {
               care_date: moment().format('YYYY-MM-DD HH:mm:ss'),
               note: this.care_form.note,
-              call_status: this.care_form.call_status,
-              method_name: this.method_list.find(m => m.id === Number(this.care_form.method_id))?.name || '',
-              call_status_label: this.statusOptionsCare.find(s => s.id === Number(this.care_form.call_status))?.label || ''
+              method_name: this.method_list.find(m => m.id === Number(this.care_form.method_id))?.name || ''
             }
             target.care_history.unshift(newCareLog)
             target.last_care = this.care_form.note
@@ -1846,9 +1864,11 @@ export default {
       }
     }
 
-    this.getData()
     if (this.$route.query.reset == 1) {
       this.reset()
+    } else {
+      this.restorePage()
+      this.getData()
     }
   },
 

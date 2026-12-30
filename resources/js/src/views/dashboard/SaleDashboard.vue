@@ -80,7 +80,7 @@
       </div>
     </div>
 
-    <div class="db-grid three">
+    <div class="db-grid two">
       <div class="db-card">
         <div class="db-card__title">Phễu data nhận trong tháng</div>
         <vue-apex-charts type="bar" height="260" :options="barOptions(d.funnel.labels)" :series="[{ name: 'Số data', data: d.funnel.values }]" />
@@ -89,11 +89,6 @@
         <div class="db-card__title">Data theo nguồn</div>
         <div v-if="!d.leads_by_source.values.length" class="db-empty">Chưa nhận data trong tháng</div>
         <vue-apex-charts v-else type="bar" :height="chartH(d.leads_by_source.labels)" :options="barOptions(d.leads_by_source.labels)" :series="[{ name: 'Data', data: d.leads_by_source.values }]" />
-      </div>
-      <div class="db-card">
-        <div class="db-card__title">Kết quả cuộc gọi trong tháng</div>
-        <div v-if="!d.calls.values.length" class="db-empty">Chưa có cuộc chăm sóc</div>
-        <vue-apex-charts v-else type="bar" :height="chartH(d.calls.labels)" :options="barOptions(d.calls.labels)" :series="[{ name: 'Cuộc gọi', data: d.calls.values }]" />
       </div>
     </div>
 

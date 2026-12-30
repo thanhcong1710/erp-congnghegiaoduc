@@ -176,18 +176,6 @@
         <vs-divider class="my-3"/>
         <div v-html="phone.description" class="text-sm text-gray-700"></div>
         <div class="mt-3">
-          <label class="font-medium text-sm text-gray-700">Trạng thái cuộc gọi <span class="text-danger">*</span></label>
-          <select class="vs-inputx vs-input--input normal mt-1" v-model="phone.select_note_status">
-            <option value="">Chọn trạng thái</option>
-            <option 
-              v-for="option in statusOptionsCare" 
-              :key="option.id" 
-              :value="option.id">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-        <div class="mt-3">
           <label class="font-medium text-sm text-gray-700">Ghi chú cuộc gọi <span class="text-danger">*</span></label>
           <textarea rows="3" class="vs-inputx vs-input--input normal mt-1" v-model="phone.note" placeholder="Thêm ghi chú cuộc gọi..."></textarea>
         </div>
@@ -524,14 +512,13 @@
                       <th style="min-width: 140px;" class="text-center">Thời gian</th>
                       <th style="min-width: 130px;">Phụ trách</th>
                       <th style="min-width: 140px;" class="text-center">Phương thức</th>
-                      <th style="min-width: 140px;" class="text-center">Trạng thái gọi</th>
                       <th style="min-width: 150px;" class="text-center">Lịch hẹn tiếp</th>
                       <th style="min-width: 250px;">Chi tiết nội dung</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-if="!cares || cares.length === 0">
-                      <td colspan="6" class="text-center py-4 text-gray-500">Chưa có lịch sử chăm sóc nào</td>
+                      <td colspan="5" class="text-center py-4 text-gray-500">Chưa có lịch sử chăm sóc nào</td>
                     </tr>
                     <tr v-for="(item, index) in cares" :key="index">
                       <td class="text-center font-mono">{{ item.care_date }}</td>
@@ -539,7 +526,6 @@
                       <td class="text-center">
                         <span class="badge-care-method">{{ item.method_name }}{{ item.type_call ? ' - ' + item.type_call : '' }}</span>
                       </td>
-                      <td class="text-center font-semibold">{{ item.call_status_label || '---' }}</td>
                       <td class="text-center text-amber-600 font-medium">{{ item.next_care_date || '---' }}</td>
                       <td>
                         <div v-if="item.link_record" class="mb-1">
@@ -780,24 +766,13 @@
         <div class="vx-row"> 
           <div class="vx-col md:w-1/2 w-full mb-4">
             <label>Phương thức <span class="text-danger">(*)</span></label>
-            <select class="vs-inputx vs-input--input normal" v-model="care.method_id" @change="onChangeCareMethod">
+            <select class="vs-inputx vs-input--input normal" v-model="care.method_id">
               <option value="">Chọn phương thức</option>
               <option
                 :value="method.id"
                 v-for="(method, index) in methods"
                 :key="index"
               >{{method.name}}</option>
-            </select>
-          </div>
-          <div class="vx-col md:w-1/2 w-full mb-4" v-if="Number(care.method_id) === 1">
-            <label>Trạng thái cuộc gọi</label>
-            <select class="vs-inputx vs-input--input normal" v-model="care.call_status">
-              <option value="">Chọn trạng thái</option>
-              <option
-                v-for="option in statusOptionsCare"
-                :key="option.id"
-                :value="option.id"
-              >{{ option.label }}</option>
             </select>
           </div>
           <div class="vx-col md:w-1/2 w-full mb-4">
@@ -1157,8 +1132,6 @@
           care_id:'',
           note:'',
           select_note:'',
-          select_note_status:'',
-          select_note_status_sub:'',
           next_care_date:'',
           alert:{
             active: false,
@@ -1184,8 +1157,7 @@
           body: "Thêm mới lớp học thành công",
           action_exit: "exit",
         },
-        levelOptionsParent: u.levelOptionsParent,
-        statusOptionsCare: u.statusOptionsCare
+        levelOptionsParent: u.levelOptionsParent
       };
     },
     async created() {
@@ -1716,11 +1688,6 @@
           fileEl.value = ""
         }
       },
-      onChangeCareMethod(){
-        if (Number(this.care.method_id) !== 1) {
-          this.care.call_status = ""
-        }
-      },
       loadCares(){
         this.$vs.loading();
           axios.g(`/api/crm/care/get_all_data/${this.$route.params.id}`)
@@ -1733,9 +1700,6 @@
       },
       addCare(){
         this.care.parent_id = this.parent.id
-        if (Number(this.care.method_id) !== 1) {
-          this.care.call_status = ""
-        }
         let mess = "";
         let resp = true;
         if (this.care.method_id == "") {
@@ -1820,8 +1784,6 @@
         this.phone.title = "Đang thực hiện cuộc gọi đi đến SĐT - "+phone+" ..."
         this.phone.care_id = ''
         this.phone.note=''
-        this.phone.select_note_status='',
-        this.phone.select_note_status_sub='',
         this.phone.next_care_date='',
         this.phone.alert.body=''
         this.phone.alert.color=''
@@ -1832,11 +1794,6 @@
         
         this.phone.alert.body=''
         this.phone.alert.color=''
-        if (this.phone.select_note_status == "") {
-          mess += " - Trạng thái cuộc gọi không được để trống<br/>";
-          resp = false;
-        }
-        
         if (this.phone.note == "") {
           mess += " - Ghi chú cuộc gọi không được để trống<br/>";
           resp = false;
@@ -1854,9 +1811,7 @@
           parent_id:this.parent.id,
           attached_file:"",
           file_name:"",
-          care_date:"",
-          call_status_sub:this.phone.select_note_status_sub,
-          call_status:this.phone.select_note_status
+          care_date:""
         };
         this.$vs.loading();
         axios.p(`/api/crm/care/add`,data)

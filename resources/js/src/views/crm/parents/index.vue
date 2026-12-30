@@ -40,7 +40,7 @@
               class="w-full custom-input" 
               placeholder="Tên khách hàng, số điện thoại..." 
               v-model="searchData.keyword"
-              @keyup.enter="getData"
+              @keyup.enter="search"
             ></vs-input>
           </div>
 
@@ -223,7 +223,7 @@
                 <i class="fa fa-plus mr-1"></i> Thêm mới
               </vs-button>
             </router-link>  
-            <vs-button class="mr-3 mb-2 shadow-btn" color="primary" @click="getData">
+            <vs-button class="mr-3 mb-2 shadow-btn" color="primary" @click="search">
               <i class="fa fa-search mr-1"></i> Tìm kiếm
             </vs-button>
             <vs-button color="dark" type="border" class="mb-2 mr-3" @click="reset">
@@ -578,14 +578,6 @@
           </select>
         </div>
 
-        <div class="vx-col md:w-1/2 w-full mb-3" v-if="Number(care_form.method_id) === 1">
-          <label class="font-medium text-sm">Trạng thái cuộc gọi</label>
-          <select class="vs-inputx vs-input--input normal" v-model="care_form.call_status">
-            <option value="">Chọn trạng thái</option>
-            <option v-for="cst in statusOptionsCare" :key="cst.id" :value="cst.id">{{ cst.label }}</option>
-          </select>
-        </div>
-
         <div class="vx-col md:w-1/2 w-full mb-3">
           <label class="font-medium text-sm">Lịch chăm sóc tiếp theo</label>
           <input type="datetime-local" class="vs-inputx vs-input--input normal" v-model="care_form.next_care_date">
@@ -668,7 +660,6 @@ export default {
         type_search: 0,
       },
       statusOptions: u.levelOptionsParent,
-      statusOptionsCare: u.statusOptionsCare,
       users_manager_list: [],
       source_list: [],
       source_detail_list: [],
@@ -786,7 +777,30 @@ export default {
       this.modal_assign.title = 'BÀN GIAO ' + this.checked_list.length + ' KHÁCH HÀNG'
       this.modal_assign.show = true
     },
+    // Nhớ trang + số dòng đang xem (theo tab trình duyệt) để vào hồ sơ KH rồi quay ra vẫn ở đúng trang
+    savePage() {
+      sessionStorage.setItem('parents_page', JSON.stringify({ cpage: this.pagination.cpage, limit: this.pagination.limit }))
+    },
+    restorePage() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('parents_page')) || {}
+        if (Number(saved.cpage) > 0) this.pagination.cpage = Number(saved.cpage)
+        if (this.limitSource.includes(Number(saved.limit))) this.pagination.limit = Number(saved.limit)
+      } catch (e) {
+        console.error(e)
+      }
+    },
+    // Về trang 1; tắt init để vs-pagination không gọi tải dữ liệu thêm lần nữa
+    toFirstPage() {
+      this.pagination.init = 0
+      this.pagination.cpage = 1
+    },
+    search() {
+      this.toFirstPage()
+      this.getData()
+    },
     reset() {
+      this.toFirstPage()
       this.searchData.keyword = ''
       this.searchData.arr_status = ''
       this.searchData.arr_product = ''
@@ -888,11 +902,19 @@ export default {
           this.total = response.data.detail_total
           this.foreign_matches = response.data.foreign_matches || []
           this.pagination = response.data.paging
+          // Trang đang nhớ không còn dữ liệu (danh sách ngắn lại) → lùi về trang cuối
+          if (!this.parents.length && this.pagination.total > 0 && this.pagination.cpage > this.pagination.lpage) {
+            this.pagination.cpage = this.pagination.lpage
+            this.getData()
+            return
+          }
+          this.savePage()
           setTimeout(() => {
             this.pagination.init = 1
           }, 300)
         })
         .catch((error) => {
+          this.pagination.init = 1
           console.error(error)
           this.$vs.loading.close()
         })
@@ -908,6 +930,8 @@ export default {
       this.getData()
     },
     setActive(menuItem) {
+      // Đổi tab → về trang 1; bấm lại tab đang mở → giữ nguyên trang
+      if (Number(this.searchData.type_search) !== menuItem) this.toFirstPage()
       this.searchData.type_search = menuItem
       this.activeItem = menuItem
       this.checked_list = []
@@ -1071,9 +1095,11 @@ export default {
       this.searchData = Object.assign({}, this.searchData, JSON.parse(localStorage.getItem("parents_searchData")))
       this.activeItem = this.searchData.type_search
     }
-    this.getData()
     if (this.$route.query.reset == 1) {
       this.reset()
+    } else {
+      this.restorePage()
+      this.getData()
     }
   },
   filters: {
