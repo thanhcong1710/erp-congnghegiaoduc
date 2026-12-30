@@ -581,17 +581,9 @@ export default {
         },
       },
       {
+        // Đã gộp vào trang hướng dẫn chung – giữ link cũ (kèm ?tab=)
         path: "/lms/homework/guide",
-        name: "lms-homework-guide",
-        component: () => import("@/views/lms/homework/guide/index.vue"),
-        meta: {
-          breadcrumb: [
-            { title: "Home", url: "/" },
-            { title: "Hướng dẫn bài tập về nhà", active: true },
-          ],
-          pageTitle: "Hướng dẫn sử dụng",
-          rule: "editor",
-        },
+        redirect: to => ({ path: "/huong-dan/bai-tap-ve-nha", query: to.query }),
       },
       {
         path: "/lms/homework/submissions/:id",

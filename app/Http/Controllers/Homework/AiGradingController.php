@@ -148,7 +148,6 @@ class AiGradingController extends Controller
      */
     public function pricing(HomeworkPricingService $pricing)
     {
-        $c = config('homework.ai');
         $months = [];
         foreach ([date('Y-m'), date('Y-m', strtotime('first day of last month'))] as $m) {
             $u = $pricing->usage($m);
@@ -159,16 +158,32 @@ class AiGradingController extends Controller
             ];
         }
         $students = $pricing->students();
-        return $this->ok('', [
-            'pricing' => $c['pricing'],
+        return $this->ok('', $this->priceInfo() + [
             'active_code' => $pricing->activePackage()['code'],
-            'over' => ['text' => $c['price_text_vnd'], 'video' => $c['price_video_vnd']],
-            'video_minutes_per_unit' => $c['video_minutes_per_unit'],
-            'upload' => ['max_mb' => config('homework.max_upload_mb'), 'per_day' => config('homework.max_uploads_per_day')],
             'students' => $students,
             'storage_now' => $pricing->storageEstimate($students['speaking']),
             'usage' => $months,
         ]);
+    }
+
+    /**
+     * GET hw-guide/pricing – bảng giá cho trang hướng dẫn công khai (không đăng nhập):
+     * chỉ có thông tin gói, không kèm mức dùng thực tế / sĩ số / gói đang dùng của trung tâm
+     */
+    public function publicPricing()
+    {
+        return $this->ok('', $this->priceInfo());
+    }
+
+    private function priceInfo(): array
+    {
+        $c = config('homework.ai');
+        return [
+            'pricing' => collect($c['pricing'])->except('active_package')->all(),
+            'over' => ['text' => $c['price_text_vnd'], 'video' => $c['price_video_vnd']],
+            'video_minutes_per_unit' => $c['video_minutes_per_unit'],
+            'upload' => ['max_mb' => config('homework.max_upload_mb'), 'per_day' => config('homework.max_uploads_per_day')],
+        ];
     }
 
     /**

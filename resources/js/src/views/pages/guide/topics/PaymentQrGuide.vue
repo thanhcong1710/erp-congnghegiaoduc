@@ -1,204 +1,239 @@
 <template>
-  <article class="guide-article">
-    <h1>💳 Thanh toán QR & đối soát tự động</h1>
-    <p class="lead">Học viên chuyển khoản bằng mã QR của hợp đồng. Hệ thống tự nhận tiền, tạo phiếu thu và duyệt,
-      kế toán chỉ cần xử lý các khoản chưa khớp.</p>
+  <article>
+    <!-- TỔNG QUAN -->
+    <template v-if="tab === 'tong-quan'">
+      <p class="lead">Học viên chuyển khoản bằng mã QR của hợp đồng. Hệ thống tự nhận tiền, tạo phiếu thu và duyệt; kế toán chỉ xử lý các khoản chưa khớp.</p>
 
-    <!-- Mục lục -->
-    <nav class="toc">
-      <a href="#tong-quan" @click.prevent="go('tong-quan')">1. Tổng quan</a>
-      <a href="#ec" @click.prevent="go('ec')">2. Dành cho EC / Tư vấn</a>
-      <a href="#hoc-vien" @click.prevent="go('hoc-vien')">3. Dành cho Học viên / Phụ huynh</a>
-      <a href="#ke-toan" @click.prevent="go('ke-toan')">4. Dành cho Kế toán</a>
-      <a href="#faq" @click.prevent="go('faq')">5. Câu hỏi thường gặp</a>
-    </nav>
-
-    <!-- 1. Tổng quan -->
-    <section id="tong-quan">
-      <h2>1. Tổng quan</h2>
       <div class="flow">
-        <div class="flow-step"><b>1</b><span>EC tạo hợp đồng → hệ thống sinh mã QR</span></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><b>2</b><span>Gửi QR / link cho học viên qua Zalo</span></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><b>3</b><span>Học viên quét QR, chuyển khoản</span></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><b>4</b><span>Hệ thống tự tạo & duyệt phiếu thu</span></div>
-      </div>
-      <ul>
-        <li>Mỗi hợp đồng có <b>một mã chuyển khoản riêng</b> (dạng <code>CHAMxxxxxxxx</code>) và <b>một link thanh toán riêng</b>. Link không hết hạn.</li>
-        <li>Mã QR <b>không gắn sẵn số tiền</b>: học viên tự nhập số tiền khi chuyển, có thể chuyển <b>toàn bộ</b> hoặc <b>một phần</b> (không vượt quá công nợ).
-          Hệ thống tự xác định <b>đặt cọc</b> hay <b>đã đủ phí</b> theo số tiền thực nhận.</li>
-        <li>Luồng thu phí thủ công (tạo phiếu thu → kế toán duyệt) <b>vẫn dùng bình thường</b> song song.</li>
-      </ul>
-    </section>
-
-    <!-- 2. EC -->
-    <section id="ec">
-      <h2>2. Dành cho EC / Tư vấn</h2>
-
-      <h3>2.1. Lấy mã QR cho hợp đồng</h3>
-      <ol>
-        <li>Tạo hợp đồng như bình thường. Nếu <b>không</b> nhập phiếu thu ngay, sau khi lưu hệ thống tự mở trang chi tiết hợp đồng kèm cửa sổ <b>"Thanh toán chuyển khoản QR"</b>.</li>
-        <li>Với hợp đồng đã có: vào <b>LMS → Danh sách nhập học</b> → mở chi tiết hợp đồng → bấm nút <span class="btn-like warn">Thanh toán QR</span>.</li>
-        <li>Cửa sổ hiển thị mã QR, số tài khoản, <b>số tiền còn phải đóng</b> và nội dung chuyển khoản. <b>Không cần chọn</b> đặt cọc hay đóng đủ –
-          báo học viên số tiền cần chuyển, hệ thống tự ghi nhận theo số tiền thực nhận.</li>
-      </ol>
-
-      <h3>2.2. Gửi cho học viên qua Zalo</h3>
-      <table class="tbl">
-        <tr><th>Nút</th><th>Tác dụng</th></tr>
-        <tr><td><span class="btn-like">Copy nội dung CK</span></td><td>Copy đoạn tin gồm ngân hàng, số tài khoản, số tiền còn phải đóng, nội dung chuyển khoản và link thanh toán → dán vào Zalo.</td></tr>
-        <tr><td><span class="btn-like ok">Copy ảnh QR</span></td><td>Copy ảnh mã QR → mở Zalo (máy tính / web) và nhấn <kbd>Ctrl</kbd>+<kbd>V</kbd> để gửi.</td></tr>
-        <tr><td><span class="btn-like warn">Chia sẻ (Zalo...)</span></td><td>Trên điện thoại: mở danh sách ứng dụng, chọn Zalo để gửi kèm ảnh QR.</td></tr>
-        <tr><td><span class="btn-like line">Tải ảnh QR</span></td><td>Lưu ảnh QR về máy.</td></tr>
-        <tr><td><span class="btn-like line">Copy link thanh toán</span></td><td>Link để học viên tự mở trang thanh toán, xem số tiền còn phải đóng và quét QR.</td></tr>
-      </table>
-
-      <div class="note warn">
-        <b>Quan trọng:</b> nhắc học viên <b>giữ nguyên nội dung chuyển khoản</b> (mã <code>CHAM…</code>). Nếu sửa hoặc xoá nội dung,
-        hệ thống không tự nhận ra được và kế toán phải xử lý tay.
+        <div v-for="(s, i) in flow" :key="i" class="flow-step" :class="s.type">
+          <div class="flow-no">{{ i + 1 }}</div>
+          <b class="flow-who">{{ s.who }}</b>{{ s.text }}
+        </div>
       </div>
 
-      <h3>2.3. Có cần tạo phiếu thu không?</h3>
+      <h2>Học viên chuyển bao nhiêu cũng được</h2>
+      <p>Mã QR không gắn sẵn số tiền. Hệ thống so số tiền thực nhận với công nợ của hợp đồng:</p>
+      <div class="grid3">
+        <div class="amount deposit"><small>Ít hơn công nợ</small><b>Đặt cọc</b>Ghi nhận một phần, học viên đóng tiếp sau.</div>
+        <div class="amount full"><small>Bằng công nợ</small><b>Đủ phí</b>Hợp đồng chuyển sang thu đủ phí.</div>
+        <div class="amount over"><small>Nhiều hơn công nợ</small><b>Cần đối soát</b>Kế toán kiểm tra khoản tiền thừa.</div>
+      </div>
+
+      <h2>Cần nhớ</h2>
       <ul>
-        <li><b>Không cần.</b> Khi học viên chuyển qua QR, hệ thống tự tạo phiếu thu.</li>
-        <li>Nếu đã lỡ tạo phiếu thu <b>chuyển khoản</b> đúng bằng số tiền học viên chuyển, hệ thống sẽ <b>dùng luôn phiếu đó</b>, không tạo thêm phiếu.</li>
-        <li>Tiền mặt / quẹt thẻ: vẫn tạo phiếu thu thủ công như trước.</li>
+        <li>Mỗi hợp đồng có <b>một mã chuyển khoản</b> (dạng <code>CHAMxxxxxxxx</code>) và <b>một link thanh toán</b> riêng, không hết hạn.</li>
+        <li>Thu phí thủ công (tạo phiếu thu, kế toán duyệt) <b>vẫn dùng bình thường</b> song song.</li>
       </ul>
-    </section>
+    </template>
 
-    <!-- 3. Học viên -->
-    <section id="hoc-vien">
-      <h2>3. Dành cho Học viên / Phụ huynh</h2>
-      <ol>
-        <li>Mở link thanh toán trung tâm gửi qua Zalo (không cần đăng nhập). Trang hiển thị tên học viên, học phí và <b>số tiền còn phải đóng</b>.</li>
-        <li>Mở ứng dụng ngân hàng → <b>Quét mã QR</b>. Số tài khoản và nội dung chuyển khoản được điền sẵn.</li>
-        <li><b>Nhập số tiền</b> muốn đóng: toàn bộ số còn phải đóng hoặc một phần (đặt cọc).</li>
-        <li><b>Không sửa nội dung chuyển khoản</b>, xác nhận chuyển.</li>
-        <li>Sau khi chuyển thành công, hệ thống tự xác nhận trong vài phút. Có thể mở lại link để xem số tiền còn lại.</li>
-      </ol>
-      <div class="note">Nếu không quét được QR, có thể chuyển khoản thủ công theo đúng số tài khoản và <b>nội dung chuyển khoản</b> hiển thị trên trang.</div>
-    </section>
+    <!-- EC -->
+    <template v-if="tab === 'ec'">
+      <p class="lead">Mở mã QR của hợp đồng, copy link và gửi cho học viên. Không cần tạo phiếu thu.</p>
 
-    <!-- 4. Kế toán -->
-    <section id="ke-toan">
-      <h2>4. Dành cho Kế toán</h2>
+      <guide-step no="1" title="Mở mã QR của hợp đồng">
+        <p>Vào <span class="menu-path">LMS → Vận hành → Nhập học</span>, bấm nút QR màu cam ở dòng hợp đồng còn công nợ. Trong trang chi tiết hợp đồng cũng có nút <b>Thanh toán QR</b>.</p>
+        <p>Vừa tạo hợp đồng mà chưa nhập phiếu thu? Cửa sổ QR tự mở sau khi lưu.</p>
+        <guide-figure :src="img('01-nut-thanh-toan-qr.jpg')" alt="Danh sách nhập học với nút QR màu cam được khoanh đỏ">Nút QR màu cam chỉ hiện khi hợp đồng còn công nợ.</guide-figure>
+      </guide-step>
 
-      <h3>4.1. Phiếu thu tự động</h3>
-      <ul>
-        <li>Phiếu do hệ thống tạo từ giao dịch ngân hàng có nhãn <span class="chip ok">Tự động (CK ngân hàng)</span> trong <b>LMS → Thu phí → Duyệt đóng phí</b>, hình thức "Chuyển khoản", ghi chú có mã giao dịch ngân hàng.</li>
-        <li>Phiếu được ghi nhận và cập nhật hợp đồng (đặt cọc / thu đủ, công nợ, phân bổ gói học) <b>giống hệt phiếu duyệt tay</b>; in phiếu thu như bình thường.</li>
-        <li>Phiếu <b>đã duyệt hoặc đã từ chối</b> thì không sửa / duyệt lại / từ chối lại được nữa (tránh lệch số liệu).</li>
+      <guide-step no="2" title="Kiểm tra và chọn cách gửi">
+        <guide-figure :src="img('02-cua-so-qr.jpg')" alt="Cửa sổ Thanh toán chuyển khoản QR, đánh số từ 1 đến 5" />
+        <ul class="keys">
+          <li><i>1</i><span><b>Còn phải đóng:</b> báo học viên số tiền này, hoặc số tiền đặt cọc đã thống nhất.</span></li>
+          <li><i>2</i><span><b>Mã QR</b> của riêng hợp đồng.</span></li>
+          <li><i>3</i><span><b>Nội dung CK:</b> học viên phải giữ nguyên mã này.</span></li>
+          <li><i>4</i><span><b>Copy link</b> (nên dùng): học viên tự xem số tiền, quét QR và thấy ngay khi trung tâm đã nhận tiền.</span></li>
+          <li><i>5</i><span><b>Copy ảnh QR</b> để dán vào Zalo bằng <kbd>Ctrl</kbd> + <kbd>V</kbd>, <b>Copy tin nhắn</b> soạn sẵn, hoặc <b>Tải ảnh QR</b> về máy. Trên điện thoại có thêm nút <b>Chia sẻ</b> để chọn Zalo.</span></li>
+        </ul>
+      </guide-step>
+
+      <guide-step no="3" title="Dán vào Zalo và gửi">
+        <p>Bấm <b>Copy tin nhắn</b> rồi dán, học viên nhận được:</p>
+        <div class="chat">
+          <div class="bubble">THÔNG TIN CHUYỂN KHOẢN HỌC PHÍ<br />
+            Học viên: Nguyễn Minh Anh - HĐ HD000012<br />
+            Ngân hàng: MB Bank<br />
+            Số tài khoản: 0000 1234 5678<br />
+            Chủ tài khoản: TRUNG TAM CHAM TOEIC<br />
+            Số tiền còn phải đóng: 4.500.000đ (có thể chuyển toàn bộ hoặc một phần)<br />
+            Nội dung CK: <b>CHAMDEMO2345</b> (vui lòng giữ nguyên)<br />
+            Quét QR / thanh toán tại: <u>https://cham.congnghegiaoduc.com/pay/…</u></div>
+          <small>Ví dụ minh hoạ, không phải tài khoản thật.</small>
+        </div>
+        <div class="note warn"><b>Nhắc học viên giữ nguyên nội dung chuyển khoản.</b> Nếu sửa hoặc xoá mã, hệ thống không tự nhận ra và kế toán phải xử lý tay.</div>
+      </guide-step>
+
+      <h2>Có cần tạo phiếu thu không?</h2>
+      <div class="grid3">
+        <div class="box"><b class="t">Chuyển qua QR</b>Không cần. Hệ thống tự tạo phiếu thu.</div>
+        <div class="box"><b class="t">Đã lỡ tạo phiếu chuyển khoản</b>Nếu đúng số tiền học viên chuyển, hệ thống dùng luôn phiếu đó.</div>
+        <div class="box"><b class="t">Tiền mặt, quẹt thẻ</b>Tạo phiếu thu thủ công như trước.</div>
+      </div>
+    </template>
+
+    <!-- HỌC VIÊN -->
+    <template v-if="tab === 'hoc-vien'">
+      <p class="lead">Mở link trung tâm gửi qua Zalo, quét mã và chuyển khoản. Không cần đăng nhập hay cài thêm ứng dụng.</p>
+
+      <div class="phones">
+        <guide-figure phone :src="img('03-hv-mo-link.webp')" alt="Trang thanh toán hiển thị số tiền còn phải đóng và mã QR"><b>1. Mở link</b><br />Kiểm tra tên và số tiền còn phải đóng.</guide-figure>
+        <guide-figure phone :src="img('04-hv-thong-tin-ck.webp')" alt="Thông tin chuyển khoản và nội dung cần giữ nguyên"><b>2. Quét QR và chuyển</b><br />Nhập số tiền, giữ nguyên nội dung CK.</guide-figure>
+        <guide-figure phone :src="img('05-hv-da-nhan-tien.webp')" alt="Trang báo đã nhận 1.500.000đ và cập nhật số còn lại"><b>3. Xem xác nhận</b><br />Trang tự báo khi trung tâm nhận được tiền.</guide-figure>
+      </div>
+
+      <guide-step no="1" title="Quét mã QR">
+        <p>Mở ứng dụng ngân hàng và chọn <b>Quét QR</b>. Số tài khoản và nội dung chuyển khoản được điền sẵn.</p>
+        <p>Đang xem link trên chính điện thoại đó? Bấm <b>Lưu ảnh QR</b>, rồi chọn "Quét từ ảnh" trong ứng dụng ngân hàng.</p>
+      </guide-step>
+      <guide-step no="2" title="Nhập số tiền">
+        <p>Đóng toàn bộ số còn phải đóng, hoặc một phần để đặt cọc.</p>
+      </guide-step>
+      <guide-step no="3" title="Giữ nguyên nội dung và xác nhận">
+        <p>Mã <code>CHAM…</code> giúp trung tâm biết khoản tiền là của bạn. Không sửa, không xoá.</p>
+      </guide-step>
+      <guide-step no="4" title="Chờ xác nhận">
+        <p>Thường mất vài phút, trang tự cập nhật. Khi đã đóng đủ, trang hiện "Đã đóng đủ học phí".</p>
+      </guide-step>
+      <div class="note"><b>Không quét được QR?</b> Chuyển khoản thủ công theo số tài khoản và <b>nội dung CK</b> trên trang; bấm <b>Copy</b> cạnh từng dòng để khỏi gõ nhầm.</div>
+    </template>
+
+    <!-- KẾ TOÁN -->
+    <template v-if="tab === 'ke-toan'">
+      <p class="lead">Việc hằng ngày: mở màn Đối soát ngân hàng và xử lý hết mục "Cần đối soát".</p>
+
+      <h2>Đọc màn Đối soát ngân hàng</h2>
+      <p>Vào <span class="menu-path">LMS → Kế toán → Đối soát ngân hàng</span>.</p>
+      <guide-figure :src="img('07-doi-soat-ngan-hang.jpg')" alt="Màn Đối soát ngân hàng, đánh số từ 1 đến 3" />
+      <ul class="keys">
+        <li><i>1</i><span><b>Trạng thái:</b> bấm để lọc. Con số là số giao dịch đang có.</span></li>
+        <li><i>2</i><span><b>Lý do</b> hệ thống chưa tự khớp. Tra cách xử lý ở bảng bên dưới.</span></li>
+        <li><i>3</i><span><b>Thao tác</b> cho từng giao dịch:</span></li>
+      </ul>
+      <div class="actions">
+        <div><span class="ic line"><i class="fa fa-envelope"></i></span><p><b>Xem email gốc</b>Nội dung thông báo của ngân hàng.</p></div>
+        <div><span class="ic green"><i class="fa fa-link"></i></span><p><b>Gán vào hợp đồng</b>Chọn đúng hợp đồng rồi duyệt luôn.</p></div>
+        <div><span class="ic orange"><i class="fa fa-redo"></i></span><p><b>Chạy lại tự khớp</b>Dùng sau khi đã xử lý nguyên nhân.</p></div>
+        <div><span class="ic dark"><i class="fa fa-ban"></i></span><p><b>Bỏ qua</b>Tiền không phải học phí, bắt buộc ghi lý do.</p></div>
+      </div>
+
+      <h3>Bốn trạng thái</h3>
+      <ul class="states">
+        <li><span class="chip danger">Cần đối soát</span>Hệ thống chưa tự xử lý được, kế toán cần kiểm tra.</li>
+        <li><span class="chip primary">Mới</span>Vừa nhận, đang chờ xử lý, thường chỉ vài phút.</li>
+        <li><span class="chip ok">Đã khớp</span>Đã ghi nhận vào phiếu thu; bấm số phiếu để xem.</li>
+        <li><span class="chip dark">Bỏ qua</span>Không phải học phí, tiền ra, hoặc đã đánh dấu bỏ qua.</li>
       </ul>
 
-      <h3>4.2. Màn "Đối soát ngân hàng"</h3>
-      <p>Vào <b>LMS → Thu phí → Đối soát ngân hàng</b>. Các trạng thái:</p>
-      <table class="tbl">
-        <tr><th>Trạng thái</th><th>Ý nghĩa</th></tr>
-        <tr><td><span class="chip danger">Cần đối soát</span></td><td>Hệ thống chưa tự xử lý được → kế toán cần kiểm tra. <b>Việc hằng ngày là xử lý hết mục này.</b></td></tr>
-        <tr><td><span class="chip primary">Mới</span></td><td>Vừa nhận, đang chờ xử lý (thường chỉ vài phút).</td></tr>
-        <tr><td><span class="chip ok">Đã khớp</span></td><td>Đã ghi nhận vào phiếu thu (bấm số phiếu để xem).</td></tr>
-        <tr><td><span class="chip dark">Bỏ qua</span></td><td>Không phải tiền học phí, tiền ra, hoặc đã được đánh dấu bỏ qua.</td></tr>
-      </table>
-
-      <p>Các thao tác trên mỗi giao dịch:</p>
-      <ul>
-        <li>✉️ <b>Xem email gốc</b>: xem nội dung thông báo ngân hàng.</li>
-        <li>🔗 <b>Gán vào hợp đồng</b>: tìm hợp đồng (mã HĐ, tên / mã HS, SĐT) → chọn <b>Tạo phiếu thu mới</b> hoặc <b>Gắn vào phiếu chờ duyệt</b> cùng số tiền → hệ thống tạo phiếu và duyệt luôn.</li>
-        <li>🔄 <b>Chạy lại tự khớp</b>: dùng sau khi đã xử lý nguyên nhân (vd đã duyệt/từ chối phiếu thủ công liên quan).</li>
-        <li>⛔ <b>Bỏ qua</b>: tiền không phải học phí, bắt buộc ghi lý do.</li>
-        <li>➕ <b>Thêm GD tay</b>: khi thấy tiền trên sao kê nhưng hệ thống chưa nhận được thông báo. Nhập đúng <b>mã giao dịch ngân hàng</b> để tránh trùng.</li>
+      <h2>Gán giao dịch vào hợp đồng</h2>
+      <guide-figure :src="img('08-gan-hop-dong.jpg')" alt="Cửa sổ Gán giao dịch vào hợp đồng, đánh số từ 1 đến 4" />
+      <ul class="keys">
+        <li><i>1</i><span>Tìm theo mã HĐ, tên hoặc mã học sinh, số điện thoại.</span></li>
+        <li><i>2</i><span>Chọn đúng hợp đồng, đối chiếu số còn nợ.</span></li>
+        <li><i>3</i><span>Chọn <b>Tạo phiếu thu mới</b>, hoặc <b>Gắn vào phiếu chờ duyệt</b> nếu phiếu đó chính là khoản tiền này. Chỉ gắn được phiếu cùng số tiền.</span></li>
+        <li><i>4</i><span>Bấm <b>Gán và duyệt phiếu thu</b>. Phiếu được duyệt ngay.</span></li>
       </ul>
 
-      <h3>4.3. Các trường hợp "Cần đối soát" và cách xử lý</h3>
-      <table class="tbl">
-        <tr><th>Lý do hiển thị</th><th>Cách xử lý</th></tr>
-        <tr><td>Không tìm thấy mã thanh toán trong nội dung CK</td><td>Học viên sửa / ghi sai nội dung. Đối chiếu tên người chuyển, số tiền → <b>Gán vào hợp đồng</b>.</td></tr>
-        <tr><td>Số tiền vượt quá công nợ còn lại</td><td>Học viên chuyển thừa. Liên hệ xử lý theo quy trình hoàn / chuyển tiền thừa; nếu đúng là học phí gói khác thì gán vào hợp đồng đó.</td></tr>
-        <tr><td>Hợp đồng đang có phiếu thu chờ duyệt không khớp duy nhất</td><td>Có phiếu thu thủ công chờ duyệt. Kiểm tra: nếu phiếu đó chính là khoản này → <b>Gán</b> và chọn gắn vào phiếu; nếu không → duyệt/từ chối phiếu kia rồi <b>Chạy lại</b>.</td></tr>
-        <tr><td>Đã có phiếu thu CK thủ công cùng số tiền đã duyệt – nghi trùng</td><td>Khoản tiền này có thể đã được thu tay. Nếu đúng là trùng → <b>Bỏ qua</b>; nếu là khoản khác → <b>Gán</b>.</td></tr>
-        <tr><td>Nghi trùng với giao dịch #…</td><td>Ngân hàng gửi trùng thông báo. Đối chiếu sao kê; nếu trùng → <b>Bỏ qua</b>.</td></tr>
-        <tr><td>Phiếu thu #… đã bị từ chối</td><td>Phiếu tự động bị từ chối nhưng tiền vẫn đã vào tài khoản → gán lại cho đúng hợp đồng hoặc bỏ qua kèm lý do.</td></tr>
-        <tr><td>Hợp đồng không còn hiệu lực / gói combo quá hạn</td><td>Xử lý theo quy định của trung tâm như với phiếu thu tay.</td></tr>
-        <tr><td>Không đọc được số tiền trong email</td><td>Xem email gốc → <b>Thêm GD tay</b> với thông tin đúng → <b>Bỏ qua</b> dòng lỗi.</td></tr>
-      </table>
+      <h2>Tra lý do "Cần đối soát"</h2>
+      <div class="cases">
+        <div v-for="c in cases" :key="c.why" class="case">
+          <b>{{ c.why }}</b>
+          <p v-html="c.fix"></p>
+        </div>
+      </div>
+      <div class="note"><b>Thấy tiền trên sao kê nhưng không có trong hệ thống?</b> Bấm <b>Thêm GD tay</b> và nhập đúng <b>mã giao dịch ngân hàng</b> để tránh trùng.</div>
 
-      <h3>4.4. Cảnh báo thu trùng</h3>
-      <p>Khi mở một phiếu thu thủ công chờ duyệt mà hợp đồng <b>đã có tiền chuyển khoản tự động cùng số tiền</b>, màn duyệt hiện
-        <span class="chip danger">cảnh báo đỏ</span>. Kiểm tra kỹ; nếu trùng hãy <b>Từ chối</b> phiếu thủ công.</p>
-    </section>
+      <h2>Phiếu thu tự động</h2>
+      <p>Trong <span class="menu-path">LMS → Kế toán → Duyệt đóng phí</span>, phiếu do hệ thống tạo có nhãn <span class="chip ok">Tự động (CK ngân hàng)</span>.</p>
+      <guide-figure :src="img('09-phieu-tu-dong.jpg')" alt="Danh sách duyệt đóng phí với nhãn Tự động (CK ngân hàng) được khoanh đỏ">Phiếu tự động cập nhật hợp đồng và in được giống hệt phiếu duyệt tay.</guide-figure>
+      <p>Phiếu đã duyệt hoặc đã từ chối thì không sửa, duyệt lại hay từ chối lại được nữa.</p>
 
-    <!-- 5. FAQ -->
-    <section id="faq">
-      <h2>5. Câu hỏi thường gặp</h2>
-      <details><summary>Học viên chuyển 2 lần cho cùng một hợp đồng được không?</summary>
-        <p>Được. Mỗi lần chuyển được ghi nhận thành một phiếu thu; khi tổng tiền đủ, hợp đồng chuyển sang trạng thái thu đủ phí.</p></details>
-      <details><summary>Mã QR có hết hạn không?</summary>
-        <p>Không. Mã QR / link dùng được đến khi hợp đồng hết công nợ. Trang thanh toán luôn hiển thị số tiền còn phải đóng mới nhất.</p></details>
-      <details><summary>Làm sao biết học viên đặt cọc hay đóng đủ?</summary>
-        <p>Hệ thống tự xác định theo số tiền thực nhận: nhỏ hơn công nợ → ghi nhận đặt cọc; bằng công nợ → hợp đồng thu đủ phí; lớn hơn công nợ → chuyển kế toán đối soát.</p></details>
-      <details><summary>Sau bao lâu thì hệ thống ghi nhận tiền?</summary>
-        <p>Thường trong vài phút sau khi ngân hàng gửi thông báo. Nếu quá lâu, kế toán kiểm tra màn Đối soát ngân hàng hoặc dùng "Thêm GD tay".</p></details>
-      <details><summary>Học viên quên ghi nội dung chuyển khoản thì sao?</summary>
-        <p>Tiền vẫn vào tài khoản, giao dịch nằm ở mục "Cần đối soát". Kế toán đối chiếu và gán vào đúng hợp đồng.</p></details>
-      <details><summary>Có in được phiếu thu tự động không?</summary>
-        <p>Có, in tại danh sách Duyệt đóng phí như phiếu thu thường.</p></details>
-    </section>
+      <h2>Cảnh báo thu trùng</h2>
+      <p>Khi mở phiếu thủ công chờ duyệt mà hợp đồng <b>đã có chuyển khoản tự động cùng số tiền</b>, khung đỏ này hiện ra:</p>
+      <guide-figure :src="img('10-canh-bao-trung.jpg')" alt="Khung cảnh báo đỏ về giao dịch chuyển khoản cùng số tiền">Nếu đúng là trùng, bấm Từ chối phiếu thủ công.</guide-figure>
+    </template>
+
+    <!-- FAQ -->
+    <template v-if="tab === 'faq'">
+      <p class="lead">Bấm vào câu hỏi để xem trả lời.</p>
+      <details v-for="(f, i) in faqs" :key="f.q" :open="i === 0"><summary>{{ f.q }}</summary><p>{{ f.a }}</p></details>
+    </template>
   </article>
 </template>
 
 <script>
+import GuideFigure from '../components/GuideFigure.vue'
+import GuideStep from '../components/GuideStep.vue'
+
 export default {
-  mounted () {
-    // Mở từ link có #muc (vd /huong-dan/thanh-toan-qr#ke-toan) → cuộn tới mục đó
-    const id = (window.location.hash || '').replace('#', '')
-    if (id) this.$nextTick(() => setTimeout(() => this.go(id), 100))
-  },
-  methods: {
-    go (id) {
-      const el = document.getElementById(id)
-      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' })
+  components: { GuideFigure, GuideStep },
+  props: { tab: { type: String, required: true } },
+  // Thuộc tính dùng riêng cho chủ đề khác (vd price) không gắn ra DOM
+  inheritAttrs: false,
+  data () {
+    return {
+      flow: [
+        { who: 'EC', text: 'Tạo hợp đồng, hệ thống sinh mã QR riêng.' },
+        { who: 'EC', text: 'Gửi link hoặc ảnh QR cho học viên qua Zalo.' },
+        { who: 'Học viên', text: 'Quét QR, nhập số tiền và chuyển khoản.', type: 'is-student' },
+        { who: 'Hệ thống', text: 'Nhận tiền, tự tạo và duyệt phiếu thu.', type: 'is-auto' }
+      ],
+      cases: [
+        { why: 'Không tìm thấy mã thanh toán trong nội dung CK', fix: 'Học viên sửa hoặc ghi sai nội dung. Đối chiếu tên người chuyển và số tiền, rồi <b>Gán vào hợp đồng</b>.' },
+        { why: 'Số tiền vượt quá công nợ còn lại', fix: 'Học viên chuyển thừa. Xử lý theo quy trình hoàn / chuyển tiền thừa; nếu là học phí gói khác thì <b>gán</b> vào hợp đồng đó.' },
+        { why: 'Hợp đồng đang có phiếu thu chờ duyệt không khớp duy nhất', fix: 'Nếu phiếu chờ duyệt chính là khoản này: <b>Gán</b> và chọn gắn vào phiếu. Nếu không: duyệt hoặc từ chối phiếu kia rồi <b>Chạy lại tự khớp</b>.' },
+        { why: 'Đã có phiếu thu CK thủ công cùng số tiền đã duyệt – nghi trùng', fix: 'Khoản này có thể đã được thu tay. Đúng là trùng: <b>Bỏ qua</b>. Là khoản khác: <b>Gán vào hợp đồng</b>.' },
+        { why: 'Nghi trùng với giao dịch #…', fix: 'Ngân hàng có thể gửi trùng thông báo. Đối chiếu sao kê; nếu trùng thì <b>Bỏ qua</b>.' },
+        { why: 'Phiếu thu #… đã bị từ chối', fix: 'Tiền vẫn đã vào tài khoản. <b>Gán</b> lại đúng hợp đồng, hoặc <b>Bỏ qua</b> kèm lý do.' },
+        { why: 'Hợp đồng không còn hiệu lực / gói combo quá hạn', fix: 'Xử lý theo quy định của trung tâm như với phiếu thu tay.' },
+        { why: 'Không đọc được số tiền trong email', fix: '<b>Xem email gốc</b>, <b>Thêm GD tay</b> với thông tin đúng, rồi <b>Bỏ qua</b> dòng lỗi.' }
+      ],
+      faqs: [
+        { q: 'Học viên chuyển 2 lần cho cùng một hợp đồng được không?', a: 'Được. Mỗi lần chuyển thành một phiếu thu; khi tổng tiền đủ, hợp đồng chuyển sang thu đủ phí.' },
+        { q: 'Mã QR có hết hạn không?', a: 'Không. Mã QR và link dùng được đến khi hợp đồng hết công nợ. Trang thanh toán luôn hiện số tiền còn phải đóng mới nhất.' },
+        { q: 'Làm sao biết học viên đặt cọc hay đóng đủ?', a: 'Hệ thống tự xác định theo số tiền thực nhận: ít hơn công nợ là đặt cọc, bằng công nợ là đủ phí, nhiều hơn thì chuyển kế toán đối soát.' },
+        { q: 'Sau bao lâu thì hệ thống ghi nhận tiền?', a: 'Thường trong vài phút sau khi ngân hàng gửi thông báo. Nếu quá lâu, kế toán kiểm tra màn Đối soát ngân hàng hoặc dùng "Thêm GD tay".' },
+        { q: 'Học viên quên ghi nội dung chuyển khoản thì sao?', a: 'Tiền vẫn vào tài khoản và giao dịch nằm ở mục "Cần đối soát". Kế toán đối chiếu rồi gán vào đúng hợp đồng.' },
+        { q: 'Có in được phiếu thu tự động không?', a: 'Có, in tại danh sách Duyệt đóng phí như phiếu thu thường.' }
+      ]
     }
-  }
+  },
+  methods: { img (name) { return `/static/guide/payment/${name}` } }
 }
 </script>
 
 <style scoped>
-.guide-article { line-height: 1.65; }
-.guide-article h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 6px; }
-.guide-article h2 { font-size: 1.3rem; font-weight: 700; margin: 32px 0 12px; padding-top: 8px; border-top: 1px solid #eee; }
-.guide-article h3 { font-size: 1.05rem; font-weight: 700; margin: 20px 0 8px; }
-.guide-article ul, .guide-article ol { padding-left: 22px; margin-bottom: 10px; }
-.guide-article ul { list-style: disc; }
-.guide-article ol { list-style: decimal; }
-.guide-article li { margin-bottom: 4px; }
-.lead { color: #666; }
-.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
-.toc a { padding: 6px 12px; background: #f4f3ff; color: #7367f0; border-radius: 16px; font-size: .9rem; }
-.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 16px; }
-.flow-step { flex: 1; min-width: 150px; display: flex; gap: 8px; align-items: center; background: #f8f8fc; border: 1px solid #ecebfb; border-radius: 10px; padding: 10px 12px; }
-.flow-step b { background: #7367f0; color: #fff; border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: .85rem; }
-.flow-arrow { color: #bbb; font-size: 1.2rem; }
-.tbl { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: .95rem; }
-.tbl th, .tbl td { border: 1px solid #eee; padding: 8px 10px; text-align: left; vertical-align: top; }
-.tbl th { background: #fafafa; }
-.tbl td:first-child { width: 34%; }
-.note { background: #f1f7ff; border-left: 4px solid #3b82f6; padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
-.note.warn { background: #fff8eb; border-color: #ff9f43; }
-.btn-like { display: inline-block; padding: 2px 10px; border-radius: 6px; background: #7367f0; color: #fff; font-size: .85rem; white-space: nowrap; }
-.btn-like.ok { background: #28c76f; }
-.btn-like.warn { background: #ff9f43; }
-.btn-like.line { background: #fff; color: #7367f0; border: 1px solid #7367f0; }
-.chip { display: inline-block; padding: 1px 10px; border-radius: 12px; font-size: .85rem; color: #fff; white-space: nowrap; }
-.chip.ok { background: #28c76f; } .chip.danger { background: #ea5455; } .chip.primary { background: #7367f0; } .chip.dark { background: #4b4b4b; }
-code { background: #f4f4f4; padding: 1px 6px; border-radius: 4px; }
-kbd { border: 1px solid #ccc; border-radius: 4px; padding: 0 5px; font-size: .85rem; background: #fafafa; }
-details { border: 1px solid #eee; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
-details summary { cursor: pointer; font-weight: 600; }
-details p { margin: 8px 0 0; color: #555; }
+.amount { border-radius: 14px; padding: 16px 18px; font-size: 15px; }
+.amount small, .amount b { display: block; }
+.amount small { font-size: 14px; }
+.amount b { font-size: 20px; margin: 2px 0 4px; }
+.amount.deposit { background: #fff4dc; color: #6b4700; }
+.amount.full { background: #e2f5ea; color: #14563a; }
+.amount.over { background: #fde8e6; color: #8c1d18; }
+.chat { background: #dfe9f5; border-radius: 14px; padding: 18px; }
+.bubble { background: #fff; border-radius: 4px 14px 14px 14px; padding: 12px 16px; max-width: 480px; font-size: 15px; word-break: break-word; }
+.bubble u { color: #1e4a7b; }
+.chat small { display: block; margin-top: 8px; font-size: 13px; color: #4b5767; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin: 0 0 8px 38px; }
+.actions > div { display: flex; gap: 12px; }
+.actions p { margin: 0; font-size: 15px; }
+.actions p b { display: block; }
+.ic { width: 34px; height: 34px; border-radius: 8px; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+.ic.line { background: #fff; color: #1e4a7b; border: 1px solid #1e4a7b; }
+.ic.green { background: #28c76f; } .ic.orange { background: #ff9f43; } .ic.dark { background: #1e1e1e; }
+.guide-article ul.states { list-style: none; padding: 0; }
+.chip { display: inline-block; padding: 1px 12px; border-radius: 14px; font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; }
+.states .chip { margin-right: 10px; }
+.chip.ok { background: #1b7f4b; } .chip.danger { background: #d3393a; } .chip.primary { background: #1e4a7b; } .chip.dark { background: #3f3f46; }
+.case { display: grid; grid-template-columns: 2fr 3fr; gap: 6px 24px; padding: 14px 0; border-top: 1px solid #e3e9f1; font-size: 15px; }
+.case:last-child { border-bottom: 1px solid #e3e9f1; }
+.case p { margin: 0; }
+code { background: #eef3f9; color: #1e4a7b; padding: 1px 6px; border-radius: 5px; font-size: .95em; }
+kbd { border: 1px solid #b9c4d2; border-radius: 5px; padding: 0 6px; font-size: 14px; background: #f8fafc; color: #1f2937; }
+details { border: 1px solid #dfe6ef; border-radius: 12px; margin-bottom: 10px; }
+details summary { cursor: pointer; font-weight: 600; padding: 14px 18px; }
+details p { margin: 0; padding: 0 18px 16px; color: #4b5767; }
 @media (max-width: 768px) {
-  .flow-arrow { display: none; }
-  .tbl td:first-child { width: 40%; }
+  .actions { grid-template-columns: 1fr; margin-left: 0; }
+  .case { grid-template-columns: 1fr; }
 }
 </style>

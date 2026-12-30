@@ -32,6 +32,8 @@ Route::group(['middleware' => 'api'], function ($router) {
         Route::post('presign', 'Homework\StudentPortalController@presignUpload');
         Route::post('submit-media', 'Homework\StudentPortalController@submitMedia');
     });
+    // Bảng giá trên trang hướng dẫn công khai /huong-dan (không kèm số liệu sử dụng)
+    Route::get('hw-guide/pricing', 'Homework\AiGradingController@publicPricing')->middleware('throttle:60,1');
     // Trang thanh toán học phí của học viên – link riêng, không cần đăng nhập
     Route::prefix('pay-public/{token}')->middleware('throttle:60,1')->group(function () {
         Route::get('/', 'Payment\PublicPaymentController@show');

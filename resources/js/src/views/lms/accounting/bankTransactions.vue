@@ -31,7 +31,7 @@
           <vs-button color="success" type="border" @click="openManual"><i class="fa fa-plus"></i> Thêm GD tay</vs-button>
         </div>
         <div class="vx-col w-full mb-2 text-right">
-          <a href="/huong-dan/thanh-toan-qr#ke-toan" target="_blank"><i class="fa fa-book"></i> Hướng dẫn xử lý đối soát</a>
+          <a href="/huong-dan/thanh-toan-qr?tab=ke-toan" target="_blank"><i class="fa fa-book"></i> Hướng dẫn xử lý đối soát</a>
         </div>
       </div>
 
@@ -116,9 +116,9 @@
       </div>
       <div v-if="assign.agreement" class="mb-3">
         <label class="font-semibold">Phiếu thu sẽ ghi nhận</label>
-        <div class="mt-2"><vs-radio v-model="assign.tmpId" vs-value="">Tạo phiếu thu mới</vs-radio></div>
+        <div class="mt-2"><vs-radio v-model="assign.tmpId" vs-name="assign-tmp" vs-value="">Tạo phiếu thu mới</vs-radio></div>
         <div v-for="p in assign.pending" :key="p.id" class="mt-2">
-          <vs-radio v-model="assign.tmpId" :vs-value="String(p.id)" :disabled="!canAttach(p)">
+          <vs-radio v-model="assign.tmpId" vs-name="assign-tmp" :vs-value="String(p.id)" :disabled="!canAttach(p)">
             Gắn vào phiếu chờ duyệt #{{ p.id }} – {{ p.charge_amount | formatMoney }} ({{ p.charge_date }}, {{ p.creator_name }})
             <span v-if="Number(p.charge_amount) !== Number(assign.txn.amount)" class="text-grey"> – khác số tiền</span>
             <span v-else-if="!canAttach(p)" class="text-grey"> – đã gắn giao dịch #{{ p.bank_transaction_id }}</span>
