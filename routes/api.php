@@ -559,6 +559,12 @@ Route::group(['middleware' => 'api'], function ($router) {
                 Route::post('add', 'Hrm\OvertimeRequestController@add');
                 Route::post('update-status/{id}', 'Hrm\OvertimeRequestController@updateStatus');
             });
+            Route::prefix('holidays')->group(function () {
+                Route::post('list', 'Hrm\HolidayController@list');
+                Route::post('add', 'Hrm\HolidayController@add');
+                Route::post('update/{id}', 'Hrm\HolidayController@update');
+                Route::post('delete/{id}', 'Hrm\HolidayController@delete');
+            });
             Route::prefix('leave-types')->group(function () {
                 Route::post('list', 'Hrm\LeaveTypeController@list');
                 Route::post('add', 'Hrm\LeaveTypeController@add');

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Đồng bộ lịch học của lớp: đánh lại số thứ tự buổi (subject_stt, class_stt)
- * và cập nhật classes.cls_enddate = ngày học cuối cùng.
+ * và cập nhật classes.cls_enddate = ngày học cuối cùng, contracts.enrolment_last_date theo lịch thực tế.
  */
 class ClassScheduleSyncService
 {
@@ -19,6 +19,7 @@ class ClassScheduleSyncService
         $lastDate = $this->reindexClassSchedules($classId);
         if ($lastDate) {
             $this->updateClassEndDate($classId, $lastDate, $actorId);
+            $this->syncContractLastDates($classId, $actorId);
         }
 
         return $lastDate;
@@ -39,6 +40,81 @@ class ClassScheduleSyncService
                 'updated_at'  => date('Y-m-d H:i:s'),
                 'updator_id'  => $actorId,
             ]) > 0;
+    }
+
+    /**
+     * Cập nhật ngày học cuối của các hợp đồng đang học trong lớp. Trả về số hợp đồng thay đổi.
+     */
+    public function syncContractLastDates(int $classId, ?int $actorId = null): int
+    {
+        $changes = $this->contractLastDateChanges($classId);
+        foreach ($changes as $change) {
+            $data = ['enrolment_last_date' => $change['new'], 'updated_at' => date('Y-m-d H:i:s')];
+            if ($actorId) {
+                $data['updator_id'] = $actorId;
+            }
+            DB::table('contracts')->where('id', $change['id'])->update($data);
+        }
+
+        return count($changes);
+    }
+
+    /**
+     * Danh sách hợp đồng đang học (status = 6) có enrolment_last_date lệch lịch thực tế: [id, old, new].
+     */
+    public function contractLastDateChanges(int $classId): array
+    {
+        $today = date('Y-m-d');
+        $dates = DB::table('schedules')->where('class_id', $classId)->where('status', 1)
+            ->where('class_date', '>=', $today)->distinct()->orderBy('class_date')->pluck('class_date')->all();
+        if (!$dates) {
+            return [];
+        }
+
+        // Số buổi đã học tính giống u::updateDoneSessions
+        $contracts = DB::select("SELECT c.id, c.enrolment_start_date, c.enrolment_last_date,
+                c.summary_sessions + IFNULL(c.last_done_sessions, 0) - COUNT(s.id) AS left_sessions,
+                MAX(IF(s.class_date = ?, 1, 0)) AS done_today
+            FROM contracts c
+                LEFT JOIN schedule_has_student s ON s.contract_id = c.id AND s.status = 1
+            WHERE c.class_id = ? AND c.status = 6 AND c.enrolment_start_date IS NOT NULL
+            GROUP BY c.id, c.enrolment_start_date, c.enrolment_last_date, c.summary_sessions, c.last_done_sessions",
+            [$today, $classId]);
+
+        $changes = [];
+        foreach ($contracts as $contract) {
+            $newDate = $this->findContractLastDate($contract, $dates, $today);
+            if ($newDate && $newDate !== $contract->enrolment_last_date) {
+                $changes[] = ['id' => $contract->id, 'old' => $contract->enrolment_last_date, 'new' => $newDate];
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Ngày của buổi còn lại cuối cùng theo lịch lớp. Null = giữ nguyên.
+     */
+    protected function findContractLastDate($contract, array $dates, string $today): ?string
+    {
+        $left = (int) $contract->left_sessions;
+        if ($left <= 0) {
+            return null;
+        }
+        $remaining = array_values(array_filter($dates, function ($date) use ($contract, $today) {
+            return $date >= $contract->enrolment_start_date && !($contract->done_today && $date === $today);
+        }));
+        if (!$remaining) {
+            return null;
+        }
+        if (isset($remaining[$left - 1])) {
+            return $remaining[$left - 1];
+        }
+
+        // Còn nhiều buổi hơn lịch lớp: học ít nhất đến buổi cuối của lớp
+        $classLast = end($remaining);
+
+        return $contract->enrolment_last_date >= $classLast ? null : $classLast;
     }
 
     /**

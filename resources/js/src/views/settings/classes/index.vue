@@ -811,14 +811,15 @@
         this.modal_session.class_date_curr = item.class_date
         this.modal_session.schedule_id = item.id
       },
-      changeScheduleDate(){
+      changeScheduleDate(confirmHoliday = false){
         if(!this.modal_session.class_date){
           return false;
         }
         this.$vs.loading()
         axios.p('/api/settings/classes/update-schedule', {
           id : this.modal_session.schedule_id,
-          class_date: this.modal_session.class_date
+          class_date: this.modal_session.class_date,
+          confirm_holiday: confirmHoliday === true ? 1 : 0
         })
           .then((response) => {
             this.$vs.loading.close()
@@ -827,6 +828,19 @@
               return
             }
             this.modal_session.show= false
+            if (response.data && response.data.status === 2) {
+              // Trùng ngày nghỉ lễ: hỏi lại trước khi lưu
+              this.$vs.dialog({
+                type: 'confirm',
+                color: 'warning',
+                title: 'Trùng ngày nghỉ lễ',
+                text: response.data.message,
+                acceptText: 'Vẫn lưu',
+                cancelText: 'Hủy',
+                accept: () => this.changeScheduleDate(true)
+              })
+              return
+            }
             this.getDataSessions();
           })
           .catch((error) => {

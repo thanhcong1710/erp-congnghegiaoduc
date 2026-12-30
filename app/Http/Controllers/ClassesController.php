@@ -376,6 +376,17 @@ class ClassesController extends Controller
             return response()->json((object)['status' => 0, 'message' => 'Lớp đã có buổi học vào ngày ' . date('d/m/Y', strtotime($class_date))]);
         }
 
+        // Trùng ngày nghỉ lễ của trung tâm: yêu cầu xác nhận trước khi lưu
+        $class_info = u::first("SELECT branch_id, product_id FROM classes WHERE id = $class_id");
+        $holidays = u::getPublicHolidays((int) data_get($class_info, 'branch_id'), (int) data_get($class_info, 'product_id'));
+        if (!data_get($request, 'confirm_holiday')
+            && u::checkInHolidayByTimestampBinarySearch(strtotime($class_date), u::stringToTimestampHolidays($holidays, 0, PHP_INT_MAX))) {
+            return response()->json((object)[
+                'status' => 2,
+                'message' => 'Ngày ' . date('d/m/Y', strtotime($class_date)) . ' nằm trong lịch nghỉ lễ của trung tâm. Bạn vẫn muốn xếp buổi học vào ngày này?'
+            ]);
+        }
+
         u::updateSimpleRow(['class_date' => $class_date, 'updated_at' => date('Y-m-d H:i:s'), 'updator_id' => Auth::user()->id], ['id' => $id], 'schedules');
 
         // Đánh lại STT buổi + cập nhật ngày kết thúc lớp, ngày buổi thứ 8 của hợp đồng

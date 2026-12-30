@@ -117,6 +117,12 @@ export default {
         meta: { pageTitle: 'Loại nghỉ phép', rule: 'editor', permission: 'hrm_admin' }
       },
       {
+        path: '/hrm/holidays',
+        name: 'hrm-holidays',
+        component: () => import('@/views/hrm/holidays/List.vue'),
+        meta: { pageTitle: 'Ngày nghỉ lễ nhân sự', rule: 'editor', permission: 'hrm_admin' }
+      },
+      {
         path: '/hrm/attendances',
         name: 'hrm-attendances',
         component: () => import('@/views/hrm/attendances/List.vue'),

@@ -177,7 +177,7 @@
               <div class="kpi-body">
                 <div class="kpi-title">Công chuẩn</div>
                 <div class="kpi-num">{{ employeeDetailData.summary.standard_days }}</div>
-                <div class="kpi-hint">T2 - T6</div>
+                <div class="kpi-hint">T2 - T6, trừ lễ</div>
               </div>
             </div>
             <div class="att-kpi-item kpi-worked">
@@ -522,7 +522,8 @@
                             style="padding: 8px 12px; font-size: 13px"
                             :style="getStatusStyle(tr.attendance_status)"
                           >
-                            <option value="not_checked">⚪ Chưa điểm danh</option>
+                            <option v-if="tr.holiday_type === 'off'" value="holiday">🎉 Nghỉ lễ</option>
+                            <option v-else value="not_checked">⚪ Chưa điểm danh</option>
                             <option value="present">✓ Có mặt / Đúng giờ (1 công)</option>
                             <option value="online">🌐 Làm Online (1 ngày)</option>
                             <option value="online_half">🌐 Làm Online (0.5 ngày)</option>
@@ -533,6 +534,10 @@
                             <option value="late_fined">⏱ Đi muộn (đã nộp phạt)</option>
                             <option value="late_submitted">⚠ Gửi đơn muộn</option>
                           </select>
+
+                          <span v-if="tr.holiday_name" class="text-xs text-gray-500 mt-1 italic font-normal">
+                            {{ tr.holiday_type === 'online' ? 'Làm online: ' : 'Nghỉ lễ: ' }}{{ tr.holiday_name }}
+                          </span>
 
                           <!-- Nút chọn nhanh thời lượng 0.5 ngày / 1 ngày khi Làm Online -->
                           <div
@@ -1354,6 +1359,8 @@ export default {
           return 'color: #ff9f43; border-color: #ff9f43; background-color: #fffbeb;';
         case 'late_submitted':
           return 'color: #82868b; border-color: #82868b; background-color: #f9fafb;';
+        case 'holiday':
+          return 'color: #be185d; border-color: #f9a8d4; background-color: #fdf2f8;';
         case 'online':
         case 'online_half':
           return 'color: #7c3aed; border-color: #a78bfa; background-color: #f5f3ff;';
@@ -1384,6 +1391,8 @@ export default {
           return '⏱ Đi muộn (đã nộp phạt)';
         case 'late_submitted':
           return '⚠ Gửi đơn muộn';
+        case 'holiday':
+          return '🎉 Nghỉ lễ';
         case 'weekend':
           return '☕ Nghỉ cuối tuần (T7/CN)';
         case 'not_checked':
@@ -1858,6 +1867,11 @@ export default {
   background: #fef2f2;
   color: #b91c1c;
   border: 1px solid #fecaca;
+}
+.status-holiday {
+  background: #fdf2f8;
+  color: #be185d;
+  border: 1px solid #fbcfe8;
 }
 .status-late_fined {
   background: #fffbeb;

@@ -7,11 +7,13 @@ use Illuminate\Http\Request;
 use App\Models\HrmAttendance;
 use App\Models\HrmDepartment;
 use App\Models\HrmEmployeeProfile;
+use App\Models\HrmHoliday;
 use App\Models\HrmLeaveRequest;
 use App\Models\HrmShift;
 use App\Models\HrmShiftAssignment;
 use App\Models\HrmOnlineRegistration;
 use App\Services\Hrm\AttendanceExcelService;
+use App\Services\Hrm\HrmHolidayCalendar;
 use App\Services\Hrm\HrmScopeService;
 use App\User;
 use Carbon\Carbon;
@@ -155,6 +157,8 @@ class AttendanceController extends Controller
 
         $allShifts = HrmShift::where('status', 1)->get()->keyBy('id');
 
+        $holidayCalendar = new HrmHolidayCalendar($date, $date);
+
         $result = [];
         foreach ($employees as $emp) {
             $att = $attByEmp['emp_' . $emp->id] ?? ($emp->user_id ? ($attByEmp['user_' . $emp->user_id] ?? null) : null);
@@ -185,6 +189,14 @@ class AttendanceController extends Controller
                 ? 'Ca làm việc Online'
                 : ($onlineReg ? 'Đã duyệt đăng ký làm Online' : ($onlineLeaveReq ? 'Đã duyệt chuyển Off sang Online' : null));
 
+            // Ngày nghỉ lễ: không tự tính làm online / nghỉ phép
+            $holiday = $holidayCalendar->dayMap($emp->employee_type)[$date] ?? null;
+            $isOffHoliday = $holiday && $holiday->type === HrmHoliday::TYPE_OFF;
+            if ($isOffHoliday) {
+                $isOnline = false;
+                $onlineReason = null;
+            }
+
             // Lọc theo ca làm việc nếu request có truyền shift_id
             if ($request->filled('shift_id')) {
                 if ($request->shift_id == 'unassigned') {
@@ -198,6 +210,7 @@ class AttendanceController extends Controller
 
             // Kiểm tra nghỉ phép ĐÃ ĐƯỢC DUYỆT cho ngày hôm đó (không bao gồm làm online)
             $leaveReq = $leaveByEmp['emp_' . $emp->id] ?? ($emp->user_id ? ($leaveByEmp['user_' . $emp->user_id] ?? null) : null);
+            $leaveReq = $isOffHoliday ? null : $leaveReq;
             $isLeaveApproved = !empty($leaveReq);
             $leaveReason = $leaveReq ? $leaveReq->reason : null;
             $leaveApprovalType = $leaveReq ? $leaveReq->approval_type : null;
@@ -209,7 +222,9 @@ class AttendanceController extends Controller
             // 3. Mặc định: lấy từ bản ghi attendance hoặc 'not_checked'
             $attendanceStatus = $att ? $att->attendance_status : 'not_checked';
             $overrideEdit = false;
-            if ($isLeaveApproved) {
+            if ($isOffHoliday && $attendanceStatus === 'not_checked') {
+                $attendanceStatus = 'holiday';
+            } elseif ($isLeaveApproved) {
                 if ($leaveApprovalType === 'late_unpaid') {
                     $expectedLeaveStatus = 'late_submitted';
                 } elseif ($leaveDurationDays > 0 && $leaveDurationDays < 1) {
@@ -257,6 +272,8 @@ class AttendanceController extends Controller
                 'leave_duration_days' => $leaveDurationDays,
                 'leave_day_part' => $leaveReq ? ($leaveReq->day_part ?: 'full') : 'full',
                 'override_edit' => $overrideEdit,
+                'holiday_type' => $holiday ? $holiday->type : null,
+                'holiday_name' => $holiday ? $holiday->name : null,
                 // not_checked, online, present, leave_approved, leave_approved_half, unexcused_absent, unexcused_absent_half, late_fined, late_submitted
                 'attendance_status' => $attendanceStatus,
                 'check_in' => $att ? $att->check_in : null,
@@ -345,6 +362,11 @@ class AttendanceController extends Controller
                 }
             }
 
+            // 'holiday' suy ra từ cấu hình hrm_holidays, không lưu cứng để đổi lịch nghỉ vẫn đúng
+            if ($statusToSave === 'holiday') {
+                $statusToSave = 'not_checked';
+            }
+
             HrmAttendance::updateOrCreate(
                 $condition,
                 [
@@ -379,7 +401,7 @@ class AttendanceController extends Controller
 
     /**
      * Tổng hợp công tháng:
-     * - Công chuẩn: Giả định 26 hoặc tính theo số ngày trong tháng trừ Chủ nhật
+     * - Công chuẩn: số ngày T2 - T6 trong tháng, trừ ngày nghỉ lễ (hrm_holidays) theo loại nhân sự
      * - Đã làm: số ngày có status = 'present'
      * - Đi muộn: số ngày có status = 'late_fined'
      * - Nghỉ phép: số ngày có status = 'leave_approved'
@@ -394,16 +416,9 @@ class AttendanceController extends Controller
         $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth()->format('Y-m-d');
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth()->format('Y-m-d');
 
-        // Tính số ngày làm việc chuẩn từ Thứ 2 đến Thứ 6 (nghỉ Thứ 7, Chủ nhật)
-        $standardWorkDays = 0;
-        $current = Carbon::parse($startDate);
-        $end = Carbon::parse($endDate);
-        while ($current->lte($end)) {
-            if ($current->isWeekday()) {
-                $standardWorkDays++;
-            }
-            $current->addDay();
-        }
+        // Tính số ngày làm việc chuẩn từ Thứ 2 đến Thứ 6 (nghỉ Thứ 7, Chủ nhật), trừ ngày nghỉ lễ
+        $holidayCalendar = new HrmHolidayCalendar($startDate, $endDate);
+        $standardWorkDays = $holidayCalendar->standardDays('fulltime');
 
         $employees = $this->queryMonthlyEmployees($request);
 
@@ -451,16 +466,18 @@ class AttendanceController extends Controller
                 + ($userAtts->where('attendance_status', 'unexcused_absent_half')->count() * 0.5);
             $lateSubmitted = $userAtts->where('attendance_status', 'late_submitted')->count();
 
+            $empStandardDays = $holidayCalendar->standardDays($emp->employee_type);
+
             // Tính số ngày làm online:
             $isPermanentOnline = ($emp->shift && mb_stripos($emp->shift->name, 'online') !== false);
             if ($isPermanentOnline) {
-                $onlineDays = $standardWorkDays;
+                $onlineDays = $empStandardDays;
             } else {
                 $userOnlineRegs = collect($approvedOnlineRegs->filter(function ($r) use ($emp) {
                     return ($r->employee_id && $r->employee_id == $emp->id) || ($emp->user_id && $r->user_id == $emp->user_id);
                 })->map(function ($r) {
                     return Carbon::parse($r->date)->format('Y-m-d');
-                })->values());
+                })->values())->diff($holidayCalendar->offDates($emp->employee_type));
 
                 $attOnlineDates = collect($userAtts->where('attendance_status', 'online')->map(function ($a) {
                     return Carbon::parse($a->date)->format('Y-m-d');
@@ -484,7 +501,7 @@ class AttendanceController extends Controller
                 'shift_id' => $emp->shift_id,
                 'shift_name' => $emp->shift ? $emp->shift->name : 'Chưa xếp ca',
                 'is_permanent_online' => $isPermanentOnline,
-                'standard_days' => $standardWorkDays,
+                'standard_days' => $empStandardDays,
                 'worked_days' => $workedDays,
                 'online_days' => $onlineDays,
                 'late_fined_count' => $lateFined,
@@ -531,16 +548,9 @@ class AttendanceController extends Controller
         $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth()->format('Y-m-d');
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth()->format('Y-m-d');
 
-        // Tính công chuẩn tháng (T2 đến T6, nghỉ T7, Chủ nhật)
-        $standardWorkDays = 0;
-        $curr = Carbon::parse($startDate);
-        $end = Carbon::parse($endDate);
-        while ($curr->lte($end)) {
-            if ($curr->isWeekday()) {
-                $standardWorkDays++;
-            }
-            $curr->addDay();
-        }
+        // Tính công chuẩn tháng (T2 đến T6, nghỉ T7, Chủ nhật), trừ ngày nghỉ lễ
+        $holidayCalendar = new HrmHolidayCalendar($startDate, $endDate);
+        $standardWorkDays = $holidayCalendar->standardDays($profile->employee_type);
 
         // Lấy tất cả bản ghi chấm công của nhân sự trong tháng
         $attendances = HrmAttendance::with('shift')
@@ -601,7 +611,8 @@ class AttendanceController extends Controller
 
         $days = $this->buildMonthlyDays(
             $profile, $startDate, $endDate, $attendances, $assignments,
-            $approvedLeaves, $approvedOnlineRegs, $allShifts
+            $approvedLeaves, $approvedOnlineRegs, $allShifts,
+            $holidayCalendar->dayMap($profile->employee_type)
         );
 
         // Tính các chỉ số tổng hợp
@@ -744,6 +755,7 @@ class AttendanceController extends Controller
             return $this->indexByOwner($items);
         }, $this->fetchMonthlyRelations($employees, $startDate, $endDate));
         $allShifts = HrmShift::where('status', 1)->get()->keyBy('id');
+        $holidayCalendar = new HrmHolidayCalendar($startDate, $endDate);
 
         $byDate = function ($item) {
             return substr((string) $item->date, 0, 10);
@@ -756,7 +768,8 @@ class AttendanceController extends Controller
                 $this->pickForProfile($data['assignments'], $emp)->keyBy($byDate),
                 $this->pickForProfile($data['leaves'], $emp),
                 $this->pickForProfile($data['online_regs'], $emp)->keyBy($byDate),
-                $allShifts
+                $allShifts,
+                $holidayCalendar->dayMap($emp->employee_type)
             );
             $result[] = [
                 'employee_profile_id' => $emp->id,
@@ -856,7 +869,7 @@ class AttendanceController extends Controller
      * Dựng danh sách từng ngày trong tháng của 1 nhân sự (trạng thái, ca, giờ vào/ra, số công)
      * Các collection attendances/assignments/onlineRegs phải keyBy theo ngày Y-m-d
      */
-    private function buildMonthlyDays($profile, $startDate, $endDate, $attendances, $assignments, $approvedLeaves, $approvedOnlineRegs, $allShifts)
+    private function buildMonthlyDays($profile, $startDate, $endDate, $attendances, $assignments, $approvedLeaves, $approvedOnlineRegs, $allShifts, array $holidayMap = [])
     {
         $isPermanentOnline = ($profile->shift && mb_stripos($profile->shift->name, 'online') !== false);
         $end = Carbon::parse($endDate);
@@ -949,6 +962,18 @@ class AttendanceController extends Controller
                 }
             }
 
+            // Ngày nghỉ lễ / làm online toàn công ty: chỉ áp dụng khi HR chưa điểm danh cụ thể
+            $holiday = $holidayMap[$dateStr] ?? null;
+            if ($holiday && (!$att || $att->attendance_status === 'not_checked')) {
+                if ($holiday->type === HrmHoliday::TYPE_OFF) {
+                    $status = 'holiday';
+                    $shiftName = 'Nghỉ lễ';
+                    $note = $note && $att ? $note : $holiday->name;
+                } elseif ($status === 'not_checked' && !$note) {
+                    $note = 'Làm online: ' . $holiday->name;
+                }
+            }
+
             // Tính công làm việc trong ngày
             $workUnits = 0.0;
             switch ($status) {
@@ -963,6 +988,7 @@ class AttendanceController extends Controller
                     $workUnits = 0.5;
                     break;
                 case 'weekend':
+                case 'holiday':
                 default:
                     $workUnits = 0.0;
                     break;
@@ -1028,16 +1054,9 @@ class AttendanceController extends Controller
             return response()->json(['status' => 0, 'message' => 'Bạn không có quyền truy cập dữ liệu chấm công của nhân sự này'], 403);
         }
 
-        // Tính công chuẩn tháng (T2 đến T6, nghỉ T7, Chủ nhật)
-        $standardWorkDays = 0;
-        $current = Carbon::parse($startDate);
-        $end = Carbon::parse($endDate);
-        while ($current->lte($end)) {
-            if ($current->isWeekday()) {
-                $standardWorkDays++;
-            }
-            $current->addDay();
-        }
+        // Tính công chuẩn tháng (T2 đến T6, nghỉ T7, Chủ nhật), trừ ngày nghỉ lễ
+        $holidayCalendar = new HrmHolidayCalendar($startDate, $endDate);
+        $standardWorkDays = $holidayCalendar->standardDays($profile->employee_type);
 
         $userAtts = HrmAttendance::where(function ($q) use ($profile) {
             $q->where('employee_id', $profile->id);
@@ -1074,7 +1093,7 @@ class AttendanceController extends Controller
                 ->get()
                 ->map(function ($r) {
                     return Carbon::parse($r->date)->format('Y-m-d'); })
-                ->values());
+                ->values())->diff($holidayCalendar->offDates($profile->employee_type));
 
             $attOnlineDates = collect($userAtts->where('attendance_status', 'online')->map(function ($a) {
                 return Carbon::parse($a->date)->format('Y-m-d');

@@ -36,6 +36,7 @@ class AttendanceExcelService
         'late_fined' => ['Đi muộn (đã nộp phạt)', 'M', 'FEF3C7'],
         'late_submitted' => ['Gửi đơn muộn', 'GM', 'FFEDD5'],
         'weekend' => ['Nghỉ cuối tuần', '', self::COLOR_WEEKEND],
+        'holiday' => ['Nghỉ lễ', 'L', 'FCE7F3'],
         'not_checked' => ['Chưa điểm danh', '-', 'FFFFFF'],
     ];
 
@@ -55,7 +56,7 @@ class AttendanceExcelService
         ];
         $lastCol = $this->col(count($headers));
         $this->writeTitle($sheet, "BẢNG TỔNG HỢP CÔNG THÁNG {$month}/{$year}", $lastCol,
-            $filterText . "  •  Công chuẩn: {$standardDays} công (T2 - T6)");
+            $filterText . "  •  Công chuẩn: {$standardDays} công (T2 - T6, trừ nghỉ lễ)");
         $this->writeHeaderRow($sheet, 4, $headers);
 
         $r = 5;
