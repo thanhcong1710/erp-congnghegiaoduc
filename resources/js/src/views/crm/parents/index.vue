@@ -224,6 +224,7 @@
               placeholder="Tất cả"
               v-model="searchData.contract_filter"
               :options="contractFilterOptions"
+              :allow-empty="false"
               label="label"
               :searchable="false"
               track-by="id"
@@ -660,7 +661,7 @@ export default {
         keyword: '',
         arr_birth_year: [],
         arr_branch: [],
-        contract_filter: null,
+        contract_filter: { id: '', label: 'Tất cả' },
         arr_status: '',
         arr_product: '',
         arr_level: '',
@@ -679,6 +680,7 @@ export default {
       },
       statusOptions: u.levelOptionsParent,
       contractFilterOptions: [
+        { id: '', label: 'Tất cả' },
         { id: 'has', label: 'Đã có hợp đồng' },
         { id: 'none', label: 'Chưa có hợp đồng' }
       ],
@@ -759,7 +761,7 @@ export default {
       if (this.searchData.arr_source_detail && this.searchData.arr_source_detail.length) count++
       if (this.searchData.arr_product && this.searchData.arr_product.length) count++
       if (this.searchData.arr_birth_year && this.searchData.arr_birth_year.length) count++
-      if (this.searchData.contract_filter) count++
+      if (this.searchData.contract_filter && this.searchData.contract_filter.id) count++
       if (this.searchData.arr_branch && this.searchData.arr_branch.length) count++
       return count
     },
@@ -829,7 +831,7 @@ export default {
       this.searchData.arr_product = ''
       this.searchData.arr_birth_year = []
       this.searchData.arr_branch = []
-      this.searchData.contract_filter = null
+      this.searchData.contract_filter = this.contractFilterOptions[0]
       this.searchData.arr_level = ''
       this.searchData.arr_owner = ''
       this.searchData.arr_source = ''
@@ -1118,6 +1120,8 @@ export default {
     })
     if (localStorage.getItem("parents_searchData")) {
       this.searchData = Object.assign({}, this.searchData, JSON.parse(localStorage.getItem("parents_searchData")))
+      // Bộ lọc đã lưu từ bản cũ có thể là null → về "Tất cả"
+      if (!this.searchData.contract_filter) this.searchData.contract_filter = this.contractFilterOptions[0]
       this.activeItem = this.searchData.type_search
     }
     if (this.$route.query.reset == 1) {

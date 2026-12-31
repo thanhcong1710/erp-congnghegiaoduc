@@ -1111,6 +1111,8 @@
         } else if (group === 'TA') {
           if (months === 4) {
             scholarship = 5; checkin = 5; gift = '2 buổi/tuần/3 tháng kèm bài tập';
+          } else if (months === 6) {
+            scholarship = 10; checkin = 5; gift = '';
           } else if (months === 8) {
             scholarship = 10; checkin = 5; gift = '2 buổi/tuần/6 tháng kèm bài tập';
           } else if (months === 12) {
